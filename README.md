@@ -1,0 +1,44 @@
+# Race Car Manager
+
+Ein Rennteam-Manager fürs Handy im Pixel-Art-Stil. Du führst ein kleines Seifenkisten-Team durch 17 Rennklassen bis hinauf zur „Ultimate League“ im Weltall.
+
+## Spielen
+
+- **Am PC:** `dist/race-car-manager.html` doppelklicken. Das ist eine einzelne Datei, die offline funktioniert.
+- **Am Handy:** Die Seite über einen Webserver öffnen, z. B. GitHub Pages, und dann im Browser „Zum Home-Bildschirm hinzufügen“ wählen. Das Spiel läuft danach wie eine App im Vollbild und auch offline.
+- **Lokal mit Server:** im Projektordner `python -m http.server 8000` starten und `http://localhost:8000` öffnen.
+
+Der Spielstand wird automatisch im Browser des jeweiligen Geräts gespeichert.
+
+## Inhalt
+
+- **17 Klassen:** Soapbox Derby, Go-Kart, Superkart, Moto 250, Formula Junior, Touring Cars, Rallycross, Superbike, GT Masters, Formula Pro, Endurance Prototypes, Formula Apex, E-Formula, Hover Series, Anti-Grav League, Orbital Grand Prix und The Ultimate League
+- **Eigene Regeln pro Klasse:** Reifenverschleiß, Boxenstopps, Regen, Nachtrennen, Schotter, Motorräder mit hohem Sturzrisiko, Batteriemanagement mit Attack-Mode, Schilde, Boost und Boost-Pads, Sonnenstürme
+- **Echte Rennen in etwa 1 Minute:** Draufsicht mit Kamera, Streckenübersicht, Live-Rangliste, Überholmanövern, Fehlern, Unfällen, Safety-Car und Kommentaren
+- **Live-Befehle:** SAVE, NORM, PUSH, Boxenstopp mit Reifenwahl, BOOST bzw. ATTACK. Die Fahrer melden sich per Funk.
+- **Management:** 2 Fahrer mit Werten, Alter, Potenzial, Laune und Verträgen; 3 Stab-Positionen; 4 Fahrzeugteile; 5 Einrichtungen; Sponsoren mit Zielprämien; Ruf
+- **Saisons und Aufstieg:** Wer in der Team-Wertung unter die Top 3 kommt, bekommt ein Aufstiegsangebot (gegen Startgebühr).
+- **Legacy:** Nach dem Titel in der Ultimate League startest du als „Legende“ neu und bekommst dauerhafte Boni.
+- Pixel-Art und Sound (Effekte, Motor, Chiptune-Musik) werden komplett im Code erzeugt.
+
+## Entwicklung
+
+Reines HTML/CSS/JavaScript ohne Abhängigkeiten.
+
+| Datei | Inhalt |
+|---|---|
+| `js/data.js` | Klassen, Namen, Reifen, Einrichtungen, Perks |
+| `js/track.js` | Prozedurale Streckengenerierung |
+| `js/sim.js` | Rennsimulation (ohne DOM, auch in Node testbar) |
+| `js/game.js` | Spielstand, Wirtschaft, Saison, Aufstieg, Legacy |
+| `js/sprites.js` | Pixel-Sprites und Streckengrafik |
+| `js/raceview.js` | Rennbildschirm |
+| `js/ui.js` | Alle Menüs |
+| `js/audio.js` | Soundeffekte und Musik |
+
+Werkzeuge:
+
+- `node tools/simtest.js`: Simulation und Balance testen (inklusive Bot-Karriere bis zum Finale)
+- `node tools/build.js`: erzeugt `dist/race-car-manager.html`
+- `node tools/uitest.js out` und `node tools/classtest.js out`: Browser-Screenshots (benötigen Playwright und einen Server auf Port 8765)
+- `node tools/make-icons.js`: erzeugt die App-Icons

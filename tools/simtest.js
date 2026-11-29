@@ -1,0 +1,107 @@
+// Headless balance test: node tools/simtest.js
+// Loads the game scripts into a node context and runs races / seasons.
+var fs = require('fs'), path = require('path'), vm = require('vm');
+var store = {};
+global.localStorage = { getItem: function (k) { return store[k] || null; }, setItem: function (k, v) { store[k] = String(v); }, removeItem: function (k) { delete store[k]; } };
+['util', 'data', 'track', 'sim', 'game'].forEach(function (f) {
+  vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
+});
+var G = RCM.Game, D = RCM.D, U = RCM.U;
+
+function runRace(prep, quiet) {
+  var S = G.state;
+  var ev = S.calendar[S.raceIdx];
+  var seed = (Math.random() * 1e9) | 0;
+  var weather = G.rollWeather(ev, seed);
+  var b = G.buildEntries(Object.assign({ wetStart: weather.type === 'wet' }, prep || {}), seed);
+  var grid = RCM.Sim.gridOrder(b.entries, b.track, S.classIdx, seed);
+  var race = RCM.Sim.create({ classIdx: S.classIdx, track: b.track, laps: G.cls().laps, entries: grid, seed: seed, weather: weather });
+  var steps = 0;
+  while (!race.done && steps < 60 * 400) { race.step(1 / 60); steps++; }
+  var res = race.results();
+  if (!quiet) {
+    console.log('  ' + b.track.name + ' (' + b.track.character + ', ' + weather.type + ') t=' + race.time.toFixed(1) + 's leaderFinish=' + race.leaderFinishT.toFixed(1) +
+      ' dnf=' + res.filter(function (x) { return x.dnf; }).length + ' sc=' + race.scCount +
+      ' player=' + res.filter(function (x) { return x.isPlayer; }).map(function (x) { return x.dnf ? 'DNF' : x.pos; }).join('/'));
+  }
+  var nan = race.cars.some(function (c) { return !isFinite(c.d); });
+  if (nan) throw new Error('NaN in sim');
+  G.applyResult(res, race);
+  return { race: race, res: res };
+}
+
+// 1) Every class: one race, check timing.
+console.log('== One race per class ==');
+G.newGame({ name: 'Test' });
+for (var ci = 0; ci < D.CLASSES.length; ci++) {
+  console.log(D.CLASSES[ci].name);
+  G.newGame({ name: 'T' + ci });
+  G.state.classIdx = ci;
+  regenerate();
+  G.state.drivers = [G.genDriver(U.R, D.CLASSES[ci].tier), G.genDriver(U.R, D.CLASSES[ci].tier)];
+  G.state.drivers.forEach(function (d) { d.contract = 5; });
+  for (var k in G.state.car) G.state.car[k] = 4;
+  runRace({});
+  runRace({});
+}
+
+function regenerate() {
+  // Promote helper: call finishSeason with forced promote from previous class.
+  var S = G.state;
+  var target = S.classIdx;
+  S.classIdx = Math.max(0, target - 1);
+  S.money = 1e12;
+  S.standings.teams.player = { pts: 9999, wins: 99 };
+  if (target === 0) { S.calendar.forEach(function (e) { e.done = true; }); return; }
+  var dr = S.drivers.slice();
+  G.finishSeason('promote');
+  S = G.state;
+  S.drivers = dr; S.drivers.forEach(function (d) { if (d) d.contract = 5; });
+}
+
+// 2) Long progression simulation with a simple bot manager.
+console.log('\n== Bot career ==');
+store = {};
+G.newGame({ name: 'Bot Racing' });
+var totalRaces = 0;
+for (var season = 0; season < 70; season++) {
+  var S = G.state;
+  // Bot: fill seats, sign sponsors, buy upgrades with spare money keeping a buffer.
+  for (var seat = 0; seat < 2; seat++) {
+    var cur = S.drivers[seat];
+    var budget = S.money * 0.5;
+    var cands = S.market.filter(function (d) { return G.signingFee(d) + (cur ? G.releaseFee(cur) : 0) < budget; })
+      .sort(function (a, b) { return G.rating(b) - G.rating(a); });
+    if (cands.length && (!cur || G.rating(cands[0]) > G.rating(cur) + 5)) G.hireDriver(cands[0].id, seat);
+    if (!S.drivers[seat]) {
+      var cheap = S.market.slice().sort(function (a, b) { return G.signingFee(a) - G.signingFee(b); });
+      if (S.money < G.signingFee(cheap[0])) S.money = G.signingFee(cheap[0]);
+      G.hireDriver(cheap[0].id, seat);
+    }
+  }
+  while (S.calendar.length > S.raceIdx) {
+    while (S.sponsors.length < G.sponsorSlots() && S.sponsorOffers.length) G.signSponsor(S.sponsorOffers[0].id);
+    var buffer = G.costsPerRace().total * 3;
+    var guard = 0;
+    while (guard++ < 50) {
+      var parts = ['engine', 'chassis', 'aero', 'reliability'].sort(function (a, b) { return S.car[a] - S.car[b]; });
+      var p = parts[0];
+      if (S.car[p] >= G.maxPartLevel()) {
+        var fc = G.facilityCost('workshop');
+        if (S.fac.workshop < 5 && S.money - fc > buffer) { G.buyFacility('workshop'); continue; }
+        var others = ['rnd', 'marketing', 'simulator', 'pitlane'].sort(function (a, b) { return S.fac[a] - S.fac[b]; });
+        if (S.fac[others[0]] < 5 && S.money - G.facilityCost(others[0]) > buffer * 3) { G.buyFacility(others[0]); continue; }
+        break;
+      }
+      if (S.money - G.upgradeCost(p) > buffer) G.buyUpgrade(p); else break;
+    }
+    // upgrade drivers if much better is affordable
+    runRace({ 0: { setup: G.engineerHint(RCM.Track.get(S.classIdx, S.calendar[S.raceIdx].track)).center }, 1: { setup: G.engineerHint(RCM.Track.get(S.classIdx, S.calendar[S.raceIdx].track)).center } }, true);
+    totalRaces++;
+  }
+  var sum = G.seasonSummary();
+  console.log('S' + (season + 1) + ' ' + G.cls().short + ' teamPos=' + sum.teamPos + ' money=' + U.money(S.money) + ' car=' +
+    JSON.stringify(S.car) + ' ws=' + S.fac.workshop + ' entry=' + U.money(sum.nextEntry) + ' drivers=' + S.drivers.map(function (d) { return d ? G.rating(d) : '-'; }).join('/') + ' tier=' + G.cls().tier);
+  if (sum.legend) { console.log('LEGEND after ' + (season + 1) + ' seasons, ' + totalRaces + ' races'); break; }
+  G.finishSeason(sum.canPromote && S.money > sum.nextEntry + G.costsPerRace().total * 4 ? 'promote' : 'stay');
+}

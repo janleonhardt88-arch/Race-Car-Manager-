@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#14141f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Race Manager">
+  <meta name="description" content="Pixel-art racing team manager. From soapbox to the stars.">
+  <title>Race Car Manager</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar"></header>
+    <main id="screen" class="screen"></main>
+    <nav id="tabs">
+      <button data-act="tab" data-tab="hq"><span class="ti">&#127968;</span>HQ</button>
+      <button data-act="tab" data-tab="team"><span class="ti">&#128101;</span>TEAM</button>
+      <button data-act="tab" data-tab="car"><span class="ti">&#128295;</span>CAR</button>
+      <button data-act="tab" data-tab="office"><span class="ti">&#128188;</span>OFFICE</button>
+      <button data-act="tab" data-tab="season"><span class="ti">&#127942;</span>SEASON</button>
+    </nav>
+  </div>
+  <div id="modal"></div>
+  <div id="toast" class="toast"></div>
+
+  <script src="js/util.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/raceview.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

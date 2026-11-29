@@ -1,0 +1,715 @@
+// Game state, generation, economy, season flow, save/load and legacy.
+RCM.Game = (function () {
+  var U = RCM.U, D = RCM.D;
+  var SAVE_KEY = 'rcm_save_v1';
+  var LEGACY_KEY = 'rcm_legacy_v1';
+  var S = null; // current state
+
+  function cls() { return D.CLASSES[S.classIdx]; }
+  function econ(ci) { return D.CLASSES[ci == null ? S.classIdx : ci].econ; }
+  function era(ci) { return ci <= 3 ? 'early' : ci <= 11 ? 'mid' : 'future'; }
+
+  // ---------- generators ----------
+  function genName(r) { return { first: r.pick(D.FIRST), last: r.pick(D.LAST) }; }
+
+  function genDriver(r, tier, opts) {
+    opts = opts || {};
+    var nm = genName(r);
+    var age = opts.age || r.int(17, 34);
+    var spread = opts.spread == null ? 9 : opts.spread;
+    var base = tier + (opts.bias || 0) + r.gauss() * spread;
+    function stat(b) { return Math.round(U.clamp(b + r.gauss() * 7, 8, 99)); }
+    var d = {
+      id: 'd' + U.uid(), first: nm.first, last: nm.last, name: nm.first.charAt(0) + '. ' + nm.last,
+      age: age, pace: stat(base), consistency: stat(base), racecraft: stat(base), tyres: stat(base),
+      potential: 0, morale: 60, contract: r.int(1, 3), helmet: U.hsl(r.int(0, 359), 70, 55), wins: 0, titles: 0, starts: 0
+    };
+    var youth = U.clamp((27 - age) / 10, 0, 1);
+    d.potential = Math.round(U.clamp(rating(d) + youth * r.range(4, 22) + r.range(0, 4), 10, 99));
+    return d;
+  }
+
+  function rating(d) { return Math.round(d.pace * 0.45 + d.consistency * 0.2 + d.racecraft * 0.2 + d.tyres * 0.15); }
+
+  function driverSalary(d, ci) {
+    var c = D.CLASSES[ci == null ? S.classIdx : ci];
+    return Math.round(c.econ * 14 * Math.pow(1.075, rating(d) - c.tier) * (d.titles ? 1.15 : 1));
+  }
+
+  function genStaff(r, role, rt) {
+    var nm = genName(r);
+    return { id: 's' + U.uid(), role: role, name: nm.first + ' ' + nm.last, rating: U.clamp(Math.round(rt), 1, 10) };
+  }
+  function staffSalary(st, ci) { return Math.round(econ(ci) * 7 * Math.pow(1.28, st.rating - 3)); }
+
+  function teamName(r, ci, used) {
+    var parts = D.TEAM_PARTS[era(ci)];
+    for (var k = 0; k < 30; k++) {
+      var n = r.pick(parts.a) + ' ' + r.pick(parts.b);
+      if (!used[n]) { used[n] = 1; return n; }
+    }
+    return 'Team ' + U.uid().slice(0, 3);
+  }
+
+  function genAITeams(ci, r) {
+    var c = D.CLASSES[ci];
+    var used = {}; used[S.team.name] = 1;
+    var colors = D.TEAM_COLORS.filter(function (x) { return x !== S.team.c1; });
+    r.shuffle(colors);
+    var teams = [];
+    S.ai = teams;
+    var strengths = [0.95, 0.8, 0.65, 0.5, 0.35].map(function (s) { return U.clamp(s + r.range(-0.08, 0.08), 0.1, 1); });
+    var early = Math.min(1, 0.45 + ci * 0.2);
+    for (var i = 0; i < 5; i++) {
+      var s = strengths[i];
+      var t = {
+        id: 'ai' + i + '_' + U.uid().slice(0, 4), name: teamName(r, ci, used), c1: colors[i], c2: U.shade(colors[i], -60),
+        strength: s, car: {}, drivers: []
+      };
+      D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(s * 6 * early + r.range(-1, 1)), 0, 10); });
+      for (var k = 0; k < 2; k++) {
+        var dr = genDriver(r, c.tier, { bias: (s - 0.5) * 12, spread: 4 });
+        uniqueName(dr, r);
+        t.drivers.push(dr);
+      }
+      teams.push(t);
+    }
+    return teams;
+  }
+
+  function usedLastNames() {
+    var used = {};
+    (S.drivers || []).forEach(function (d) { if (d) used[d.last] = 1; });
+    (S.ai || []).forEach(function (t) { t.drivers.forEach(function (d) { used[d.last] = 1; }); });
+    return used;
+  }
+  function uniqueName(d, r) {
+    var used = usedLastNames();
+    for (var k = 0; k < 20 && used[d.last]; k++) d.last = r.pick(D.LAST);
+    d.name = d.first.charAt(0) + '. ' + d.last;
+  }
+
+  function genMarket(r) {
+    var c = cls();
+    var scout = (S.legacy.perks.scout || 0);
+    var list = [];
+    var n = 7;
+    for (var i = 0; i < n; i++) {
+      var bias = i < 2 ? -8 : i < 5 ? r.range(-4, 4) : r.range(4, 12);
+      var age = i === 0 ? r.int(16, 19) : undefined;
+      var d = genDriver(r, c.tier, { bias: bias + scout * 2.5, age: age });
+      d.contract = r.int(1, 3);
+      list.push(d);
+    }
+    // A wildcard: young talent with huge potential.
+    var w = genDriver(r, c.tier, { bias: -6, age: r.int(16, 18) });
+    w.potential = U.clamp(w.potential + 15 + scout * 3, 10, 99);
+    list.push(w);
+    return list.sort(function (a, b) { return rating(b) - rating(a); });
+  }
+
+  function genStaffMarket(r) {
+    var m = {};
+    D.STAFF_ROLES.forEach(function (role) {
+      var arr = [];
+      for (var i = 0; i < 3; i++) arr.push(genStaff(r, role.id, r.int(1, 4) + i * 2 + Math.min(3, Math.floor(S.classIdx / 4))));
+      m[role.id] = arr;
+    });
+    return m;
+  }
+
+  function sponsorSlots() { return 1 + Math.floor(S.fac.marketing / 2); }
+
+  function genSponsorOffers(r) {
+    var names = D.SPONSOR_NAMES[era(S.classIdx)];
+    var e = econ();
+    var com = S.staff.commercial ? S.staff.commercial.rating : 1;
+    var offers = [];
+    for (var i = 0; i < 3; i++) {
+      var goalPos = r.pick([1, 3, 5, 8]);
+      var risk = goalPos <= 3 ? 1.6 : goalPos <= 5 ? 1.0 : 0.6;
+      var base = e * 60 * (0.6 + S.rep / 90) * (1 + S.fac.marketing * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2);
+      offers.push({
+        id: 'sp' + U.uid(), name: r.pick(names), perRace: Math.round(base * (1.25 - risk * 0.25)),
+        goal: goalPos, bonus: Math.round(base * 1.4 * risk), seasons: r.int(1, 2), signing: Math.round(base * r.range(1, 3))
+      });
+    }
+    return offers;
+  }
+
+  function weatherFor(r, c) {
+    if (!c.rules.weather) return { chance: 0, type: 'dry' };
+    var chance = r.pick([0, 0, 0, 10, 20, 30, 40, 60, 80, 100]);
+    return { chance: chance };
+  }
+
+  function genCalendar(r) {
+    var c = cls();
+    var nTracks = RCM.Track.count(S.classIdx);
+    var order = [];
+    for (var i = 0; i < c.races; i++) order.push(i % nTracks);
+    r.shuffle(order);
+    return order.map(function (ti, k) {
+      return { track: ti, weather: weatherFor(r, c), night: c.rules.night && k % 2 === 1, done: false, result: null };
+    });
+  }
+
+  // ---------- new game ----------
+  function newGame(opts) {
+    var legacy = loadLegacy();
+    var r = U.rng();
+    var perks = legacy.perks || {};
+    S = {
+      v: 1, created: Date.now(), seed: (Math.random() * 1e9) | 0,
+      team: { name: opts.name || 'Garage Heroes', c1: opts.c1 || '#e8443a', c2: opts.c2 || '#f0f0f0' },
+      money: Math.round(1800 * (1 + (perks.funds || 0) * 0.75)),
+      rep: 10 + (perks.fame || 0) * 10,
+      classIdx: 0, seasonNo: 1, year: 2027, raceIdx: 0, classSeasons: 1,
+      car: { engine: 0, chassis: 0, aero: 0, reliability: 0 },
+      fac: { workshop: 1, rnd: 1, simulator: 1, marketing: 1, pitlane: 1 },
+      drivers: [], market: [], staff: {}, staffMarket: {}, sponsors: [], sponsorOffers: [],
+      calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
+      stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
+      legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0
+    };
+    var hf = perks.facility || 0;
+    for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf);
+    var kh = perks.knowhow || 0;
+    for (k in S.car) S.car[k] = 1 + kh;
+    var sb = perks.staff || 0;
+    D.STAFF_ROLES.forEach(function (role) { S.staff[role.id] = genStaff(r, role.id, 2 + sb); });
+    var c = cls();
+    // Two starter drivers: enthusiastic kids from the neighbourhood.
+    S.drivers = [genDriver(r, c.tier, { bias: -2, age: r.int(12, 15), spread: 3 }), genDriver(r, c.tier, { bias: -3, age: r.int(12, 15), spread: 3 })];
+    S.drivers.forEach(function (d) { d.contract = 2; d.potential = Math.max(d.potential, rating(d) + 25); });
+    setupClass(r, true);
+    news('Welcome to ' + S.team.name + '! First stop: the ' + c.name + '. Mum says we have to be home for dinner.');
+    save();
+    return S;
+  }
+
+  function setupClass(r, fresh) {
+    S.ai = genAITeams(S.classIdx, r);
+    S.market = genMarket(r);
+    S.staffMarket = genStaffMarket(r);
+    S.sponsorOffers = genSponsorOffers(r);
+    S.calendar = genCalendar(r);
+    S.raceIdx = 0;
+    S.standings = { drivers: {}, teams: {} };
+  }
+
+  // ---------- teams & entries ----------
+  function allTeams() {
+    var arr = [{ id: 'player', name: S.team.name, c1: S.team.c1, c2: S.team.c2, isPlayer: true, drivers: S.drivers, car: S.car }];
+    return arr.concat(S.ai);
+  }
+
+  function teamById(id) {
+    if (id === 'player') return { id: 'player', name: S.team.name, c1: S.team.c1, c2: S.team.c2, isPlayer: true };
+    for (var i = 0; i < S.ai.length; i++) if (S.ai[i].id === id) return S.ai[i];
+    return { id: id, name: '?', c1: '#888', c2: '#444' };
+  }
+
+  function effDriver(d) {
+    var m = (d.morale - 50) / 25;
+    return { pace: d.pace + m, consistency: d.consistency + m * 0.5, racecraft: d.racecraft, tyres: d.tyres };
+  }
+
+  function buildEntries(prep, seed) {
+    var r = U.rng(seed);
+    var ev = S.calendar[S.raceIdx];
+    var track = RCM.Track.get(S.classIdx, ev.track);
+    var c = cls();
+    var entries = [];
+    var slot = 0;
+    var teams = allTeams();
+    teams.forEach(function (t) {
+      t.drivers.forEach(function (d, k) {
+        if (!d) return;
+        var e = {
+          id: d.id, name: d.name, teamId: t.id, teamName: t.name, color: t.c1, color2: t.c2, helmet: d.helmet,
+          isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, teamSlot: slot, carNo: k
+        };
+        if (t.isPlayer) {
+          var p = prep[k] || {};
+          e.setup = p.setup == null ? 50 : p.setup;
+          e.tyre = p.tyre || 'M';
+          e.crew = S.staff.crew ? S.staff.crew.rating : 3;
+          e.pitFac = S.fac.pitlane;
+          e.crewRel = 1 - (S.staff.crew ? S.staff.crew.rating : 3) * 0.035;
+          e.autoPit = p.autoPit !== false;
+        } else {
+          var err = (1 - t.strength) * 22 + 4;
+          e.setup = U.clamp(Math.round(track.idealSetup + r.range(-err, err)), 0, 100);
+          e.crew = Math.round(3 + t.strength * 6);
+          e.pitFac = 1 + Math.round(t.strength * 3);
+          e.ai = r.range(0, 1);
+          e.tyre = prep.wetStart ? 'W' : r.pick(['M', 'M', 'H', 'S', 'M', 'S']);
+        }
+        entries.push(e);
+      });
+      slot++;
+    });
+    return { entries: entries, track: track };
+  }
+
+  function engineerHint(track) {
+    var er = S.staff.engineer ? S.staff.engineer.rating : 1;
+    var err = Math.round(26 - er * 2.4);
+    var r = U.rng(U.hashStr(track.id + S.seasonNo + S.raceIdx));
+    var center = U.clamp(Math.round(track.idealSetup + r.range(-err, err) * 0.5), 0, 100);
+    return { lo: U.clamp(center - err, 0, 100), hi: U.clamp(center + err, 0, 100), center: center };
+  }
+
+  // Decide actual weather for a race from its forecast.
+  function rollWeather(ev, seed) {
+    var c = cls();
+    if (!c.rules.weather) return { type: 'dry' };
+    var r = U.rng(seed + 77);
+    var p = ev.weather.chance / 100;
+    var roll = r.next();
+    if (roll >= p) return { type: 'dry' };
+    var t = r.next();
+    if (p >= 0.8) return t < 0.65 ? { type: 'wet' } : { type: 'drying', at: r.range(0.35, 0.6) };
+    return t < 0.6 ? { type: 'rain', at: r.range(0.2, 0.6) } : t < 0.8 ? { type: 'wet' } : { type: 'drying', at: r.range(0.3, 0.6) };
+  }
+
+  // ---------- money ----------
+  var PRIZE = [1, 0.74, 0.58, 0.47, 0.39, 0.33, 0.28, 0.24, 0.2, 0.17, 0.14, 0.12];
+  function prize(pos) {
+    var funds = 1 + (S.legacy.perks.funds || 0) * 0.1;
+    return Math.round(econ() * 480 * (PRIZE[pos - 1] || 0.1) * funds);
+  }
+
+  function costsPerRace() {
+    var drivers = 0, staff = 0, upkeep = 0;
+    S.drivers.forEach(function (d) { if (d) drivers += driverSalary(d); });
+    for (var k in S.staff) if (S.staff[k]) staff += staffSalary(S.staff[k]);
+    for (k in S.fac) upkeep += Math.round(econ() * 6 * S.fac[k]);
+    return { drivers: drivers, staff: staff, upkeep: upkeep, total: drivers + staff + upkeep };
+  }
+
+  function sponsorIncome() { return S.sponsors.reduce(function (a, s) { return a + s.perRace; }, 0); }
+
+  function maxPartLevel() { return Math.min(10, 3 + S.fac.workshop * 2); }
+
+  function upgradeCost(part) {
+    var lvl = S.car[part];
+    var eng = S.staff.engineer ? S.staff.engineer.rating : 1;
+    return Math.round(70 * econ() * Math.pow(lvl + 1, 1.45) * (1 - S.fac.rnd * 0.05) * (1 - eng * 0.015));
+  }
+
+  function facilityCost(id) {
+    var lvl = S.fac[id];
+    return Math.round(1500 * Math.pow(3.3, lvl - 1) * (id === 'workshop' ? 1.2 : 1));
+  }
+
+  function buyUpgrade(part) {
+    if (S.car[part] >= maxPartLevel()) return 'Workshop too small. Upgrade the Workshop first.';
+    var c = upgradeCost(part);
+    if (S.money < c) return 'Not enough money.';
+    S.money -= c; S.car[part]++;
+    save(); return null;
+  }
+
+  function buyFacility(id) {
+    if (S.fac[id] >= D.FACILITY_MAX) return 'Already at max level.';
+    var c = facilityCost(id);
+    if (S.money < c) return 'Not enough money.';
+    S.money -= c; S.fac[id]++;
+    news(D.FACILITIES.filter(function (f) { return f.id === id; })[0].name + ' upgraded to level ' + S.fac[id] + '.');
+    save(); return null;
+  }
+
+  // ---------- drivers / staff / sponsors ----------
+  function signingFee(d) { return driverSalary(d) * 3; }
+  function releaseFee(d) { return driverSalary(d) * 2; }
+
+  function hireDriver(id, seat) {
+    var d = null, idx = -1;
+    S.market.forEach(function (m, i) { if (m.id === id) { d = m; idx = i; } });
+    if (!d) return 'Driver not found.';
+    var fee = signingFee(d);
+    var cur = S.drivers[seat];
+    var total = fee + (cur ? releaseFee(cur) : 0);
+    if (S.money < total) return 'Not enough money (' + U.money(total) + ' needed).';
+    S.money -= total;
+    S.market.splice(idx, 1);
+    if (cur) { cur.contract = 1; S.market.push(cur); news(cur.name + ' has been released.'); }
+    d.morale = 70;
+    S.drivers[seat] = d;
+    news(d.first + ' ' + d.last + ' signs for ' + S.team.name + '!');
+    save(); return null;
+  }
+
+  function releaseDriver(seat) {
+    var d = S.drivers[seat];
+    if (!d) return null;
+    var fee = releaseFee(d);
+    if (S.money < fee) return 'Not enough money to pay the release fee.';
+    S.money -= fee;
+    S.drivers[seat] = null;
+    news(d.name + ' has been released.');
+    save(); return null;
+  }
+
+  function extendDriver(seat) {
+    var d = S.drivers[seat];
+    if (!d) return null;
+    var fee = Math.round(signingFee(d) * 0.6);
+    if (S.money < fee) return 'Not enough money.';
+    S.money -= fee; d.contract += 2; d.morale = Math.min(100, d.morale + 10);
+    news(d.name + ' extends the contract by 2 seasons.');
+    save(); return null;
+  }
+
+  function hireStaff(role, id) {
+    var list = S.staffMarket[role] || [];
+    var st = null, idx = -1;
+    list.forEach(function (m, i) { if (m.id === id) { st = m; idx = i; } });
+    if (!st) return 'Not found.';
+    var fee = staffSalary(st) * 3;
+    if (S.money < fee) return 'Not enough money (' + U.money(fee) + ' needed).';
+    S.money -= fee;
+    list.splice(idx, 1);
+    if (S.staff[role]) list.push(S.staff[role]);
+    S.staff[role] = st;
+    news(st.name + ' joins as ' + D.STAFF_ROLES.filter(function (x) { return x.id === role; })[0].name + '.');
+    save(); return null;
+  }
+
+  function signSponsor(id) {
+    if (S.sponsors.length >= sponsorSlots()) return 'No free sponsor slot. Upgrade the Marketing Office.';
+    var o = null, idx = -1;
+    S.sponsorOffers.forEach(function (m, i) { if (m.id === id) { o = m; idx = i; } });
+    if (!o) return 'Offer expired.';
+    S.sponsorOffers.splice(idx, 1);
+    o.racesLeft = o.seasons * cls().races;
+    S.money += o.signing;
+    S.sponsors.push(o);
+    news(o.name + ' is now sponsoring the team! Signing bonus ' + U.money(o.signing) + '.');
+    save(); return null;
+  }
+
+  function dropSponsor(id) {
+    S.sponsors = S.sponsors.filter(function (s) { return s.id !== id; });
+    save();
+  }
+
+  // ---------- race results ----------
+  function applyResult(res, raceState) {
+    var ev = S.calendar[S.raceIdx];
+    var c = cls();
+    var report = { lines: [], prize: 0, sponsor: 0, bonus: 0, costs: 0, points: 0, positions: [], repDelta: 0 };
+    var st = S.standings;
+    res.forEach(function (rr) {
+      var pts = (!rr.dnf && D.POINTS[rr.pos - 1]) || 0;
+      if (rr.fastest && rr.pos <= 10 && !rr.dnf) pts += 1;
+      var team = teamById(rr.teamId);
+      if (!st.drivers[rr.id]) st.drivers[rr.id] = { name: rr.name, teamId: rr.teamId, pts: 0, wins: 0, podiums: 0 };
+      if (!st.teams[rr.teamId]) st.teams[rr.teamId] = { name: team.name, pts: 0, wins: 0 };
+      st.drivers[rr.id].pts += pts;
+      st.drivers[rr.id].teamId = rr.teamId;
+      st.teams[rr.teamId].pts += pts;
+      if (rr.pos === 1) { st.drivers[rr.id].wins++; st.teams[rr.teamId].wins++; }
+      if (rr.pos <= 3) st.drivers[rr.id].podiums++;
+      rr.points = pts;
+      if (rr.isPlayer) {
+        report.points += pts;
+        report.positions.push(rr.dnf ? 99 : rr.pos);
+        var pr = rr.dnf ? Math.round(prize(12) * 0.5) : prize(rr.pos);
+        report.prize += pr;
+        var d = S.drivers.filter(function (x) { return x && x.id === rr.id; })[0];
+        if (d) {
+          d.starts++;
+          if (rr.pos === 1 && !rr.dnf) d.wins++;
+          var exp = 6.5;
+          d.morale = U.clamp(d.morale + (rr.dnf ? -8 : (exp - rr.pos) * 2), 5, 100);
+        }
+        if (!rr.dnf && rr.pos === 1) S.stats.wins++;
+        if (!rr.dnf && rr.pos <= 3) S.stats.podiums++;
+      }
+    });
+    S.stats.races++;
+    // Sponsors.
+    var best = Math.min.apply(null, report.positions.length ? report.positions : [99]);
+    S.sponsors.forEach(function (sp) {
+      report.sponsor += sp.perRace;
+      if (best <= sp.goal) { report.bonus += sp.bonus; report.lines.push(sp.name + ' bonus (top ' + sp.goal + '): +' + U.money(sp.bonus)); }
+      sp.racesLeft--;
+    });
+    var expired = S.sponsors.filter(function (s) { return s.racesLeft <= 0; });
+    expired.forEach(function (s) { news('Sponsor deal with ' + s.name + ' has ended.'); });
+    S.sponsors = S.sponsors.filter(function (s) { return s.racesLeft > 0; });
+
+    var costs = costsPerRace();
+    report.costs = costs.total;
+    report.costBreakdown = costs;
+    S.money += report.prize + report.sponsor + report.bonus - costs.total;
+
+    // Reputation.
+    var rd = report.points / 6 + (best === 1 ? 2 : 0) - (best > 10 ? 0.5 : 0);
+    report.repDelta = Math.round(rd * 10) / 10;
+    S.rep = U.clamp(S.rep + rd, 0, 100);
+
+    // Driver development between races.
+    S.drivers.forEach(function (d) { if (d) develop(d, 1); });
+    // AI drivers too (slower).
+    S.ai.forEach(function (t) { t.drivers.forEach(function (d) { develop(d, 0.6); }); });
+
+    ev.done = true;
+    ev.result = res.map(function (x) { return { id: x.id, name: x.name, teamId: x.teamId, pos: x.pos, dnf: x.dnf, points: x.points, isPlayer: x.isPlayer }; });
+    ev.weatherActual = raceState ? raceState.weather.type : 'dry';
+
+    var trk = RCM.Track.get(S.classIdx, ev.track);
+    var bestTxt = best === 99 ? 'a double DNF' : U.ordinal(best);
+    news('Race ' + (S.raceIdx + 1) + ' at ' + trk.name + ': best finish ' + bestTxt + ', ' + report.points + ' pts.');
+
+    // Refresh some offers.
+    var r = U.rng();
+    if (S.raceIdx % 2 === 1) {
+      S.sponsorOffers = genSponsorOffers(r);
+      // Rotate a few market drivers.
+      S.market = S.market.slice(0, 5).concat(genMarket(r).slice(0, 3));
+    }
+
+    S.raceIdx++;
+    S.lastResult = report;
+    if (S.raceIdx >= S.calendar.length) S.pending = { type: 'seasonEnd' };
+    save();
+    return report;
+  }
+
+  function develop(d, mult) {
+    var sim = S.fac.simulator;
+    var r = U.R;
+    var room = d.potential - rating(d);
+    var ageF = d.age < 22 ? 1.2 : d.age < 27 ? 0.9 : d.age < 31 ? 0.3 : 0;
+    if (room > 0 && ageF > 0) {
+      var g = mult * ageF * (0.25 + sim * 0.09) * Math.min(1, room / 8);
+      ['pace', 'consistency', 'racecraft', 'tyres'].forEach(function (k) {
+        if (r.chance(0.55)) d[k] = Math.min(99, d[k] + g * r.range(0.5, 1.6));
+      });
+    }
+  }
+
+  function roundDriver(d) {
+    ['pace', 'consistency', 'racecraft', 'tyres'].forEach(function (k) { d[k] = Math.round(d[k] * 10) / 10; });
+  }
+
+  // ---------- season end ----------
+  function sortedTeams() {
+    var arr = allTeams().map(function (t) {
+      var s = S.standings.teams[t.id] || { pts: 0, wins: 0 };
+      return { id: t.id, name: t.name, c1: t.c1, pts: s.pts, wins: s.wins, isPlayer: !!t.isPlayer };
+    });
+    return arr.sort(function (a, b) { return b.pts - a.pts || b.wins - a.wins || (a.isPlayer ? 1 : -1); });
+  }
+
+  function sortedDrivers() {
+    var arr = [];
+    for (var id in S.standings.drivers) {
+      var x = S.standings.drivers[id];
+      arr.push({ id: id, name: x.name, teamId: x.teamId, pts: x.pts, wins: x.wins, podiums: x.podiums });
+    }
+    // Include drivers with zero points.
+    allTeams().forEach(function (t) {
+      t.drivers.forEach(function (d) {
+        if (d && !S.standings.drivers[d.id]) arr.push({ id: d.id, name: d.name, teamId: t.id, pts: 0, wins: 0, podiums: 0 });
+      });
+    });
+    return arr.sort(function (a, b) { return b.pts - a.pts || b.wins - a.wins; });
+  }
+
+  var TEAM_PRIZE = [2600, 1700, 1150, 750, 480, 300];
+
+  function seasonSummary() {
+    var teams = sortedTeams();
+    var drivers = sortedDrivers();
+    var pos = 1;
+    teams.forEach(function (t, i) { if (t.isPlayer) pos = i + 1; });
+    var champ = drivers[0];
+    var driverChamp = champ && champ.teamId === 'player';
+    var final = S.classIdx === D.CLASSES.length - 1;
+    var bonus = Math.round(econ() * TEAM_PRIZE[pos - 1] * (1 + (S.legacy.perks.funds || 0) * 0.1));
+    var canPromote = !final && pos <= 3;
+    var nextEntry = canPromote ? entryFee(S.classIdx + 1) : 0;
+    var legend = final && pos === 1;
+    return {
+      teamPos: pos, teams: teams, drivers: drivers, driverChamp: driverChamp, champName: champ ? champ.name : '-',
+      bonus: bonus, canPromote: canPromote, nextEntry: nextEntry, nextClass: canPromote ? D.CLASSES[S.classIdx + 1] : null,
+      legend: legend, final: final, legacyPoints: legend ? legacyPointsFor() : 0
+    };
+  }
+
+  function entryFee(ci) { return Math.round(D.CLASSES[ci].econ * 700); }
+
+  function legacyPointsFor() {
+    return 10 + Math.max(0, 20 - S.seasonNo) + Math.round(S.stats.titles * 0.5);
+  }
+
+  // choice: 'stay' | 'promote'
+  function finishSeason(choice) {
+    var sum = seasonSummary();
+    var r = U.rng();
+    S.money += sum.bonus;
+    if (sum.teamPos === 1) { S.stats.titles++; S.rep = Math.min(100, S.rep + 8); }
+    if (sum.driverChamp) {
+      var ch = S.drivers.filter(function (d) { return d && d.id === sum.drivers[0].id; })[0];
+      if (ch) ch.titles++;
+    }
+    S.history.push({
+      year: S.year, classIdx: S.classIdx, teamPos: sum.teamPos, driverChamp: sum.driverChamp, champName: sum.champName,
+      pts: (S.standings.teams.player || { pts: 0 }).pts
+    });
+    news(S.year + ' ' + cls().name + ': ' + U.ordinal(sum.teamPos) + ' in the team championship.' + (sum.teamPos === 1 ? ' CHAMPIONS!' : ''));
+
+    // Ageing, retirement, contracts.
+    S.drivers.forEach(function (d, i) {
+      if (!d) return;
+      d.age++;
+      if (d.age > 31) ['pace', 'consistency', 'racecraft', 'tyres'].forEach(function (k) { d[k] = Math.max(5, d[k] - r.range(0, 2.2) * (d.age > 35 ? 2 : 1)); });
+      roundDriver(d);
+      d.contract--;
+      if (d.contract <= 0) {
+        news(d.first + ' ' + d.last + '\'s contract has expired. They leave the team.');
+        S.drivers[i] = null;
+      } else if (d.age >= 40) {
+        news(d.first + ' ' + d.last + ' retires at ' + d.age + '. Thanks for the memories!');
+        S.drivers[i] = null;
+      }
+    });
+
+    var promoted = false;
+    if (choice === 'promote' && sum.canPromote && S.money >= sum.nextEntry) {
+      S.money -= sum.nextEntry;
+      S.classIdx++;
+      promoted = true;
+      S.stats.promotions++;
+      S.classSeasons = 1;
+      var kh = Math.floor(S.fac.rnd / 2) + (S.legacy.perks.knowhow || 0);
+      for (var k in S.car) S.car[k] = Math.min(kh, maxPartLevel());
+      S.sponsors = [];
+      S.rep = Math.max(5, S.rep * 0.7);
+      news('PROMOTED to the ' + cls().name + '! ' + cls().desc);
+    } else {
+      S.classSeasons++;
+    }
+
+    S.year++;
+    S.seasonNo++;
+    if (promoted) {
+      setupClass(r, false);
+    } else {
+      // AI teams evolve.
+      S.ai.forEach(function (t) {
+        t.strength = U.clamp(t.strength + r.range(-0.12, 0.14), 0.15, 1);
+        D.PARTS.forEach(function (p) {
+          var target = Math.round(t.strength * 6.5 * Math.min(1, 0.55 + S.classIdx * 0.2) + Math.min(3, S.classSeasons * 0.5));
+          if (t.car[p.id] < target) t.car[p.id]++;
+          else if (t.car[p.id] > target + 1) t.car[p.id]--;
+          t.car[p.id] = U.clamp(t.car[p.id] + (r.chance(0.3) ? r.int(-1, 1) : 0), 0, 10);
+        });
+        t.drivers.forEach(function (d, i) {
+          d.age++;
+          if (d.age > 33 || r.chance(0.2)) { t.drivers[i] = genDriver(r, cls().tier, { bias: (t.strength - 0.5) * 12, spread: 4 }); uniqueName(t.drivers[i], r); }
+        });
+      });
+      S.market = genMarket(r);
+      S.staffMarket = genStaffMarket(r);
+      S.sponsorOffers = genSponsorOffers(r);
+      S.calendar = genCalendar(r);
+      S.raceIdx = 0;
+      S.standings = { drivers: {}, teams: {} };
+    }
+    S.sponsors.forEach(function (sp) { if (sp.racesLeft <= 0) sp.racesLeft = 0; });
+    S.pending = null;
+    save();
+    return { promoted: promoted };
+  }
+
+  // ---------- legacy ----------
+  function loadLegacy() {
+    try {
+      var raw = localStorage.getItem(LEGACY_KEY);
+      if (raw) { var l = JSON.parse(raw); l.perks = l.perks || {}; return l; }
+    } catch (e) { /* ignore */ }
+    return { points: 0, perks: {}, legends: 0, spent: 0 };
+  }
+  function saveLegacy(l) { try { localStorage.setItem(LEGACY_KEY, JSON.stringify(l)); } catch (e) { /* ignore */ } }
+
+  function becomeLegend() {
+    var sum = seasonSummary();
+    var l = loadLegacy();
+    l.points += sum.legacyPoints;
+    l.legends = (l.legends || 0) + 1;
+    l.lastTeam = S.team.name;
+    saveLegacy(l);
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+    S = null;
+    return l;
+  }
+
+  function perkCost(id, lvl) { return 5 + lvl * 5; }
+
+  function buyPerk(id) {
+    var l = loadLegacy();
+    var p = D.PERKS.filter(function (x) { return x.id === id; })[0];
+    var lvl = l.perks[id] || 0;
+    if (lvl >= p.max) return 'Max level.';
+    var c = perkCost(id, lvl);
+    if (l.points < c) return 'Not enough legacy points.';
+    l.points -= c; l.perks[id] = lvl + 1; l.spent = (l.spent || 0) + c;
+    saveLegacy(l);
+    return null;
+  }
+
+  // ---------- misc ----------
+  function news(text) {
+    if (!S) return;
+    S.news.unshift({ y: S.year, r: S.raceIdx, text: text });
+    if (S.news.length > 40) S.news.length = 40;
+  }
+
+  function save() {
+    if (!S) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ }
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      S = JSON.parse(raw);
+      S.legacy = loadLegacy();
+      return S;
+    } catch (e) { return null; }
+  }
+  function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
+  function deleteSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } S = null; }
+
+  // Testing helper: jump straight to a class (used by automated tests).
+  function debugJump(ci) {
+    S.classIdx = ci;
+    for (var k in S.car) S.car[k] = 4;
+    S.drivers = [genDriver(U.R, cls().tier, { bias: 4 }), genDriver(U.R, cls().tier, { bias: 4 })];
+    S.drivers.forEach(function (d) { d.contract = 3; });
+    setupClass(U.rng(), false);
+    save();
+  }
+
+  function seatsFilled() { return S.drivers[0] && S.drivers[1]; }
+
+  return {
+    get state() { return S; }, set state(v) { S = v; },
+    cls: cls, econ: econ, era: era, rating: rating, driverSalary: driverSalary, staffSalary: staffSalary,
+    newGame: newGame, load: load, save: save, hasSave: hasSave, deleteSave: deleteSave,
+    allTeams: allTeams, teamById: teamById, buildEntries: buildEntries, engineerHint: engineerHint, rollWeather: rollWeather,
+    prize: prize, costsPerRace: costsPerRace, sponsorIncome: sponsorIncome, maxPartLevel: maxPartLevel, upgradeCost: upgradeCost,
+    facilityCost: facilityCost, buyUpgrade: buyUpgrade, buyFacility: buyFacility, signingFee: signingFee, releaseFee: releaseFee,
+    hireDriver: hireDriver, releaseDriver: releaseDriver, extendDriver: extendDriver, hireStaff: hireStaff,
+    signSponsor: signSponsor, dropSponsor: dropSponsor, sponsorSlots: sponsorSlots, applyResult: applyResult,
+    sortedTeams: sortedTeams, sortedDrivers: sortedDrivers, seasonSummary: seasonSummary, finishSeason: finishSeason,
+    entryFee: entryFee, loadLegacy: loadLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
+    news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver
+  };
+})();
