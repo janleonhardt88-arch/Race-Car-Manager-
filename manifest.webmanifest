@@ -1,7 +1,7 @@
 {
   "name": "Race Car Manager",
   "short_name": "Race Manager",
-  "description": "Pixel-art racing team manager. From soapbox to the stars.",
+  "description": "Racing team manager. From soapbox to the stars.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -1,6 +1,6 @@
 // Offline cache: network first for app files so updates arrive, cache fallback offline.
-var CACHE = 'rcm-v9';
-var FILES = ['./', './index.html', './css/style.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
+var CACHE = 'rcm-v10';
+var FILES = ['./', './index.html', './css/style.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   './js/util.js', './js/i18n.js', './js/data.js', './js/track.js', './js/sim.js', './js/game.js', './js/sprites.js', './js/audio.js',
   './js/raceview.js', './js/ui.js', './js/main.js',
   './art/title.jpg', './art/bg-grassroots.jpg', './art/bg-circuit.jpg', './art/bg-neon.jpg', './art/bg-space.jpg', './art/portraits.jpg', './art/race/cars.png', './art/race/cars-hd.png', './art/race/ground-hd.jpg', './art/race/props-hd.webp', './art/race/trackside-hd.webp', './art/intro.mp4', './art/intro-poster.jpg', './art/voice/start-en.mp3', './art/voice/start-de.mp3', './art/voice/turbo-en.mp3', './art/voice/turbo-de.mp3', './art/voice/lastlap-en.mp3', './art/voice/lastlap-de.mp3', './art/voice/box-en.mp3', './art/voice/box-de.mp3', './art/voice/win-en.mp3', './art/voice/win-de.mp3',
