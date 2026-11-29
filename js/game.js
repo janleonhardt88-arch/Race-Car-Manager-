@@ -34,7 +34,13 @@ RCM.Game = (function () {
 
   function driverSalary(d, ci) {
     var c = D.CLASSES[ci == null ? S.classIdx : ci];
-    return Math.round(c.econ * 14 * Math.pow(1.075, rating(d) - c.tier) * (d.titles ? 1.15 : 1));
+    return Math.round(c.econ * 14 * Math.pow(1.08, rating(d) - c.tier) * (d.titles ? 1.15 : 1));
+  }
+  // Transfer value: rises much faster with quality than the wage does, so a
+  // clearly-better driver is a real investment compared to car parts.
+  function driverValue(d, ci) {
+    var c = D.CLASSES[ci == null ? S.classIdx : ci];
+    return Math.round(c.econ * 150 * Math.pow(1.15, rating(d) - c.tier) * (d.titles ? 1.15 : 1));
   }
 
   function genStaff(r, role, rt) {
@@ -95,15 +101,20 @@ RCM.Game = (function () {
     var scout = (S.legacy.perks.scout || 0);
     var list = [];
     var n = 7;
+    // The free-agent pool sits around the class level (a bit below it in the
+    // first classes, where the grid is kids and hobbyists). Clearly better
+    // drivers are the exception: at most one "star" per pool, and not always.
+    var off = S.classIdx === 0 ? -4 : S.classIdx === 1 ? -2 : 0;
+    var starChance = Math.min(1, 0.3 + S.classIdx * 0.25 + scout * 0.1);
     for (var i = 0; i < n; i++) {
-      var bias = i < 2 ? -8 : i < 5 ? r.range(-4, 4) : r.range(4, 12);
+      var bias = i < 2 ? r.range(-9, -5) : i < 5 ? r.range(-4, 3) : i < 6 ? r.range(1, 6) : (r.chance(starChance) ? r.range(7, 12) : r.range(1, 6));
       var age = i === 0 ? r.int(16, 19) : undefined;
-      var d = genDriver(r, c.tier, { bias: bias + scout * 2.5, age: age });
-      d.contract = r.int(1, 3);
+      var d = genDriver(r, c.tier, { bias: off + bias + scout * 2.5, age: age, spread: 2.5 });
+      d.contract = r.int(2, 4);
       list.push(d);
     }
     // A wildcard: young talent with huge potential.
-    var w = genDriver(r, c.tier, { bias: -6, age: r.int(16, 18) });
+    var w = genDriver(r, c.tier, { bias: off - 6, age: r.int(16, 18), spread: 2.5 });
     w.potential = U.clamp(w.potential + 15 + scout * 3, 10, 99);
     list.push(w);
     return list.sort(function (a, b) { return rating(b) - rating(a); });
@@ -121,18 +132,33 @@ RCM.Game = (function () {
 
   function sponsorSlots() { return 1 + Math.floor(S.fac.marketing / 2); }
 
+  // Each additional sponsor pays less than the previous one (title sponsor,
+  // then secondary, then minor partners), so slots do not multiply income.
+  var SLOT_F = [1, 0.85, 0.4], BONUS_F = 1.4;
+  function slotFactor() { return SLOT_F[Math.min(S.sponsors.length, SLOT_F.length - 1)]; }
+  function rescaleOffers() {
+    var f = slotFactor();
+    (S.sponsorOffers || []).forEach(function (o) {
+      var k = o.k || 1;
+      if (k === f) return;
+      o.perRace = Math.round(o.perRace * f / k); o.bonus = Math.round(o.bonus * f / k); o.signing = Math.round(o.signing * f / k);
+      o.k = f;
+    });
+  }
+
   function genSponsorOffers(r) {
     var names = D.SPONSOR_NAMES[era(S.classIdx)];
     var e = econ();
     var com = S.staff.commercial ? S.staff.commercial.rating : 1;
     var offers = [];
+    var sf = slotFactor();
     for (var i = 0; i < 3; i++) {
       var goalPos = r.pick([1, 3, 5, 8]);
       var risk = goalPos <= 3 ? 1.6 : goalPos <= 5 ? 1.0 : 0.6;
-      var base = e * 60 * (0.6 + S.rep / 90) * (1 + S.fac.marketing * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2);
+      var base = e * 60 * (0.6 + S.rep / 90) * (1 + S.fac.marketing * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2) * sf;
       offers.push({
         id: 'sp' + U.uid(), name: r.pick(names), perRace: Math.round(base * (1.25 - risk * 0.25)),
-        goal: goalPos, bonus: Math.round(base * 1.4 * risk), seasons: r.int(1, 2), signing: Math.round(base * r.range(1, 3))
+        goal: goalPos, bonus: Math.round(base * BONUS_F * risk), seasons: r.int(1, 2), signing: Math.round(base * r.range(1, 3)), k: sf
       });
     }
     return offers;
@@ -256,9 +282,12 @@ RCM.Game = (function () {
 
   function engineerHint(track) {
     var er = S.staff.engineer ? S.staff.engineer.rating : 1;
-    var err = Math.round(26 - er * 2.4);
+    // Half-width of the suggested window: rookie engineer +-10, average +-7, ace +-2.
+    // The centre is off by up to 70% of that, so the ideal is always inside the
+    // window but a poor engineer leaves real guesswork.
+    var err = Math.max(2, Math.round(11 - er * 0.9));
     var r = U.rng(U.hashStr(track.id + S.seasonNo + S.raceIdx));
-    var center = U.clamp(Math.round(track.idealSetup + r.range(-err, err) * 0.5), 0, 100);
+    var center = U.clamp(Math.round(track.idealSetup + r.range(-err, err) * 0.7), 0, 100);
     return { lo: U.clamp(center - err, 0, 100), hi: U.clamp(center + err, 0, 100), center: center };
   }
 
@@ -282,12 +311,17 @@ RCM.Game = (function () {
     return Math.round(econ() * 480 * (PRIZE[pos - 1] || 0.1) * funds);
   }
 
+  var FAC_UP_A = 4, FAC_UP_B = 1.2, CAR_UP = 60, CAR_UP_EXP = 20;
   function costsPerRace() {
-    var drivers = 0, staff = 0, upkeep = 0;
+    var drivers = 0, staff = 0, fac = 0, car = 0;
     S.drivers.forEach(function (d) { if (d) drivers += driverSalary(d); });
     for (var k in S.staff) if (S.staff[k]) staff += staffSalary(S.staff[k]);
-    for (k in S.fac) upkeep += Math.round(econ() * 6 * S.fac[k]);
-    return { drivers: drivers, staff: staff, upkeep: upkeep, total: drivers + staff + upkeep };
+    // Facilities: big buildings cost more than proportionally to run.
+    for (k in S.fac) fac += Math.round(econ() * (FAC_UP_A * S.fac[k] + FAC_UP_B * S.fac[k] * S.fac[k]));
+    // Running the car: free up to level 8, small at 9, steep for level-10 parts.
+    for (k in S.car) car += Math.round(econ() * CAR_UP * Math.pow(S.car[k] / 10, CAR_UP_EXP));
+    var upkeep = fac + car; // 'upkeep' = facilities + car running costs
+    return { drivers: drivers, staff: staff, upkeep: upkeep, facilities: fac, car: car, total: drivers + staff + upkeep };
   }
 
   function sponsorIncome() { return S.sponsors.reduce(function (a, s) { return a + s.perRace; }, 0); }
@@ -297,12 +331,16 @@ RCM.Game = (function () {
   function upgradeCost(part) {
     var lvl = S.car[part];
     var eng = S.staff.engineer ? S.staff.engineer.rating : 1;
-    return Math.round(70 * econ() * Math.pow(lvl + 1, 1.45) * (1 - S.fac.rnd * 0.05) * (1 - eng * 0.015));
+    // 62 (was 70): slightly cheaper parts offset the pricier driver market.
+    return Math.round(62 * econ() * Math.pow(lvl + 1, 1.45) * (1 - S.fac.rnd * 0.05) * (1 - eng * 0.015));
   }
 
+  var FAC_ECON_DIV = 40;
   function facilityCost(id) {
     var lvl = S.fac[id];
-    return Math.round(1500 * Math.pow(3.3, lvl - 1) * (id === 'workshop' ? 1.2 : 1));
+    // Building costs partly follow the class economy, so facilities stay
+    // a real purchase in later classes instead of becoming pocket change.
+    return Math.round(1500 * Math.pow(3.3, lvl - 1) * (id === 'workshop' ? 1.2 : 1) * (1 + econ() / FAC_ECON_DIV));
   }
 
   function buyUpgrade(part) {
@@ -323,7 +361,7 @@ RCM.Game = (function () {
   }
 
   // ---------- drivers / staff / sponsors ----------
-  function signingFee(d) { return driverSalary(d) * 3; }
+  function signingFee(d) { return driverValue(d); }
   function releaseFee(d) { return driverSalary(d) * 2; }
 
   function hireDriver(id, seat) {
@@ -357,7 +395,7 @@ RCM.Game = (function () {
   function extendDriver(seat) {
     var d = S.drivers[seat];
     if (!d) return null;
-    var fee = Math.round(signingFee(d) * 0.6);
+    var fee = Math.round(driverSalary(d) * 4);
     if (S.money < fee) return t('Not enough money.');
     S.money -= fee; d.contract += 2; d.morale = Math.min(100, d.morale + 10);
     news(t('{0} extends the contract by 2 seasons.', d.name));
@@ -388,12 +426,14 @@ RCM.Game = (function () {
     o.racesLeft = o.seasons * cls().races;
     S.money += o.signing;
     S.sponsors.push(o);
+    rescaleOffers();
     news(t('{0} is now sponsoring the team! Signing bonus {1}.', o.name, U.money(o.signing)));
     save(); return null;
   }
 
   function dropSponsor(id) {
     S.sponsors = S.sponsors.filter(function (s) { return s.id !== id; });
+    rescaleOffers();
     save();
   }
 
@@ -442,6 +482,7 @@ RCM.Game = (function () {
     var expired = S.sponsors.filter(function (s) { return s.racesLeft <= 0; });
     expired.forEach(function (s) { news(t('Sponsor deal with {0} has ended.', s.name)); });
     S.sponsors = S.sponsors.filter(function (s) { return s.racesLeft > 0; });
+    rescaleOffers();
 
     var costs = costsPerRace();
     report.costs = costs.total;
@@ -470,8 +511,11 @@ RCM.Game = (function () {
     var r = U.rng();
     if (S.raceIdx % 2 === 1) {
       S.sponsorOffers = genSponsorOffers(r);
-      // Rotate a few market drivers.
-      S.market = S.market.slice(0, 5).concat(genMarket(r).slice(0, 3));
+      // Rotate a few market drivers: random ones leave, random ones arrive
+      // (not "keep the best, add the best", which ratcheted quality upward).
+      var keep = r.shuffle(S.market.slice()).slice(0, 5);
+      var fresh = r.shuffle(genMarket(r)).slice(0, 3);
+      S.market = keep.concat(fresh).sort(function (a, b) { return rating(b) - rating(a); });
     }
 
     S.raceIdx++;
@@ -549,6 +593,8 @@ RCM.Game = (function () {
     return 10 + Math.max(0, 20 - S.seasonNo) + Math.round(S.stats.titles * 0.5);
   }
 
+  var AI_CREEP_MAX = 2.5; // how far rival cars improve while you stay in a class (was 3)
+  var WEAR_ABOVE = 9; // parts above this level lose one level between seasons
   // choice: 'stay' | 'promote'
   function finishSeason(choice) {
     var sum = seasonSummary();
@@ -606,7 +652,7 @@ RCM.Game = (function () {
       S.ai.forEach(function (t) {
         t.strength = U.clamp(t.strength + r.range(-0.12, 0.14), 0.15, 1);
         D.PARTS.forEach(function (p) {
-          var target = Math.round(t.strength * 6.5 * Math.min(1, 0.55 + S.classIdx * 0.2) + Math.min(3, S.classSeasons * 0.5));
+          var target = Math.round(t.strength * 6.5 * Math.min(1, 0.55 + S.classIdx * 0.2) + Math.min(AI_CREEP_MAX, S.classSeasons * 0.5));
           if (t.car[p.id] < target) t.car[p.id]++;
           else if (t.car[p.id] > target + 1) t.car[p.id]--;
           t.car[p.id] = U.clamp(t.car[p.id] + (r.chance(0.3) ? r.int(-1, 1) : 0), 0, 10);
@@ -616,6 +662,10 @@ RCM.Game = (function () {
           if (d.age > 33 || r.chance(0.2)) { t.drivers[i] = genDriver(r, cls().tier, { bias: (t.strength - 0.5) * 12, spread: 4 }); uniqueName(t.drivers[i], r); }
         });
       });
+      // Development race: cutting-edge parts are outdated by next season.
+      var worn = 0;
+      for (var wk in S.car) if (S.car[wk] > WEAR_ABOVE) { S.car[wk]--; worn++; }
+      if (worn) news(t('New season, new tricks from the rivals: {0} of your top-level car parts dropped a level.', worn));
       S.market = genMarket(r);
       S.staffMarket = genStaffMarket(r);
       S.sponsorOffers = genSponsorOffers(r);

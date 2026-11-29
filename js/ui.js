@@ -161,6 +161,18 @@ RCM.UI = (function () {
   // ---------- screens ----------
   const SCREENS = {};
 
+  // art helpers: class backdrop and hashed portraits (no saved state needed)
+  function bgStyle(ci) {
+    const f = ci <= 3 ? 'art/bg-grassroots.jpg' : ci <= 11 ? 'art/bg-circuit.jpg' : ci <= 13 ? 'art/bg-neon.jpg' : 'art/bg-space.jpg';
+    return `background-image:linear-gradient(rgba(10,10,18,0.55),rgba(10,10,18,0.82)),url(${f})`;
+  }
+  function portrait(key, size) {
+    let h = 2166136261; key = String(key);
+    for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const idx = (h >>> 0) % 16;
+    return `<span class="portrait" style="--ps:${size || 48}px;background-image:url(art/portraits.jpg);background-position:${-idx * (size || 48)}px 0"></span>`;
+  }
+
   SCREENS.title = function () {
     const has = G.hasSave();
     const leg = G.loadLegacy();
@@ -170,7 +182,8 @@ RCM.UI = (function () {
           <button class="${I.lang === 'en' ? 'on' : ''}" data-act="lang" data-l="en">EN</button>
           <button class="${I.lang === 'de' ? 'on' : ''}" data-act="lang" data-l="de">DE</button>
         </div>
-        <canvas id="titleAnim" width="200" height="90"></canvas>
+        <img class="title-art" src="art/title.jpg" alt="">
+        <canvas id="titleAnim" width="200" height="90" hidden></canvas>
         <h1 class="logo">RACE CAR<br>MANAGER</h1>
         <div class="subtitle">${T('From Soapbox to the Stars')}</div>
         <div class="title-menu">
@@ -221,7 +234,7 @@ RCM.UI = (function () {
       const ev = s.calendar[s.raceIdx];
       const tr = RCM.Track.get(s.classIdx, ev.track);
       const ready = G.seatsFilled();
-      html += `<div class="card race-card">
+      html += `<div class="card race-card has-bg" style="${bgStyle(s.classIdx)}">
         <div class="rc-head"><span>${T('ROUND {0}/{1}', s.raceIdx + 1, s.calendar.length)}</span><span>${c.name}</span></div>
         <div class="rc-body">
           ${mapTag(s.classIdx, ev.track, 96, s.team.c1)}
@@ -262,7 +275,7 @@ RCM.UI = (function () {
       const pot = Math.round(U.clamp((d.potential - c.tier + 20) / 8, 1, 5));
       html += `<div class="card driver">
         <div class="dr-head">
-          <span class="helmet" style="background:${d.helmet}"></span>
+          ${portrait(d.id || d.first + d.last)}<span class="helmet" style="background:${d.helmet}"></span>
           <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted">${T('Age {0}', d.age)} &middot; ${T('{0} starts', d.starts)} &middot; ${T('{0} wins', d.wins)}${d.titles ? ' &middot; ' + T('{0} titles', d.titles) : ''}</span></div>
           <div class="dr-rating">${G.rating(d)}</div>
         </div>
@@ -284,12 +297,12 @@ RCM.UI = (function () {
     D.STAFF_ROLES.forEach((role) => {
       const st = s.staff[role.id];
       html += `<div class="card staff">
-        <div class="staff-row"><div><b>${T(role.name)}</b><div class="muted">${T(role.desc)}</div></div>
+        <div class="staff-row">${st ? portrait(st.id || st.name) : ''}<div style="flex:1"><b>${T(role.name)}</b><div class="muted">${T(role.desc)}</div></div>
         <div class="right">${st ? esc(st.name) : '-'}<br>${st ? stars(st.rating, 10) : ''}</div></div>
         <div class="staff-row"><span class="muted">${st ? T('{0}/race', money(G.staffSalary(st))) : ''}</span>
         <button class="btn-mini" data-act="staffToggle" data-role="${role.id}">${openStaff === role.id ? T('CLOSE') : T('CANDIDATES')}</button></div>
         ${openStaff === role.id ? (s.staffMarket[role.id] || []).map((x) => `
-          <div class="cand"><span>${esc(x.name)} ${stars(x.rating, 10)}<br><span class="muted">${T('{0}/race', money(G.staffSalary(x)))} &middot; ${T('fee {0}', money(G.staffSalary(x) * 3))}</span></span>
+          <div class="cand">${portrait(x.id || x.name)}<span style="flex:1;padding-left:8px">${esc(x.name)} ${stars(x.rating, 10)}<br><span class="muted">${T('{0}/race', money(G.staffSalary(x)))} &middot; ${T('fee {0}', money(G.staffSalary(x) * 3))}</span></span>
           <button class="btn-mini" data-act="hireStaff" data-role="${role.id}" data-id="${x.id}">${T('HIRE')}</button></div>`).join('') : ''}
       </div>`;
     });
@@ -299,7 +312,7 @@ RCM.UI = (function () {
       const pot = Math.round(U.clamp((d.potential - c.tier + 20) / 8, 1, 5));
       html += `<div class="card market">
         <div class="dr-head">
-          <span class="helmet" style="background:${d.helmet}"></span>
+          ${portrait(d.id || d.first + d.last)}<span class="helmet" style="background:${d.helmet}"></span>
           <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted">${T('Age {0}', d.age)} &middot; ${T('Pot')} ${stars(pot, 5)}</span></div>
           <div class="dr-rating">${G.rating(d)}</div>
         </div>
@@ -379,7 +392,7 @@ RCM.UI = (function () {
       <div class="fin"><span>${T('Prize money (P1 → P12)')}</span><span class="pos">${money(G.prize(1))} &rarr; ${money(G.prize(12))}</span></div>
       <div class="fin"><span>${T('Driver salaries')}</span><span class="neg">-${money(costs.drivers)}</span></div>
       <div class="fin"><span>${T('Staff salaries')}</span><span class="neg">-${money(costs.staff)}</span></div>
-      <div class="fin"><span>${T('Facility upkeep')}</span><span class="neg">-${money(costs.upkeep)}</span></div>
+      <div class="fin"><span>${T('Upkeep & running costs')}</span><span class="neg">-${money(costs.upkeep)}</span></div>
       <div class="fin total"><span>${T('Net before prizes')}</span><span class="${inc - costs.total < 0 ? 'neg' : 'pos'}">${money(inc - costs.total)}</span></div>
     </div>
     <div class="card"><h3>${T('REPUTATION')}</h3><div class="rep"><span style="width:${Math.round(s.rep)}%"></span></div>
@@ -459,7 +472,7 @@ RCM.UI = (function () {
     const W = veh === 'soapbox' ? { what: 'ballast and wheel setup', lo: 'LIGHT / LOW DRAG', hi: 'HEAVY / MORE GRIP' }
       : veh === 'kart' ? { what: 'gearing', lo: 'LONG GEARS', hi: 'SHORT GEARS' }
       : { what: 'downforce', lo: 'LOW DF', hi: 'HIGH DF' };
-    let html = `<div class="card race-card">
+    let html = `<div class="card race-card has-bg" style="${bgStyle(s.classIdx)}">
       <div class="rc-head"><span>${T('ROUND {0} · PRACTICE', s.raceIdx + 1)}</span><span>${c.short}</span></div>
       <div class="rc-body">${mapTag(s.classIdx, ev.track, 120, s.team.c1)}
       <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))}</div><div>${T('{0} laps', c.laps)}</div>
