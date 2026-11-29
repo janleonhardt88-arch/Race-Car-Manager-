@@ -17,6 +17,7 @@ RCM.I18N = (function () {
     'HOW TO PLAY': 'SPIELANLEITUNG',
     'SETTINGS': 'EINSTELLUNGEN',
     'New season, new tricks from the rivals: {0} of your top-level car parts dropped a level.': 'Neue Saison, neue Tricks der Konkurrenz: {0} deiner Top-Fahrzeugteile sind eine Stufe gefallen.',
+    'Tap to skip': 'Tippen zum Überspringen',
     '17 classes · Soapboxes to Galactic Racers': '17 Klassen · von der Seifenkiste bis zum Galaxie-Renner',
     'Red': 'Rot', 'Blue': 'Blau', 'Yellow': 'Gelb', 'Green': 'Grün', 'Purple': 'Lila', 'Orange': 'Orange',
     'Cyan': 'Türkis', 'Pink': 'Pink', 'Grey': 'Grau', 'Brown': 'Braun', 'White': 'Weiß', 'Indigo': 'Indigo',

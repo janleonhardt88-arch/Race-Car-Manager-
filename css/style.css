@@ -296,3 +296,10 @@ canvas.spr { image-rendering: pixelated; }
 /* art: class backdrops and portraits */
 .card.has-bg { background-size: cover; background-position: center; image-rendering: pixelated; }
 .portrait { width: 48px; height: 48px; flex: none; margin-right: 2px; border: 2px solid #000; background-repeat: no-repeat; background-size: calc(var(--ps) * 16) var(--ps); width: var(--ps); height: var(--ps); image-rendering: pixelated; }
+
+/* Intro video overlay */
+.intro { position: fixed; inset: 0; z-index: 1000; background: #14141f; display: flex; align-items: center; justify-content: center; transition: opacity .55s ease; cursor: pointer; }
+.intro video { width: 100%; height: 100%; object-fit: cover; transition: opacity .6s ease; }
+.intro.fade video { opacity: 0; }
+.intro.out { opacity: 0; pointer-events: none; }
+.intro-skip { position: absolute; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); font-family: 'Press Start 2P', monospace; font-size: 9px; color: #f2c94c; background: rgba(20,20,31,.7); padding: 8px 10px; border: 2px solid #f2c94c; }

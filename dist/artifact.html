@@ -313,6 +313,13 @@ canvas.spr { image-rendering: pixelated; }
 .card.has-bg { background-size: cover; background-position: center; image-rendering: pixelated; }
 .portrait { width: 48px; height: 48px; flex: none; margin-right: 2px; border: 2px solid #000; background-repeat: no-repeat; background-size: calc(var(--ps) * 16) var(--ps); width: var(--ps); height: var(--ps); image-rendering: pixelated; }
 
+/* Intro video overlay */
+.intro { position: fixed; inset: 0; z-index: 1000; background: #14141f; display: flex; align-items: center; justify-content: center; transition: opacity .55s ease; cursor: pointer; }
+.intro video { width: 100%; height: 100%; object-fit: cover; transition: opacity .6s ease; }
+.intro.fade video { opacity: 0; }
+.intro.out { opacity: 0; pointer-events: none; }
+.intro-skip { position: absolute; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); font-family: 'Press Start 2P', monospace; font-size: 9px; color: #f2c94c; background: rgba(20,20,31,.7); padding: 8px 10px; border: 2px solid #f2c94c; }
+
 </style>
 <div id="app">
     <header id="topbar"></header>
@@ -445,6 +452,7 @@ RCM.I18N = (function () {
     'HOW TO PLAY': 'SPIELANLEITUNG',
     'SETTINGS': 'EINSTELLUNGEN',
     'New season, new tricks from the rivals: {0} of your top-level car parts dropped a level.': 'Neue Saison, neue Tricks der Konkurrenz: {0} deiner Top-Fahrzeugteile sind eine Stufe gefallen.',
+    'Tap to skip': 'Tippen zum Überspringen',
     '17 classes · Soapboxes to Galactic Racers': '17 Klassen · von der Seifenkiste bis zum Galaxie-Renner',
     'Red': 'Rot', 'Blue': 'Blau', 'Yellow': 'Gelb', 'Green': 'Grün', 'Purple': 'Lila', 'Orange': 'Orange',
     'Cyan': 'Türkis', 'Pink': 'Pink', 'Grey': 'Grau', 'Brown': 'Braun', 'White': 'Weiß', 'Indigo': 'Indigo',
@@ -4713,6 +4721,35 @@ RCM.UI = (function () {
       }
     });
     show('title');
+    playIntro();
+  }
+
+  // Intro video over the title screen: once per app start, muted (mobile
+  // autoplay rule), tap to skip. The single-file build blanks INTRO_SRC.
+  const INTRO_SRC = '';
+  function playIntro() {
+    let seen = false;
+    try { seen = sessionStorage.getItem('rcm_intro') === '1'; sessionStorage.setItem('rcm_intro', '1'); } catch (e) { /* ignore */ }
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!INTRO_SRC || seen || reduce) return;
+    const box = document.createElement('div');
+    box.className = 'intro';
+    box.innerHTML = `<video src="${INTRO_SRC}" muted playsinline autoplay preload="auto"></video><div class="intro-skip">${T('Tap to skip')} &#9654;&#9654;</div>`;
+    document.body.appendChild(box);
+    const v = box.querySelector('video');
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      box.classList.add('out');
+      setTimeout(() => box.remove(), 600);
+    };
+    box.addEventListener('click', (e) => { e.stopPropagation(); finish(); });
+    v.addEventListener('ended', finish);
+    v.addEventListener('error', finish);
+    v.addEventListener('timeupdate', () => { if (v.duration && v.duration - v.currentTime < 0.7) box.classList.add('fade'); });
+    const p = v.play();
+    if (p && p.catch) p.catch(finish);
+    setTimeout(() => { if (v.currentTime === 0) finish(); }, 4000);
   }
 
   return { init: init, show: show, render: render, toast: toast };

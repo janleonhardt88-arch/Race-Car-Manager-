@@ -845,6 +845,35 @@ RCM.UI = (function () {
       }
     });
     show('title');
+    playIntro();
+  }
+
+  // Intro video over the title screen: once per app start, muted (mobile
+  // autoplay rule), tap to skip. The single-file build blanks INTRO_SRC.
+  const INTRO_SRC = 'art/intro.mp4';
+  function playIntro() {
+    let seen = false;
+    try { seen = sessionStorage.getItem('rcm_intro') === '1'; sessionStorage.setItem('rcm_intro', '1'); } catch (e) { /* ignore */ }
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!INTRO_SRC || seen || reduce) return;
+    const box = document.createElement('div');
+    box.className = 'intro';
+    box.innerHTML = `<video src="${INTRO_SRC}" muted playsinline autoplay preload="auto"></video><div class="intro-skip">${T('Tap to skip')} &#9654;&#9654;</div>`;
+    document.body.appendChild(box);
+    const v = box.querySelector('video');
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      box.classList.add('out');
+      setTimeout(() => box.remove(), 600);
+    };
+    box.addEventListener('click', (e) => { e.stopPropagation(); finish(); });
+    v.addEventListener('ended', finish);
+    v.addEventListener('error', finish);
+    v.addEventListener('timeupdate', () => { if (v.duration && v.duration - v.currentTime < 0.7) box.classList.add('fade'); });
+    const p = v.play();
+    if (p && p.catch) p.catch(finish);
+    setTimeout(() => { if (v.currentTime === 0) finish(); }, 4000);
   }
 
   return { init: init, show: show, render: render, toast: toast };

@@ -6,6 +6,8 @@ let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
 html = html.replace('<link rel="stylesheet" href="css/style.css">', '<style>\n' + css + '\n</style>');
 html = html.replace(/<script src="(js\/[^"]+)"><\/script>/g, (m, f) => '<script>\n' + fs.readFileSync(path.join(root, f), 'utf8').replace(/<\/script/g, '<\\/script') + '\n</script>');
+// The intro video stays out of the single-file build to keep it small.
+html = html.replace("const INTRO_SRC = 'art/intro.mp4';", "const INTRO_SRC = '';");
 html = html.replace(/art\/[\w-]+\.jpg/g, (f) => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(root, f)).toString('base64'));
 const icon = 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'icons/icon-192.png')).toString('base64');
 html = html.replace(/href="icons\/icon-192.png"/g, 'href="' + icon + '"');

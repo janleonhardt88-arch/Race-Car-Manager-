@@ -1,9 +1,9 @@
 // Offline cache: network first for app files so updates arrive, cache fallback offline.
-var CACHE = 'rcm-v4';
+var CACHE = 'rcm-v5';
 var FILES = ['./', './index.html', './css/style.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './js/util.js', './js/i18n.js', './js/data.js', './js/track.js', './js/sim.js', './js/game.js', './js/sprites.js', './js/audio.js',
   './js/raceview.js', './js/ui.js', './js/main.js',
-  './art/title.jpg', './art/bg-grassroots.jpg', './art/bg-circuit.jpg', './art/bg-neon.jpg', './art/bg-space.jpg', './art/portraits.jpg'];
+  './art/title.jpg', './art/bg-grassroots.jpg', './art/bg-circuit.jpg', './art/bg-neon.jpg', './art/bg-space.jpg', './art/portraits.jpg', './art/intro.mp4'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
