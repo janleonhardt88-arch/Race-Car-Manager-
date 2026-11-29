@@ -301,7 +301,7 @@ RCM.I18N = (function () {
     // ----- help -----
     'HELP_HTML': '<p><b>Ziel:</b> Führe dein Team von der Seifenkisten-Liga durch 17 Klassen bis in die Ultimate League im Weltall.</p>' +
       '<p><b>Aufstieg:</b> Beende die Teamwertung unter den Top 3, dann bekommst du ein Angebot für die nächste Klasse. Der Aufstieg kostet eine Startgebühr.</p>' +
-      '<p><b>Rennwochenende:</b> Setup wählen (frag deinen Ingenieur), Qualifying fahren, Reifen wählen, dann das Rennen verfolgen und Befehle geben.</p>' +
+      '<p><b>Rennwochenende:</b> Im Training drei Setup-Regler einstellen (Flügel, Übersetzung, Fahrwerk). Trainingsrunden liefern Rundenzeit und Fahrer-Feedback und grenzen das Ingenieur-Fenster ein. Im Qualifying sichere oder Attacke-Runde wählen, dann die Strategie (Reifen, Boxenplan, Sprit, Energie) und los. Im Rennen fragt der Funk bei Regen, Safety-Car und Stallorder nach.</p>' +
       '<p><b>Befehle:</b> SCHONEN schützt Reifen und Batterie, ist aber langsamer. PUSHEN ist schneller, verschleißt aber die Reifen und führt eher zu Fehlern. BOX wechselt die Reifen (in Zukunftsklassen: Schilde laden). BOOST/ANGRIFF gibt einen Geschwindigkeitsschub.</p>' +
       '<p><b>Geld:</b> Preisgeld + Sponsoren − Gehälter und Unterhalt. Investiere in Teile, Einrichtungen, Fahrer und Stab.</p>' +
       '<p><b>Fahrer:</b> Junge Fahrer mit hohem Potenzial werden besser, ältere lassen nach. Achte auf die Verträge!</p>' +
@@ -379,7 +379,71 @@ RCM.I18N = (function () {
     'Wheels are so last century. Skim the track on a cushion of air.': 'Räder sind so letztes Jahrhundert. Gleite auf einem Luftkissen über die Strecke.',
     'Magnetic tracks, boost pads and pilots with questionable life choices.': 'Magnetstrecken, Boost-Pads und Piloten mit fragwürdigen Lebensentscheidungen.',
     'Racing on rings around Saturn. Solar flares included at no extra cost.': 'Rennen auf den Ringen des Saturn. Sonnenstürme ohne Aufpreis inklusive.',
-    'The best teams in the galaxy. Win this and you are a legend forever.': 'Die besten Teams der Galaxie. Gewinn das hier und du bist für immer eine Legende.'
+    'The best teams in the galaxy. Win this and you are a legend forever.': 'Die besten Teams der Galaxie. Gewinn das hier und du bist für immer eine Legende.',
+
+    // ----- race weekend: practice / setup -----
+    'Ballast': 'Ballast', 'LIGHT': 'LEICHT', 'HEAVY': 'SCHWER', 'Wheels': 'Räder', 'BIG': 'GROSS', 'SMALL': 'KLEIN',
+    'Steering': 'Lenkung', 'SOFT': 'WEICH', 'DIRECT': 'DIREKT', 'Gearing': 'Übersetzung', 'LONG': 'LANG', 'SHORT': 'KURZ',
+    'Wings': 'Flügel', 'LOW DF': 'WENIG ABTRIEB', 'HIGH DF': 'VIEL ABTRIEB', 'Suspension': 'Fahrwerk', 'STIFF': 'HART',
+    'Feels good.': 'Fühlt sich gut an.',
+    'Sliding in the slow corners. More ballast!': 'Rutscht in langsamen Kurven. Mehr Ballast!',
+    'Understeer in the slow corners. More wing!': 'Untersteuern in langsamen Kurven. Mehr Flügel!',
+    'Sluggish on the straight. Less ballast!': 'Zäh auf der Geraden. Weniger Ballast!',
+    'Top speed lacking on the straight. Less wing!': 'Zu wenig Topspeed auf der Geraden. Weniger Flügel!',
+    'Slow away from the corners. Smaller wheels!': 'Langsam aus den Kurven. Kleinere Räder!',
+    'Sluggish out of the slow corners. Shorter gears!': 'Träge aus langsamen Kurven. Kürzere Gänge!',
+    'Running out of speed on the straight. Bigger wheels!': 'Auf der Geraden geht der Schwung aus. Größere Räder!',
+    'Hitting the limiter on the straight. Longer gears!': 'Im Begrenzer auf der Geraden. Längere Gänge!',
+    'Too twitchy over the bumps. Softer steering!': 'Zu zappelig über Bodenwellen. Weichere Lenkung!',
+    'Too nervous over the kerbs. Softer!': 'Zu nervös über die Randsteine. Weicher!',
+    'Lazy in the quick bends. More direct steering!': 'Träge in schnellen Kurven. Direktere Lenkung!',
+    'Wallows in quick direction changes. Stiffer!': 'Schwammig bei schnellen Richtungswechseln. Härter!',
+    '(a lot)': '(viel)', '(a bit)': '(etwas)',
+    '"The green band is my best guess. Every practice run narrows it."': '„Das grüne Band ist meine beste Schätzung. Jede Trainingsrunde grenzt es weiter ein.“',
+    'Practice runs left: <b>{0}/{1}</b>': 'Trainingsrunden übrig: <b>{0}/{1}</b>',
+    'Best': 'Beste', 'Run {0}: {1}': 'Runde {0}: {1}',
+    'ENGINEER SETUP': 'INGENIEUR-SETUP', 'PRACTICE RUN': 'TRAININGSRUNDE',
+    'No practice runs left this weekend.': 'Keine Trainingsrunden mehr an diesem Wochenende.',
+    // ----- quali -----
+    'One flying lap each. A push lap is faster on average, but a mistake costs a lot.': 'Eine schnelle Runde pro Fahrer. Eine Attacke-Runde ist im Schnitt schneller, aber ein Fehler kostet viel.',
+    'SAFE LAP': 'SICHERE RUNDE', 'PUSH LAP': 'ATTACKE-RUNDE',
+    'Mistake risk on a push lap: ~{0}%': 'Fehlerrisiko bei einer Attacke-Runde: ~{0}%',
+    'GO QUALIFYING': 'AB INS QUALIFYING',
+    'Push lap: mistake! Lost time.': 'Attacke-Runde: Fehler! Zeit verloren.', 'Push lap: nailed it!': 'Attacke-Runde: perfekt getroffen!',
+    'Safe lap, clean and tidy.': 'Sichere Runde, sauber und ordentlich.',
+    // ----- strategy -----
+    'RACE STRATEGY': 'RENNSTRATEGIE', 'Auto settings are fine. Tweak them to gain an edge.': 'Die Auto-Einstellungen passen. Feinschliff bringt den Vorteil.',
+    'Starting tyre': 'Startreifen', 'Tyre life: Soft ~{0}, Medium ~{1}, Hard ~{2} of {3} laps.': 'Reifenleben: Weich ~{0}, Mittel ~{1}, Hart ~{2} von {3} Runden.',
+    'Pit plan': 'Boxenplan', 'NO STOP': 'KEIN STOPP', '1 STOP': '1 STOPP', '2 STOPS': '2 STOPPS', 'Box on lap': 'Box in Runde',
+    'Auto: stay out, box only when the tyres are gone.': 'Auto: draußen bleiben, nur reinkommen, wenn die Reifen am Ende sind.',
+    'Fuel load': 'Tankfüllung', 'FULL TANK': 'VOLLER TANK', 'LIGHT (FASTER)': 'LEICHT (SCHNELLER)',
+    'Light tank: must refuel at a stop (about 60% distance).': 'Leichter Tank: muss bei einem Stopp nachtanken (nach etwa 60% der Distanz).',
+    'Battery plan (auto-assist)': 'Batterie-Plan (Auto-Assistent)', 'Boost plan (auto-assist)': 'Boost-Plan (Auto-Assistent)',
+    'CAREFUL': 'VORSICHTIG', 'BALANCED': 'AUSGEWOGEN', 'AGGRESSIVE': 'AGGRESSIV',
+    // ----- debrief -----
+    'STRATEGY DEBRIEF': 'STRATEGIE-ANALYSE', 'grid P{0}': 'Start P{0}', 'push lap': 'Attacke-Runde', 'L{0}–{1}': 'R{0}–{1}',
+    '&#9650; = go higher next time, &#9660; = go lower.': '&#9650; = nächstes Mal höher, &#9660; = niedriger.',
+    'Tyres were finished before the flag. A harder compound or SAVE mode would help.': 'Die Reifen waren vor der Zielflagge am Ende. Eine härtere Mischung oder SCHONEN hilft.',
+    'Tyres lasted the distance.': 'Die Reifen haben die Distanz gehalten.',
+    'Rain from lap {0}: staying on slicks cost time.': 'Regen ab Runde {0}: draußen bleiben auf Slicks hat Zeit gekostet.',
+    'The rain came too late to matter.': 'Der Regen kam zu spät, um noch eine Rolle zu spielen.',
+    'Great call: wets on as the rain came (lap {0}).': 'Starke Entscheidung: Regenreifen genau mit dem Regen (Runde {0}).',
+    'Wets {0} lap(s) late (ideal: lap {1}).': 'Regenreifen {0} Runde(n) zu spät (ideal: Runde {1}).',
+    'Track dried from lap {0}: slicks would have been faster.': 'Die Strecke war ab Runde {0} trocken: Slicks wären schneller gewesen.',
+    'Great call: slicks on as the track dried (lap {0}).': 'Starke Entscheidung: Slicks genau zum Abtrocknen (Runde {0}).',
+    'Slicks {0} lap(s) late (ideal: lap {1}).': 'Slicks {0} Runde(n) zu spät (ideal: Runde {1}).',
+    'Tyres went over the cliff. Box earlier (around lap {0}).': 'Die Reifen sind eingebrochen. Früher reinkommen (etwa Runde {0}).',
+    'Early stop on lap {0}: tyres still had {1}% left.': 'Früher Stopp in Runde {0}: die Reifen hatten noch {1}%.',
+    'No stop needed: good tyre management.': 'Kein Stopp nötig: gutes Reifenmanagement.',
+    'Good stop timing (lap {0}).': 'Guter Zeitpunkt für den Stopp (Runde {0}).',
+    'Ran out of fuel!': 'Sprit ausgegangen!',
+    // ----- in-race radio prompts -----
+    'Rain is coming! Box this lap for wets?': 'Regen kommt! Diese Runde für Regenreifen an die Box?',
+    'BOX FOR WETS': 'BOX: REGENREIFEN', 'STAY OUT': 'DRAUSSEN BLEIBEN',
+    'Track is drying! Box for slicks?': 'Die Strecke trocknet! An die Box für Slicks?', 'BOX FOR SLICKS': 'BOX: SLICKS',
+    'Safety car! A pit stop is cheap now. Box?': 'Safety-Car! Ein Boxenstopp kostet jetzt wenig. Reinkommen?', 'BOX BOTH': 'BEIDE REIN',
+    '{0} is right behind {1}. Team orders?': '{0} klebt an {1}. Stallorder?', 'LET {0} PASS': '{0} VORBEILASSEN', 'HOLD POSITION': 'POSITION HALTEN',
+    'Fuel': 'Sprit'
   };
 
   // Race commentary in German (same keys as RCM.Sim LINES).
@@ -409,6 +473,8 @@ RCM.I18N = (function () {
     contact: ['Berührung zwischen {a} und {b}!', '{a} und {b} tauschen Lack aus!', 'Rempeln gehört dazu! {a} stupst {b} an.'],
     shieldDown: ['Der Schild von {a} bricht zusammen! Fahrzeug zerstört!', '{a} ist explodiert. Keine Sorge, dem Piloten geht es gut. Vermutlich.'],
     battery: ['{a} hat keine Batterie mehr!', 'Die Batterie von {a} ist leer. Rollt aus...'],
+    fuel: ['{a} hat keinen Sprit mehr!', '{a} stottert und hustet. Tank leer!'],
+    swap: ['Stallorder! {a} lässt {b} vorbei.', '{a} winkt Teamkollege {b} vorbei.'],
     fastest: ['Schnellste Runde für {a}!', 'Lila Sektor! Schnellste Runde: {a}.'],
     win: ['{a} GEWINNT!', 'Zielflagge! {a} holt den Sieg!']
   };

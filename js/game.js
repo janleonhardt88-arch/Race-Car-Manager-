@@ -287,6 +287,7 @@ RCM.Game = (function () {
     var ev = S.calendar[S.raceIdx];
     var track = RCM.Track.get(S.classIdx, ev.track);
     var c = cls();
+    var ideal = setupIdeal(track, ev);
     var entries = [];
     var slot = 0;
     var teams = allTeams();
@@ -297,17 +298,24 @@ RCM.Game = (function () {
           id: d.id, name: d.name, teamId: t.id, teamName: t.name, color: t.lc1 || t.c1, color2: t.lc2 || t.c2, helmet: t.helmetOv || d.helmet,
           isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, teamSlot: slot, carNo: k
         };
+        e.ideal = ideal;
         if (t.isPlayer) {
           var p = prep[k] || {};
-          e.setup = p.setup == null ? 50 : p.setup;
+          e.setup = RCM.Sim.normSetup(p.setup);
           e.tyre = p.tyre || 'M';
           e.crew = S.staff.crew ? S.staff.crew.rating : 3;
           e.pitFac = pitEff(S.fac.pitlane);
           e.crewRel = 1 - (S.staff.crew ? S.staff.crew.rating : 3) * 0.035;
           e.autoPit = p.autoPit !== false;
+          e.qmode = p.qmode === 'push' ? 'push' : 'safe';
+          e.plan = makePlan(p.plan, c);
         } else {
           var err = (1 - t.strength) * 22 + 4;
-          e.setup = U.clamp(Math.round(track.idealSetup + r.range(-err, err)), 0, 100);
+          e.setup = {
+            w: U.clamp(Math.round(ideal.w + r.range(-err, err)), 0, 100),
+            g: U.clamp(Math.round(ideal.g + r.range(-err, err)), 0, 100),
+            u: U.clamp(Math.round(ideal.u + r.range(-err, err)), 0, 100)
+          };
           e.crew = Math.round(3 + t.strength * 6);
           e.pitFac = 1 + Math.round(t.strength * 3);
           e.ai = r.range(0, 1);
@@ -320,15 +328,124 @@ RCM.Game = (function () {
     return { entries: entries, track: track };
   }
 
+  // ---------- setup, practice & strategy ----------
+  var DIMS = ['w', 'g', 'u'];
+  // Ideal setup for this event: the track's dry baseline, shifted by the rain
+  // forecast (more wing, softer suspension when rain is likely).
+  function setupIdeal(track, ev) {
+    var base = track.ideal || { w: track.idealSetup, g: 50, u: 50 };
+    var p = ev && ev.weather && ev.weather.chance ? ev.weather.chance / 100 : 0;
+    return { w: U.clamp(Math.round(base.w + 12 * p), 0, 100), g: base.g, u: U.clamp(Math.round(base.u - 14 * p), 0, 100) };
+  }
+
+  function curEvent() { return S.calendar[S.raceIdx]; }
+
   function engineerHint(track) {
     var er = S.staff.engineer ? S.staff.engineer.rating : 1;
     // Half-width of the suggested window: rookie engineer +-10, average +-7, ace +-2.
     // The centre is off by up to 70% of that, so the ideal is always inside the
-    // window but a poor engineer leaves real guesswork.
+    // window but a poor engineer leaves real guesswork. Practice runs narrow it.
     var err = Math.max(2, Math.round(11 - er * 0.9));
     var r = U.rng(U.hashStr(track.id + S.seasonNo + S.raceIdx));
-    var center = U.clamp(Math.round(track.idealSetup + r.range(-err, err) * 0.7), 0, 100);
-    return { lo: U.clamp(center - err, 0, 100), hi: U.clamp(center + err, 0, 100), center: center };
+    var ideal = setupIdeal(track, curEvent());
+    var ps = S.practice && S.practice.key === practiceKey() ? S.practice : null;
+    var out = {};
+    DIMS.forEach(function (k) {
+      var off = r.range(-err, err) * 0.7, hw = err;
+      if (ps && ps.hint && ps.hint[k]) { off = ps.hint[k].off; hw = ps.hint[k].hw; }
+      var center = U.clamp(Math.round(ideal[k] + off), 0, 100), h = Math.round(hw);
+      out[k] = { lo: U.clamp(center - h, 0, 100), hi: U.clamp(center + h, 0, 100), center: center, off: off, hw: hw };
+    });
+    out.lo = out.w.lo; out.hi = out.w.hi; out.center = out.w.center;
+    return out;
+  }
+
+  function practiceKey() { return S.seasonNo + ':' + S.classIdx + ':' + S.raceIdx; }
+  function practiceRunsMax() { return 3 + (S.fac.simulator >= 10 ? 1 : 0); }
+  // Weekend prep that survives leaving the screen (no free extra runs).
+  function practiceState() {
+    if (S.practice && S.practice.key === practiceKey()) return S.practice;
+    var tr = RCM.Track.get(S.classIdx, curEvent().track);
+    var h = engineerHint(tr);
+    var prev = S.lastPrep || [];
+    S.practice = {
+      key: practiceKey(), runsLeft: practiceRunsMax(), runsMax: practiceRunsMax(),
+      hint: { w: { off: h.w.off, hw: h.w.hw }, g: { off: h.g.off, hw: h.g.hw }, u: { off: h.u.off, hw: h.u.hw } },
+      prep: [0, 1].map(function (k) {
+        var pv = prev[k] || {};
+        return { setup: { w: 50, g: 50, u: 50 }, tyre: pv.tyre || 'M', qmode: 'safe', plan: { stops: 'auto', fuel: 'full', energy: 1, lap: null } };
+      }),
+      prac: [0, 1].map(function () { return { runs: 0, best: null, last: null, fb: null }; })
+    };
+    return S.practice;
+  }
+
+  // One practice run for driver seat k: lap time + feedback per dimension.
+  function practiceRun(k) {
+    var ps = practiceState();
+    var d = S.drivers[k];
+    if (!d || ps.runsLeft <= 0) return null;
+    var tr = RCM.Track.get(S.classIdx, curEvent().track);
+    var c = cls();
+    var ideal = setupIdeal(tr, curEvent());
+    var e = { car: S.car, driver: effDriver(d), setup: RCM.Sim.normSetup(ps.prep[k].setup), ideal: ideal };
+    var used = ps.runsMax - ps.runsLeft;
+    var seed = U.hashStr(ps.key + '|' + k + '|' + used + '|' + S.seed);
+    var lap = RCM.Sim.practiceLap(e, tr, S.classIdx, seed);
+    var dev = RCM.Sim.setupDev(e, tr);
+    var er = S.staff.engineer ? S.staff.engineer.rating : 1;
+    var r = U.rng(seed + 5);
+    // Feedback quality: consistent, experienced drivers and a good engineer
+    // read the car better.
+    var sig = Math.max(2, 3 + (100 - d.consistency) * 0.08 + (10 - er) * 0.8 - Math.min(3, (d.starts || 0) * 0.1));
+    var fb = {};
+    DIMS.forEach(function (dim) {
+      var pv = dev[dim] + r.gauss() * sig;
+      fb[dim] = { dir: pv > 6 ? 1 : pv < -6 ? -1 : 0, big: Math.abs(pv) > 18 };
+    });
+    // The engineer's window narrows around the ideal with every run.
+    var q = U.clamp(0.72 - er * 0.02 - (d.consistency - c.tier) * 0.003, 0.5, 0.85);
+    DIMS.forEach(function (dim) {
+      var h = ps.hint[dim];
+      var nhw = Math.max(2, h.hw * q);
+      h.off = h.off * (nhw / h.hw); h.hw = nhw;
+    });
+    var pr = ps.prac[k];
+    pr.runs++; pr.last = lap; pr.fb = fb;
+    if (pr.best == null || lap < pr.best) pr.best = lap;
+    ps.runsLeft--;
+    save();
+    return { lap: lap, fb: fb };
+  }
+
+  function defaultStopLap(stops, laps) { return Math.max(1, Math.round(stops === 2 ? laps / 3 : laps / 2)); }
+  function planLaps(stops, lap, laps) {
+    if (stops !== 1 && stops !== 2) return null;
+    var maxL = laps - 1; // no stops on the last lap
+    var l1 = U.clamp(lap || defaultStopLap(stops, laps), 1, stops === 2 ? maxL - 1 : maxL);
+    if (stops === 1) return [l1];
+    return [l1, U.clamp(l1 + Math.max(1, Math.round((laps - l1) / 2)), l1 + 1, maxL)];
+  }
+  function makePlan(pl, c) {
+    pl = pl || {};
+    var out = { stops: 'auto', fuel: 'full', energy: null, laps: null };
+    if (c.rules.pits && c.rules.tires) {
+      out.stops = (pl.stops === 0 || pl.stops === 1 || pl.stops === 2) ? pl.stops : 'auto';
+      out.fuel = pl.fuel === 'light' ? 'light' : 'full';
+      out.laps = planLaps(out.stops, pl.lap, c.laps);
+    }
+    if (c.rules.energy !== 'none') out.energy = pl.energy == null ? 1 : U.clamp(pl.energy | 0, 0, 2);
+    return out;
+  }
+  // How many laps each compound lasts for this driver (before the cliff).
+  function tyreLife(d) {
+    var c = cls(), out = {};
+    var drv = 1.2 - d.tyres / 100 * 0.4, relW = 1.08 - S.car.reliability * 0.012;
+    ['S', 'M', 'H'].forEach(function (k) {
+      var w = D.TYRES[k].wear * 0.78 * drv * relW;
+      out[k] = Math.min(c.laps, Math.floor(c.laps * 0.9 / w));
+    });
+    return out;
   }
 
   // Decide actual weather for a race from its forecast.
@@ -824,6 +941,8 @@ RCM.Game = (function () {
     cls: cls, econ: econ, era: era, rating: rating, driverSalary: driverSalary, staffSalary: staffSalary,
     newGame: newGame, load: load, save: save, hasSave: hasSave, deleteSave: deleteSave,
     allTeams: allTeams, liveryColors: liveryColors, teamById: teamById, buildEntries: buildEntries, engineerHint: engineerHint, rollWeather: rollWeather,
+    setupIdeal: setupIdeal, practiceState: practiceState, practiceRun: practiceRun, planLaps: planLaps, makePlan: makePlan,
+    defaultStopLap: defaultStopLap, tyreLife: tyreLife,
     prize: prize, wsCap: wsCap, rndDisc: rndDisc, rndKeep: rndKeep, simGrowth: simGrowth, mktDeal: mktDeal, pitEff: pitEff, slotsAt: slotsAt, nextChange: nextChange, migrateFac: migrateFac, costsPerRace: costsPerRace, sponsorIncome: sponsorIncome, maxPartLevel: maxPartLevel, upgradeCost: upgradeCost,
     facilityCost: facilityCost, buyUpgrade: buyUpgrade, buyFacility: buyFacility, signingFee: signingFee, releaseFee: releaseFee,
     hireDriver: hireDriver, releaseDriver: releaseDriver, extendDriver: extendDriver, hireStaff: hireStaff,

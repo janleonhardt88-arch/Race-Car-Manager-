@@ -115,7 +115,7 @@ RCM.UI = (function () {
     const s = S();
     if (!s || ['title', 'newgame', 'legacy', 'race'].includes(current)) { topbar.style.display = 'none'; tabsEl.style.display = 'none'; return; }
     topbar.style.display = '';
-    tabsEl.style.display = ['prerace', 'quali', 'results'].includes(current) ? 'none' : '';
+    tabsEl.style.display = ['prerace', 'quali', 'strategy', 'results'].includes(current) ? 'none' : '';
     const c = G.cls();
     topbar.innerHTML = `
       <div class="tb-team"><span class="dot" style="background:${s.team.c1};border-color:${s.team.c2}"></span><span>${esc(s.team.name)}</span></div>
@@ -666,58 +666,199 @@ RCM.UI = (function () {
   }
 
   // ---------- race weekend ----------
+  // Setup wording per vehicle: soapbox/kart get simpler words.
+  function setupWords(c) {
+    const veh = c.vehicle || c.id;
+    if (veh === 'soapbox') return { w: ['Ballast', 'LIGHT', 'HEAVY'], g: ['Wheels', 'BIG', 'SMALL'], u: ['Steering', 'SOFT', 'DIRECT'] };
+    if (veh === 'kart') return { w: ['Ballast', 'LIGHT', 'HEAVY'], g: ['Gearing', 'LONG', 'SHORT'], u: ['Steering', 'SOFT', 'DIRECT'] };
+    return { w: ['Wings', 'LOW DF', 'HIGH DF'], g: ['Gearing', 'LONG', 'SHORT'], u: ['Suspension', 'SOFT', 'STIFF'] };
+  }
+  const DIMS = ['w', 'g', 'u'];
+  // Driver feedback after a practice run (dir: -1 value too low, +1 too high).
+  function fbText(dim, f, c) {
+    const veh = c.vehicle || c.id, simple = veh === 'soapbox' || veh === 'kart', soap = veh === 'soapbox';
+    if (!f.dir) return T('Feels good.');
+    const M = {
+      w: f.dir < 0 ? (simple ? 'Sliding in the slow corners. More ballast!' : 'Understeer in the slow corners. More wing!')
+        : (simple ? 'Sluggish on the straight. Less ballast!' : 'Top speed lacking on the straight. Less wing!'),
+      g: f.dir < 0 ? (soap ? 'Slow away from the corners. Smaller wheels!' : 'Sluggish out of the slow corners. Shorter gears!')
+        : (soap ? 'Running out of speed on the straight. Bigger wheels!' : 'Hitting the limiter on the straight. Longer gears!'),
+      u: f.dir > 0 ? (simple ? 'Too twitchy over the bumps. Softer steering!' : 'Too nervous over the kerbs. Softer!')
+        : (simple ? 'Lazy in the quick bends. More direct steering!' : 'Wallows in quick direction changes. Stiffer!')
+    };
+    return T(M[dim]) + ' <span class="muted">' + T(f.big ? '(a lot)' : '(a bit)') + '</span>';
+  }
+  const lapTxt = (x) => x == null ? '–' : U.time(x);
+  function hasStrategy(c) { return c.rules.tires || c.rules.energy !== 'none'; }
+
   SCREENS.prerace = function () {
     const s = S(), c = G.cls();
     const ev = s.calendar[s.raceIdx];
     const tr = RCM.Track.get(s.classIdx, ev.track);
+    const ps = G.practiceState();
     const hint = G.engineerHint(tr);
-    const veh = c.vehicle || c.id;
-    const W = veh === 'soapbox' ? { what: 'ballast and wheel setup', lo: 'LIGHT / LOW DRAG', hi: 'HEAVY / MORE GRIP' }
-      : veh === 'kart' ? { what: 'gearing', lo: 'LONG GEARS', hi: 'SHORT GEARS' }
-      : { what: 'downforce', lo: 'LOW DF', hi: 'HIGH DF' };
+    const W = setupWords(c);
+    const eng = s.staff.engineer ? esc(s.staff.engineer.name.split(' ')[0]) : T('Engineer');
     let html = `<div class="card race-card hero has-bg" style="${bgStyle(s.classIdx)}">
       <div class="rc-head"><span>${T('ROUND {0} · PRACTICE', s.raceIdx + 1)}</span><span>${c.short}</span></div>
       <div class="rc-body">${mapTag(s.classIdx, ev.track, 96, s.team.c1)}
       <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))} &middot; ${T('{0} laps', c.laps)}</div>
       <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Always dry')}</div>${ev.night ? '<div>&#127769; ' + T('Race into the night') + '</div>' : ''}</div></div>
-      <div class="engineer">&#128295; <b>${s.staff.engineer ? esc(s.staff.engineer.name.split(' ')[0]) : T('Engineer')}:</b> ${T('"I\'d run the {0} around <b>{1}–{2}</b>."', T(W.what), hint.lo, hint.hi)}</div>
+      <div class="engineer">&#128295; <b>${eng}:</b> ${T('"The green band is my best guess. Every practice run narrows it."')}
+        <div class="runs">${T('Practice runs left: <b>{0}/{1}</b>', ps.runsLeft, ps.runsMax)}</div></div>
     </div>`;
     [0, 1].forEach((k) => {
       const d = s.drivers[k];
-      const p = weekend.prep[k];
+      const p = ps.prep[k], pr = ps.prac[k];
       html += `<div class="card prep">
-        <div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span><span class="muted xs">${T('Setup: ')}</span><b class="setv" id="setv${k}">${p.setup}</b></div>
-        <input id="setup${k}" type="range" min="0" max="100" step="1" value="${p.setup}" class="slider" aria-label="${T('Setup: ')}${esc(d.name)}" data-act-input="setup" data-k="${k}">
-        <div class="slider-lbl"><span>${T(W.lo)}</span><span>${T(W.hi)}</span></div>
+        <div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span><span class="muted xs">${T('Best')}</span><b class="lapv">${lapTxt(pr.best)}</b></div>`;
+      DIMS.forEach((dim) => {
+        const h = hint[dim], v = p.setup[dim];
+        const band = `background:linear-gradient(90deg,#45456a ${h.lo}%,#3fbf6a ${h.lo}%,#3fbf6a ${h.hi}%,#45456a ${h.hi}%)`;
+        html += `<div class="srow"><span class="sl">${T(W[dim][0])}</span><div class="sbox">
+          <input type="range" min="0" max="100" step="1" value="${v}" class="slider band" style="${band}" aria-label="${T(W[dim][0])} ${esc(d.name)}" data-act-input="setup" data-k="${k}" data-dim="${dim}">
+          <div class="slider-lbl"><span>${T(W[dim][1])}</span><span>${T(W[dim][2])}</span></div></div>
+          <b class="setv" id="setv${k}${dim}">${v}</b></div>`;
+      });
+      if (pr.fb) {
+        html += `<div class="fb"><div class="xs muted">${T('Run {0}: {1}', pr.runs, lapTxt(pr.last))}</div>${DIMS.map((dim) => `<div class="fbl"><b>${T(W[dim][0])}:</b> ${fbText(dim, pr.fb[dim], c)}</div>`).join('')}</div>`;
+      }
+      html += `<div class="seg-row mt"><button class="btn small alt" data-act="engSetup" data-k="${k}">&#128295; ${T('ENGINEER SETUP')}</button>
+        <button class="btn small ${ps.runsLeft > 0 ? '' : 'disabled-soft'}" data-act="pracRun" data-k="${k}">&#9201; ${T('PRACTICE RUN')}</button></div>
       </div>`;
     });
-    html += `<div class="muted xs center">${T('(low = faster on straights, high = more grip)')}</div>`;
     html += `<button class="btn big" data-act="quali">${T('QUALIFYING')} &#9654;</button><button class="btn alt" data-act="tab" data-tab="hq">${T('BACK TO HQ')}</button>`;
     return html;
   };
 
-  SCREENS.quali = function () {
-    const s = S(), c = G.cls();
-    const w = weekend.weather;
-    const wtxt = {
+  function weatherLine(c, w) {
+    if (!c.rules.weather) return '&#9728;&#65039; ' + T('Perfect conditions.');
+    return {
       dry: '&#9728;&#65039; ' + T('Dry race expected.'), wet: '&#127783;&#65039; ' + T('WET race! Wet tyres recommended.'),
       rain: '&#127782;&#65039; ' + T('Dry start, but rain is coming...'), drying: '&#127780;&#65039; ' + T('Wet start, track will dry out.')
     }[w.type];
-    let html = `<div class="card"><h3>${icon('flag', 'h')}${T('QUALIFYING RESULT')}</h3><div class="weather-now">${c.rules.weather ? wtxt : '&#9728;&#65039; ' + T('Perfect conditions.')}</div>
-      <div class="grid-list cols2" style="grid-template-rows:repeat(${Math.ceil(weekend.grid.length / 2)},auto)">${weekend.grid.map((e, i) => `<div class="tr ${e.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${e.color}"></span><span class="n">${esc(e.name)}</span></div>`).join('')}</div></div>`;
-    if (c.rules.tires) {
+  }
+  function driverHead(d, extra) {
+    return `<div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span>${extra || ''}</div>`;
+  }
+  const gridPos = (id) => weekend.grid.findIndex((e) => e.id === id) + 1;
+
+  SCREENS.quali = function () {
+    const s = S(), c = G.cls();
+    let html = `<div class="card"><h3>${icon('flag', 'h')}${T(weekend.grid ? 'QUALIFYING RESULT' : 'QUALIFYING')}</h3><div class="weather-now">${weatherLine(c, weekend.weather)}</div>`;
+    if (weekend.grid) {
+      html += `<div class="grid-list cols2" style="grid-template-rows:repeat(${Math.ceil(weekend.grid.length / 2)},auto)">${weekend.grid.map((e, i) => `<div class="tr ${e.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${e.color}"></span><span class="n">${esc(e.name)}</span></div>`).join('')}</div></div>`;
       [0, 1].forEach((k) => {
-        const d = s.drivers[k];
-        const p = weekend.prep[k];
-        const comps = ['S', 'M', 'H'].concat(c.rules.weather ? ['W'] : []);
-        html += `<div class="card prep"><div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span><b class="pos">P${weekend.grid.findIndex((e) => e.id === d.id) + 1}</b></div>
-          <div class="tyre-pick">${comps.map((t) => `<button class="tyre-btn ${p.tyre === t ? 'on' : ''}" data-act="tyre" data-k="${k}" data-t="${t}"><i style="background:${D.TYRES[t].color}"></i>${T(D.TYRES[t].name)}</button>`).join('')}</div></div>`;
+        const d = s.drivers[k], e = weekend.grid.find((x) => x.id === d.id);
+        const msg = e.qmode === 'push' ? (e.qMistake ? '<span class="neg">' + T('Push lap: mistake! Lost time.') + '</span>' : '<span class="pos">' + T('Push lap: nailed it!') + '</span>') : T('Safe lap, clean and tidy.');
+        html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`)}<div class="xs">${msg}</div></div>`;
       });
-      html += `<div class="muted xs center">${T(c.rules.pits ? 'Soft = fastest, wears quickly. Hard = slow but lasts. Wet = for rain. You can pit during the race.' : 'No pit stops in this class! Soft tyres may not last the race. Use SAVE mode to protect them.')}</div>`;
+      html += hasStrategy(c) ? `<button class="btn big" data-act="toStrategy">${T('RACE STRATEGY')} &#9654;</button>`
+        : `<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button>`;
+      return html;
     }
+    html += `<div class="muted xs">${T('One flying lap each. A push lap is faster on average, but a mistake costs a lot.')}</div></div>`;
+    [0, 1].forEach((k) => {
+      const d = s.drivers[k], p = weekend.prep[k];
+      const risk = Math.round(RCM.Sim.pushRisk(d) * 100);
+      html += `<div class="card prep">${driverHead(d)}
+        <div class="seg">${[['safe', 'SAFE LAP'], ['push', 'PUSH LAP']].map(([v, l]) => `<button class="${p.qmode === v ? 'on' : ''}" data-act="qmode" data-k="${k}" data-v="${v}">${T(l)}</button>`).join('')}</div>
+        <div class="xs muted">${T('Mistake risk on a push lap: ~{0}%', risk)}</div></div>`;
+    });
+    html += `<button class="btn big" data-act="doQuali">${T('GO QUALIFYING')} &#9201;</button>`;
+    return html;
+  };
+
+  SCREENS.strategy = function () {
+    const s = S(), c = G.cls(), r = c.rules;
+    let html = `<div class="card"><h3>${icon('tyre', 'h')}${T('RACE STRATEGY')}</h3><div class="weather-now">${weatherLine(c, weekend.weather)}</div>
+      <div class="muted xs">${T('Auto settings are fine. Tweak them to gain an edge.')}</div></div>`;
+    [0, 1].forEach((k) => {
+      const d = s.drivers[k], p = weekend.prep[k], pl = p.plan;
+      html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`)}`;
+      if (r.tires) {
+        const comps = ['S', 'M', 'H'].concat(r.weather ? ['W'] : []);
+        const life = G.tyreLife(d);
+        html += `<div class="lbl xs muted">${T('Starting tyre')}</div><div class="tyre-pick">${comps.map((t) => `<button class="tyre-btn ${p.tyre === t ? 'on' : ''}" data-act="tyre" data-k="${k}" data-t="${t}"><i style="background:${D.TYRES[t].color}"></i>${T(D.TYRES[t].name)}</button>`).join('')}</div>
+          <div class="xs eng-note">&#128295; ${T('Tyre life: Soft ~{0}, Medium ~{1}, Hard ~{2} of {3} laps.', life.S, life.M, life.H, c.laps)}</div>`;
+      }
+      if (r.pits && r.tires) {
+        html += `<div class="lbl xs muted">${T('Pit plan')}</div><div class="seg">${[['auto', 'AUTO'], [0, 'NO STOP'], [1, '1 STOP'], [2, '2 STOPS']].map(([v, l]) => `<button class="${pl.stops === v ? 'on' : ''}" data-act="plan" data-k="${k}" data-key="stops" data-v="${v}">${T(l)}</button>`).join('')}</div>`;
+        const laps = G.planLaps(pl.stops, pl.lap, c.laps);
+        if (laps) html += `<div class="stepper"><span class="xs">${T('Box on lap')}</span><button class="btn-mini" data-act="stopLap" data-k="${k}" data-d="-1">&minus;</button><b>${laps.join(' + ')}</b><button class="btn-mini" data-act="stopLap" data-k="${k}" data-d="1">+</button></div>`;
+        else if (pl.stops === 'auto') html += `<div class="xs muted">${T('Auto: stay out, box only when the tyres are gone.')}</div>`;
+        html += `<div class="lbl xs muted">${T('Fuel load')}</div><div class="seg">${[['full', 'FULL TANK'], ['light', 'LIGHT (FASTER)']].map(([v, l]) => `<button class="${pl.fuel === v ? 'on' : ''}" data-act="plan" data-k="${k}" data-key="fuel" data-v="${v}">${T(l)}</button>`).join('')}</div>`;
+        if (pl.fuel === 'light') html += `<div class="xs ${pl.stops === 0 ? 'neg' : 'muted'}">${T('Light tank: must refuel at a stop (about 60% distance).')}</div>`;
+      }
+      if (r.energy !== 'none') {
+        html += `<div class="lbl xs muted">${T(r.energy === 'battery' ? 'Battery plan (auto-assist)' : 'Boost plan (auto-assist)')}</div><div class="seg">${[[0, 'CAREFUL'], [1, 'BALANCED'], [2, 'AGGRESSIVE']].map(([v, l]) => `<button class="${pl.energy === v ? 'on' : ''}" data-act="plan" data-k="${k}" data-key="energy" data-v="${v}">${T(l)}</button>`).join('')}</div>`;
+      }
+      html += `</div>`;
+    });
     html += `<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button>`;
     return html;
   };
+
+  // ---------- strategy debrief ----------
+  function setupScore(dev) { return Math.max(0, Math.round(100 - Math.abs(dev) * 2)); }
+  function pitVerdict(r, info, c) {
+    const st = r.stints || [];
+    const out = [];
+    if (c.rules.tires && !c.rules.pits) {
+      const last = st[st.length - 1];
+      out.push(last && last.wear > 1 ? T('Tyres were finished before the flag. A harder compound or SAVE mode would help.') : T('Tyres lasted the distance.'));
+    } else if (c.rules.tires) {
+      if (info.wetLap) {
+        const w = st.find((x, i) => i > 0 && x.tyre === 'W');
+        if (!w) out.push(info.wetLap < c.laps ? T('Rain from lap {0}: staying on slicks cost time.', info.wetLap) : T('The rain came too late to matter.'));
+        else {
+          const lag = (w.from - 1) - info.wetLap;
+          out.push(lag <= 0 ? T('Great call: wets on as the rain came (lap {0}).', info.wetLap) : T('Wets {0} lap(s) late (ideal: lap {1}).', lag, info.wetLap));
+        }
+      } else if (info.dryLap) {
+        const sl = st.find((x, i) => i > 0 && x.tyre !== 'W');
+        if (!sl) out.push(T('Track dried from lap {0}: slicks would have been faster.', info.dryLap));
+        else {
+          const lag = (sl.from - 1) - info.dryLap;
+          out.push(lag <= 0 ? T('Great call: slicks on as the track dried (lap {0}).', info.dryLap) : T('Slicks {0} lap(s) late (ideal: lap {1}).', lag, info.dryLap));
+        }
+      } else {
+        const cliff = st.find((x) => x.wear > 1);
+        const early = st.slice(0, -1).find((x) => x.wear < 0.45);
+        if (cliff) out.push(T('Tyres went over the cliff. Box earlier (around lap {0}).', cliff.cliff || cliff.to));
+        else if (early) out.push(T('Early stop on lap {0}: tyres still had {1}% left.', early.to, Math.round((1 - early.wear) * 100)));
+        else if (!(r.pitLaps || []).length) out.push(T('No stop needed: good tyre management.'));
+        else out.push(T('Good stop timing (lap {0}).', r.pitLaps.join(', ')));
+      }
+    }
+    if (r.fuelOut) out.push('<span class="neg">' + T('Ran out of fuel!') + '</span>');
+    return out.join(' ');
+  }
+  function debriefCard() {
+    const s = S(), c = G.cls(), W = setupWords(c);
+    const info = weekend.raceInfo || {};
+    const mine = weekend.results.filter((r) => r.isPlayer);
+    if (!mine.length) return '';
+    let html = `<div class="card debrief"><h3>${icon('gear', 'h')}${T('STRATEGY DEBRIEF')}</h3>`;
+    mine.forEach((r) => {
+      const dv = r.setupDev || { w: 0, g: 0, u: 0 };
+      html += `<div class="db-drv"><div class="db-head"><b>${esc(r.name)}</b><span class="muted xs">${r.dnf ? T(r.dnf) : 'P' + r.pos} &middot; ${T('grid P{0}', r.grid)}${r.qmode === 'push' ? ' &middot; ' + T('push lap') : ''}</span></div>
+        <div class="db-setup">${DIMS.map((dim) => {
+          const sc = setupScore(dv[dim]);
+          const arrow = sc >= 90 ? '&#10003;' : dv[dim] < 0 ? '&#9650;' : '&#9660;';
+          const col = sc >= 90 ? 'var(--good)' : sc >= 65 ? '#f2c94c' : 'var(--bad)';
+          return `<div class="dbs" title="${T(W[dim][0])}"><span>${T(W[dim][0])}</span><span class="dbb"><i style="width:${sc}%;background:${col}"></i></span><b style="color:${col}">${sc}% ${arrow}</b></div>`;
+        }).join('')}</div>`;
+      if (c.rules.tires && r.stints) {
+        html += `<div class="xs db-tyres">${r.stints.map((x) => `<span class="nowrap"><i class="tdot" style="background:${D.TYRES[x.tyre].color}"></i>${T('L{0}–{1}', x.from, Math.max(x.from, x.to))} <span class="muted">${Math.round(Math.min(1, x.wear) * 100)}%</span></span>`).join(' &rarr; ')}</div>`;
+      }
+      const v = pitVerdict(r, info, c);
+      if (v) html += `<div class="xs">${v}</div>`;
+      html += `</div>`;
+    });
+    html += `<div class="muted xs">${T('&#9650; = go higher next time, &#9660; = go lower.')}</div></div>`;
+    return html;
+  }
 
   SCREENS.results = function () {
     const s = S();
@@ -729,6 +870,7 @@ RCM.UI = (function () {
       const gap = r.dnf ? '<span class="neg">' + T(r.dnf) + '</span>' : r.pos === 1 ? U.time(r.time * RCM.Sim.DISPLAY_FACTOR) : r.lapped ? T('+{0} LAP', 1) : U.gap(r.gap * RCM.Sim.DISPLAY_FACTOR);
       return `<div class="tr ${r.isPlayer ? 'me' : ''}"><span class="p">${r.dnf ? '-' : r.pos}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(r.name)}${r.fastest ? ' <b class="purple">&#9201;</b>' : ''}</span><span class="g">${gap}</span><span class="pts">${r.points ? '+' + r.points : ''}</span></div>`;
     }).join('')}</div></div>`;
+    html += debriefCard();
     html += `<div class="card"><h3>${icon('money', 'h')}${T('PAYDAY')}</h3>
       <div class="fin"><span>${T('Prize money')}</span><span class="pos">+${money(rep.prize)}</span></div>
       <div class="fin"><span>${T('Sponsors')}</span><span class="pos">+${money(rep.sponsor)}</span></div>
@@ -875,7 +1017,7 @@ RCM.UI = (function () {
       const body = I.lang === 'de' ? T('HELP_HTML') : `
         <p><b>Goal:</b> Take your team from the Soapbox Derby through 17 classes up to the Ultimate League in space.</p>
         <p><b>Promotion:</b> Finish in the top 3 of the team championship to get an offer to move up. Moving up costs an entry fee.</p>
-        <p><b>Race weekend:</b> Pick a setup (ask your engineer), qualify, choose tyres, then watch the race and give orders.</p>
+        <p><b>Race weekend:</b> In practice, set three setup sliders (wings, gearing, suspension). Practice runs give a lap time and driver feedback and narrow the engineer's window. In qualifying pick a safe or push lap, then the strategy (tyres, pit plan, fuel, energy) and go. During the race the radio asks for quick calls on rain, safety cars and team orders.</p>
         <p><b>Orders:</b> SAVE protects tyres and battery but is slower. PUSH is faster but wears the tyres and risks mistakes. PIT changes tyres (or recharges shields in future classes). BOOST/ATTACK gives a burst of speed.</p>
         <p><b>Money:</b> Prize money + sponsors &minus; salaries and upkeep. Spend it on car parts, facilities, drivers and staff.</p>
         <p><b>Drivers:</b> Young drivers with high potential improve over time. Older drivers decline. Watch contracts!</p>
@@ -910,27 +1052,65 @@ RCM.UI = (function () {
     seasonTab: (el) => { A.sfx('click'); setSub('season', el.dataset.t); render(); },
     weekend: () => {
       A.sfx('click');
-      const s = S();
-      const tr = RCM.Track.get(s.classIdx, s.calendar[s.raceIdx].track);
-      const hint = G.engineerHint(tr);
-      const prev = s.lastPrep || {};
-      weekend = { prep: [0, 1].map((k) => ({ setup: 50, tyre: (prev[k] && prev[k].tyre) || 'M' })) };
+      const ps = G.practiceState();
+      weekend = { ps: ps, prep: ps.prep };
       show('prerace');
+    },
+    pracRun: (el) => {
+      const k = +el.dataset.k;
+      const res = G.practiceRun(k);
+      if (!res) { A.sfx('error'); toast(T('No practice runs left this weekend.'), true); return; }
+      A.sfx('go');
+      toast(T('{0}: {1}', S().drivers[k].name, U.time(res.lap)));
+      render();
+    },
+    engSetup: (el) => {
+      A.sfx('click');
+      const s = S(), k = +el.dataset.k;
+      const h = G.engineerHint(RCM.Track.get(s.classIdx, s.calendar[s.raceIdx].track));
+      weekend.prep[k].setup = { w: h.w.center, g: h.g.center, u: h.u.center };
+      G.save(); render();
     },
     quali: () => {
       A.sfx('click');
       const s = S();
       const ev = s.calendar[s.raceIdx];
-      const seed = (Math.random() * 1e9) | 0;
+      // The weather is decided once per weekend (no re-rolls by going back).
+      const ps = weekend.ps;
+      if (ps.seed == null) ps.seed = (Math.random() * 1e9) | 0;
+      const seed = ps.seed;
       const weather = G.rollWeather(ev, seed);
-      weekend.seed = seed; weekend.weather = weather;
+      weekend.seed = seed; weekend.weather = weather; weekend.grid = null;
       const wetStart = weather.type === 'wet' || weather.type === 'drying';
       if (wetStart) weekend.prep.forEach((p) => { p.tyre = 'W'; });
       else weekend.prep.forEach((p) => { if (p.tyre === 'W') p.tyre = 'M'; });
-      const b = G.buildEntries({ 0: weekend.prep[0], 1: weekend.prep[1], wetStart: wetStart }, seed);
-      weekend.track = b.track;
-      weekend.grid = RCM.Sim.gridOrder(b.entries, b.track, s.classIdx, seed);
+      G.save();
       show('quali');
+    },
+    qmode: (el) => { A.sfx('click'); weekend.prep[+el.dataset.k].qmode = el.dataset.v; render(); },
+    doQuali: () => {
+      A.sfx('go');
+      const s = S();
+      const wetStart = weekend.weather.type === 'wet' || weekend.weather.type === 'drying';
+      const b = G.buildEntries({ 0: weekend.prep[0], 1: weekend.prep[1], wetStart: wetStart }, weekend.seed);
+      weekend.track = b.track;
+      weekend.grid = RCM.Sim.gridOrder(b.entries, b.track, s.classIdx, weekend.seed);
+      render(); screenEl.scrollTop = 0;
+    },
+    toStrategy: () => { A.sfx('click'); show('strategy'); },
+    plan: (el) => {
+      A.sfx('click');
+      const p = weekend.prep[+el.dataset.k].plan, key = el.dataset.key, v = el.dataset.v;
+      p[key] = key === 'fuel' ? v : (v === 'auto' ? 'auto' : +v);
+      if (key === 'stops') p.lap = null;
+      G.save(); render();
+    },
+    stopLap: (el) => {
+      A.sfx('click');
+      const c = G.cls(), p = weekend.prep[+el.dataset.k].plan;
+      const cur = (G.planLaps(p.stops, p.lap, c.laps) || [1])[0];
+      p.lap = U.clamp(cur + +el.dataset.d, 1, c.laps - (p.stops === 2 ? 2 : 1));
+      G.save(); render();
     },
     tyre: (el) => { A.sfx('click'); weekend.prep[+el.dataset.k].tyre = el.dataset.t; render(); },
     startRace: () => {
@@ -938,7 +1118,10 @@ RCM.UI = (function () {
       const s = S();
       const ev = s.calendar[s.raceIdx];
       weekend.grid.forEach((e) => {
-        if (e.isPlayer) { const k = s.drivers.findIndex((d) => d && d.id === e.id); e.tyre = weekend.prep[k].tyre; e.setup = weekend.prep[k].setup; }
+        if (e.isPlayer) {
+          const k = s.drivers.findIndex((d) => d && d.id === e.id), p = weekend.prep[k];
+          e.tyre = p.tyre; e.setup = RCM.Sim.normSetup(p.setup); e.plan = G.makePlan(p.plan, G.cls());
+        }
       });
       s.lastPrep = weekend.prep.map((p) => ({ tyre: p.tyre }));
       const race = RCM.Sim.create({ classIdx: s.classIdx, track: weekend.track, laps: G.cls().laps, entries: weekend.grid, seed: weekend.seed, weather: weekend.weather });
@@ -949,6 +1132,7 @@ RCM.UI = (function () {
         race: race, night: ev.night, onFinish: (r) => {
           const res = r.results();
           weekend.results = res;
+          weekend.raceInfo = { wetLap: r.wetLap, dryLap: r.dryLap, weather: r.weather.type };
           G.applyResult(res, r);
           A.playMusic(res.some((x) => x.isPlayer && x.pos === 1 && !x.dnf) ? 'victory' : 'garage');
           show('results');
@@ -1071,10 +1255,11 @@ RCM.UI = (function () {
         return;
       }
       if (t.dataset.actInput === 'setup') {
-        const k = +t.dataset.k;
-        weekend.prep[k].setup = +t.value;
-        const lab = document.getElementById('setv' + k);
+        const k = +t.dataset.k, dim = t.dataset.dim;
+        weekend.prep[k].setup[dim] = +t.value;
+        const lab = document.getElementById('setv' + k + dim);
         if (lab) lab.textContent = t.value;
+        clearTimeout(t._sv); t._sv = setTimeout(() => G.save(), 400);
       }
     });
     show('title');

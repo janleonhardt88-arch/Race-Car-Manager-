@@ -423,3 +423,42 @@ canvas.spr { image-rendering: pixelated; }
 .lv-prev canvas.hd { image-rendering: auto; filter: drop-shadow(0 10px 6px rgba(0,0,0,0.65)); }
 
 .free-tag { color: #3fbf6a; font-size: 10px; letter-spacing: .5px; }
+
+/* ---------- race weekend depth: practice, quali, strategy, debrief ---------- */
+.engineer .runs { margin-top: 4px; font-size: 13px; }
+.lapv { font-family: var(--pixel); font-size: 10px; color: var(--accent); }
+.srow { display: flex; align-items: center; gap: 8px; }
+.srow { margin-bottom: 2px; }
+.srow .sl { width: 78px; flex: none; font-size: 13px; font-weight: 600; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
+.srow .sbox { flex: 1; min-width: 0; }
+.srow .slider { margin: 8px 0 3px; height: 10px; border: 1px solid #000; }
+.srow .slider::-webkit-slider-thumb { width: 24px; height: 24px; }
+.srow .slider::-moz-range-thumb { width: 20px; height: 20px; }
+.srow .slider-lbl { font-size: 10px; line-height: 1.1; }
+.srow .setv { min-width: 26px; }
+.fb { background: #14141f; border-radius: var(--r-sm); padding: 6px 8px; margin-top: 6px; font-size: 13px; }
+.fbl { line-height: 1.3; margin-top: 2px; }
+.disabled-soft { opacity: 0.45; }
+.lbl.xs { margin: 8px 0 3px; }
+.prep .seg { margin-bottom: 4px; }
+.eng-note { margin-top: 4px; color: #9fd1ff; }
+.stepper { display: flex; align-items: center; gap: 10px; margin: 2px 0 4px; }
+.stepper b { font-family: var(--pixel); font-size: 11px; color: var(--accent); min-width: 34px; text-align: center; }
+.debrief .db-drv { border-top: 1px solid var(--line); padding: 6px 0; }
+.db-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.db-setup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0; }
+.dbs { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; min-width: 0; }
+.dbs span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.dbb { height: 6px; background: #111; border-radius: 3px; overflow: hidden; }
+.dbb i { display: block; height: 100%; }
+.db-tyres { margin: 2px 0 4px; line-height: 1.6; }
+.tdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #111; margin-right: 3px; vertical-align: -1px; }
+.nowrap { white-space: nowrap; }
+/* in-race radio prompt (rain / safety car / team orders) */
+.radio-prompt { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 4; background: rgba(8,10,20,0.92); border: 2px solid #8fd4ff; border-radius: 8px; padding: 6px 8px 8px; display: none; }
+.radio-prompt.show { display: block; animation: pop 0.25s; }
+.radio-prompt .rp-text { font-size: 16px; color: #cfeaff; line-height: 1.15; margin-bottom: 5px; }
+.radio-prompt .rp-btns { display: flex; gap: 6px; }
+.radio-prompt .rp-btns button { flex: 1; font-size: 8px; padding: 9px 4px; background: var(--card2); border: 2px solid var(--line); color: var(--text); }
+.radio-prompt .rp-btns button.def { border-color: #8fd4ff; }
+.radio-prompt .rp-bar { height: 3px; background: #8fd4ff; margin-top: 6px; transform-origin: left; }

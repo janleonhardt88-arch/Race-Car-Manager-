@@ -17,6 +17,7 @@ RCM.RaceView = (function () {
 
   function start(root, opts) {
     var race = opts.race, track = race.track, cls = race.cls, rules = cls.rules;
+    debugRace = race; // console hook: RCM.RaceView.race() (e.g. force rain / safety car in tests)
     var night = !!opts.night;
     var world = SP.buildWorld(track, cls, { night: night });
     var L = track.length, N = track.n, TW = track.width;
@@ -59,7 +60,8 @@ RCM.RaceView = (function () {
         return;
       }
       var guard = 0;
-      while (!race.done && guard++ < 60 * 300) { race.step(1 / 60); autoRadio(true); }
+      closePrompt();
+      while (!race.done && guard++ < 60 * 300) { race.step(1 / 60); autoRadio(true); checkPrompts(true); }
       processEvents(true);
     };
     speedBtns.appendChild(skipBtn);
@@ -98,6 +100,8 @@ RCM.RaceView = (function () {
     cwrap.appendChild(focusEl);
     var bannerEl = el('div', 'race-banner', '');
     cwrap.appendChild(bannerEl);
+    var promptEl = el('div', 'radio-prompt', '');
+    cwrap.appendChild(promptEl);
 
     var ticker = el('div', 'race-ticker', t('Drivers, start your engines!'));
     var board = el('div', 'race-board');
@@ -234,6 +238,7 @@ RCM.RaceView = (function () {
           html += bar(low ? t('Batt LOW') : t('Battery'), c.energy / 100, low ? '#e8443a' : '#3fbf6a');
         }
         if (rules.energy === 'boost') html += bar(t('Boost'), c.energy / 100, '#ffb020');
+        if (race.fuelOn && c.plan && c.plan.fuel === 'light') html += bar(t('Fuel'), c.fuel / race.fuelLight, c.fuel < 0.12 ? '#e8443a' : '#c08cff');
         pn.bars.innerHTML = html;
       });
       syncPanel();
@@ -289,6 +294,78 @@ RCM.RaceView = (function () {
         if (rules.shield && c.shield < 40) radio(c, 'shield', 'Shield critical! Recharge?');
         if (rules.energy === 'battery' && c.energy < race.raceLeft(c) * 100 - 6 && race.time > 8) radio(c, 'bat', 'Battery won\'t last! Switch to SAVE!');
       });
+    }
+
+    // ---------- radio prompts: short 2-button decisions ----------
+    // Rain / drying / safety car: box this lap or stay out (one call for both
+    // cars). Team orders when the two cars run nose to tail. Each prompt
+    // auto-dismisses after a few seconds with a sensible default.
+    var prompt = null, promptFlags = {}, scSeen = 0, teamCool = 0;
+    var canTyreCall = rules.pits && rules.tires;
+    function boxable(c) { return c.status === 'run' && !c.pitReq && c.lap < race.laps - 1; }
+    function boxAll(tyreFn) {
+      mine.forEach(function (c) { if (boxable(c)) race.command(c.id, 'pit', tyreFn(c)); });
+      A.sfx('radio'); syncPanel();
+    }
+    function slickFor(c) { return race.raceLeft(c) < 0.45 ? 'S' : 'M'; }
+    function showPrompt(p, skipping) {
+      if (skipping) { if (p.def) p.def(); return; }
+      prompt = p; p.until = performance.now() + (p.ms || 6000); p.simUntil = race.time + 9;
+      promptEl.innerHTML = '<div class="rp-text">&#128251; ' + p.text + '</div><div class="rp-btns"></div><div class="rp-bar"></div>';
+      var row = promptEl.querySelector('.rp-btns');
+      p.btns.forEach(function (b) {
+        var bt = el('button', b.def ? 'def' : '', b.label);
+        bt.onclick = function () { A.sfx('click'); closePrompt(); b.fn(); };
+        row.appendChild(bt);
+      });
+      promptEl.classList.add('show');
+      A.sfx('radio');
+    }
+    function closePrompt() { prompt = null; promptEl.classList.remove('show'); promptEl.innerHTML = ''; }
+    function tickPrompt() {
+      if (!prompt) return;
+      var left = (prompt.until - performance.now()) / (prompt.ms || 6000);
+      var bar = promptEl.querySelector('.rp-bar');
+      if (bar) bar.style.transform = 'scaleX(' + U.clamp(left, 0, 1) + ')';
+      if (left <= 0 || race.time > prompt.simUntil || race.finished) { var p = prompt; closePrompt(); if (p.def && !race.finished) p.def(); }
+    }
+    function checkPrompts(skipping) {
+      var running = mine.filter(function (c) { return c.status === 'run'; });
+      if (!running.length || race.finished) return;
+      if (canTyreCall && race.rainAnnounced && !promptFlags.wx) {
+        promptFlags.wx = true;
+        if (race.weather.type === 'rain' && running.some(function (c) { return c.tyre !== 'W' && boxable(c); })) {
+          var boxW = function () { boxAll(function () { return 'W'; }); };
+          showPrompt({ text: t('Rain is coming! Box this lap for wets?'), def: boxW, btns: [{ label: t('BOX FOR WETS'), fn: boxW, def: true }, { label: t('STAY OUT'), fn: function () { } }] }, skipping);
+          return;
+        }
+        if (race.weather.type === 'drying' && running.some(function (c) { return c.tyre === 'W' && boxable(c); })) {
+          var boxS = function () { boxAll(slickFor); };
+          showPrompt({ text: t('Track is drying! Box for slicks?'), def: boxS, btns: [{ label: t('BOX FOR SLICKS'), fn: boxS, def: true }, { label: t('STAY OUT'), fn: function () { } }] }, skipping);
+          return;
+        }
+      }
+      if (canTyreCall && race.scCount > scSeen && race.sc > 0) {
+        scSeen = race.scCount;
+        if (running.some(boxable)) {
+          var worn = running.reduce(function (a, c) { return a + c.wear; }, 0) / running.length;
+          var boxSC = function () { boxAll(function (c) { return race.wetness > 0.55 ? 'W' : slickFor(c); }); };
+          var stay = function () { };
+          showPrompt({ text: t('Safety car! A pit stop is cheap now. Box?'), def: worn > 0.4 ? boxSC : stay,
+            btns: [{ label: t('BOX BOTH'), fn: boxSC, def: worn > 0.4 }, { label: t('STAY OUT'), fn: stay, def: worn <= 0.4 }] }, skipping);
+          return;
+        }
+      }
+      // Team orders: both cars nose to tail.
+      if (!skipping && !prompt && running.length === 2 && race.time > 10 && race.time > teamCool && race.sc <= 0) {
+        var a = running[0].d >= running[1].d ? running[0] : running[1], b = a === running[0] ? running[1] : running[0];
+        if (Math.abs(a.pos - b.pos) === 1 && a.d - b.d < RCM.Sim.CAR_GAP * 3.2 && a.lap < race.laps - 1 && !a.letBy && b.holdT <= 0) {
+          teamCool = race.time + 20;
+          showPrompt({ text: t('{0} is right behind {1}. Team orders?', b.e.name, a.e.name), ms: 5000, def: null,
+            btns: [{ label: t('LET {0} PASS', b.e.name.split(' ').pop().toUpperCase()), fn: function () { race.command(a.id, 'order', 'swap'); } },
+              { label: t('HOLD POSITION'), fn: function () { race.command(a.id, 'order', 'hold'); } }] }, false);
+        }
+      }
     }
 
     // ---------- geometry ----------
@@ -943,6 +1020,8 @@ RCM.RaceView = (function () {
         if (steps >= 12) acc = 0;
         autoRadio();
         processEvents(false);
+        checkPrompts(false);
+        tickPrompt();
         if (race.done) {
           phase = 'done';
           finishUI();
@@ -956,6 +1035,7 @@ RCM.RaceView = (function () {
     }
 
     function finishUI() {
+      closePrompt();
       updateBoard();
       A.engineUpdate(0, false);
       var res = race.results();
@@ -1017,6 +1097,7 @@ RCM.RaceView = (function () {
   }
 
   function fx(on) { forceFx = on == null ? null : !!on; }
+  var debugRace = null;
 
-  return { start: start, perf: perf, fx: fx };
+  return { start: start, perf: perf, fx: fx, race: function () { return debugRace; } };
 })();

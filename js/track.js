@@ -129,6 +129,21 @@ RCM.Track = (function () {
     var straightFrac = straight / N, slowFrac = slow / N;
     var idealSetup = Math.round(U.clamp(50 + (slowFrac * 260) - (straightFrac - 0.45) * 150, 8, 92));
     var character = idealSetup > 62 ? 'Technical' : idealSetup < 38 ? 'High speed' : 'Balanced';
+    // Three setup dimensions (dry baseline; the weather forecast shifts them,
+    // see RCM.Game.setupIdeal). Wings = the classic downforce number above.
+    // Gearing: long straights want long gears (low), hairpins short ones (high).
+    // Suspension: kerb-heavy direction changes want it soft (low), smooth fast
+    // sweepers stiff (high). A separate rng keeps the track layout unchanged.
+    var r2 = U.rng(seed + 31);
+    var entries = 0, inC = false;
+    for (i = 0; i < N; i++) {
+      var ca = Math.abs(curv[i]) > 0.007;
+      if (ca && !inC) entries++;
+      inC = ca;
+    }
+    var longFrac = bestLen / N, cornerDens = entries / N * 100;
+    var idealGear = Math.round(U.clamp(34 + slowFrac * 160 - (longFrac - 0.16) * 160 + r2.range(-10, 10), 8, 92));
+    var idealSusp = Math.round(U.clamp(30 + (straightFrac - 0.45) * 90 - (cornerDens - 2.4) * 9 - (cls.rules.gravel ? 22 : 0) + r2.range(-10, 10), 8, 92));
 
     // Boost pads on the longest straights (future classes).
     var pads = [];
@@ -160,6 +175,7 @@ RCM.Track = (function () {
       width: cls.width, pads: pads,
       pitIn: N - Math.round(70 / SPACING), pitOut: Math.round(70 / SPACING),
       idealSetup: idealSetup, character: character,
+      ideal: { w: idealSetup, g: idealGear, u: idealSusp },
       gravel: !!cls.rules.gravel
     };
   }

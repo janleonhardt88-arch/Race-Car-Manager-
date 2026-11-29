@@ -11,6 +11,9 @@ RCM.Sim = (function () {
   var DRAFT_RANGE = CAR_GAP * 5; // slipstream reach behind a car
   var OVER_T = 2.6;         // length of a committed overtake attempt
   var TURBO_CHARGES = 3, TURBO_T = 2.5; // classes without BOOST/ATTACK get 3 short turbos per race
+  var FUEL_FULL = 1.2, FUEL_LIGHT = 0.65, FUEL_K = 0.03;  // tank in race distances; pace gain per unit burnt
+  var FUEL_BURN = [0.82, 1, 1.15];                        // per mode SAVE/NORM/PUSH
+  var PIT_STOP_T = 1.2, PIT_LANE_V = 0.55; // stationary time scale and pit-lane speed limit (x K)
 
   var LINES = {
     overtake: ['{a} dives past {b}!', '{a} makes it stick on {b}.', 'Lovely move by {a} on {b}.', '{a} sends it! {b} is demoted.',
@@ -38,6 +41,8 @@ RCM.Sim = (function () {
     contact: ['Contact between {a} and {b}!', '{a} and {b} trade paint!', 'Rubbing is racing! {a} bumps {b}.'],
     shieldDown: ['{a}\'s shield collapses! Craft destroyed!', '{a} has exploded. Do not worry, the pilot is fine. Probably.'],
     battery: ['{a} has run out of battery!', '{a}\'s battery is flat. Coasting...'],
+    fuel: ['{a} is out of fuel!', '{a} coughs and splutters. Tank empty!'],
+    swap: ['Team orders! {a} lets {b} through.', '{a} waves teammate {b} past.'],
     fastest: ['Fastest lap for {a}!', 'Purple sector! Fastest lap: {a}.'],
     win: ['{a} WINS!', 'Chequered flag! {a} takes victory!']
   };
@@ -50,16 +55,35 @@ RCM.Sim = (function () {
     return s;
   }
 
+  // Setup: three dimensions 0..100 (w = wings/downforce, g = gearing, u =
+  // suspension). Old entries may carry a single number (= wings).
+  var SETUP_WT = { w: 0.5, g: 0.3, u: 0.2 };
+  function normSetup(s) {
+    if (s == null) return { w: 50, g: 50, u: 50 };
+    if (typeof s === 'number') return { w: s, g: 50, u: 50 };
+    return { w: s.w == null ? 50 : s.w, g: s.g == null ? 50 : s.g, u: s.u == null ? 50 : s.u };
+  }
+  function idealOf(e, track) { return e.ideal || track.ideal || { w: track.idealSetup, g: 50, u: 50 }; }
+  // Signed mismatch per dimension (value - ideal), in setup points.
+  function setupDev(e, track) {
+    var s = normSetup(e.setup), id = idealOf(e, track);
+    return { w: s.w - id.w, g: s.g - id.g, u: s.u - id.u };
+  }
+
   // Performance factors from car parts, driver and setup.
   function factors(e, track, cls) {
     var c = e.car, d = e.driver;
-    var setup = e.setup == null ? 50 : e.setup;
-    var mis = Math.abs(setup - track.idealSetup) / 100;
+    var s = normSetup(e.setup), dv = setupDev(e, track);
+    // Weighted mismatch: equal error on all three dims costs what the old
+    // single slider did (7% at 100 points off). Small directional terms give
+    // each dimension its own flavour but stay below the mismatch slope, so the
+    // ideal is always the optimum.
+    var mis = (SETUP_WT.w * Math.abs(dv.w) + SETUP_WT.g * Math.abs(dv.g) + SETUP_WT.u * Math.abs(dv.u)) / 100;
     var setupQ = 1 - 0.07 * mis;
     var dF = 1 + (d.pace - cls.tier) * 0.0022;
-    var top = (1 + 0.016 * c.engine + 0.005 * c.aero) * (1 + (50 - setup) * 0.0005) * setupQ * (1 + (d.pace - cls.tier) * 0.0006);
-    var grip = (1 + 0.016 * c.chassis + 0.013 * c.aero) * (1 + (setup - 50) * 0.0007) * setupQ * dF;
-    var acc = (1 + 0.025 * c.engine) * (1 + (d.pace - cls.tier) * 0.0015);
+    var top = (1 + 0.016 * c.engine + 0.005 * c.aero) * (1 + (50 - s.w) * 0.00015) * (1 + (50 - s.g) * 0.0001) * setupQ * (1 + (d.pace - cls.tier) * 0.0006);
+    var grip = (1 + 0.016 * c.chassis + 0.013 * c.aero) * (1 + (s.w - 50) * 0.0002) * setupQ * dF;
+    var acc = (1 + 0.025 * c.engine) * (1 + (s.g - 50) * 0.00012) * (1 - 0.07 * SETUP_WT.g * Math.abs(dv.g) / 100) * (1 + (d.pace - cls.tier) * 0.0015);
     var brk = (1 + 0.02 * c.chassis) * dF;
     return { top: top, grip: grip, acc: acc, brk: brk };
   }
@@ -87,6 +111,9 @@ RCM.Sim = (function () {
 
     var weather = cfg.weather || { type: 'dry' };
     var wet = weather.type === 'wet' || weather.type === 'drying' ? 1 : 0;
+    // Fuel matters in the classes with pit stops and tyres: a full tank lasts
+    // the race even on PUSH; a light one is faster but needs a refuel stop.
+    var FUEL_ON = !!(rules.pits && rules.tires);
 
     var cars = cfg.entries.map(function (e, idx) {
       var f = factors(e, track, cls);
@@ -100,7 +127,11 @@ RCM.Sim = (function () {
         noise: 0, noiseT: 0, dnf: null, pits: 0, mistakes: 0, overtakes: 0, offT: 0, wobble: 0, sparks: 0, flame: 0,
         lastPad: -1, pitTime: 0,
         draft: 0, form: 0, formT: r.range(0, 5), overAdv: 0, overPress: 0, pressT: 0, pressK: 0, attempts: 0,
-        gridLat: (idx % 2 ? 0.45 : -0.45), yieldTo: null, yieldT: 0, launchT: 0, launchMul: 1, rk: idx, wasRun: false
+        gridLat: (idx % 2 ? 0.45 : -0.45), yieldTo: null, yieldT: 0, launchT: 0, launchMul: 1, rk: idx, wasRun: false,
+        // Strategy (player plan; AI ignores it), fuel, team orders, debrief data.
+        plan: e.plan || null, fuel: FUEL_ON ? (e.plan && e.plan.fuel === 'light' ? FUEL_LIGHT : FUEL_FULL) : 0, fuelOut: false,
+        manualT: 0, letBy: null, letT: 0, holdT: 0, susMis: Math.abs(setupDev(e, track).u) / 100,
+        stints: [{ tyre: e.tyre || 'M', from: 1, to: 0, wear: 0, cliff: 0 }], pitLaps: []
       };
     });
 
@@ -187,7 +218,8 @@ RCM.Sim = (function () {
       cls: cls, rules: rules, track: track, cars: cars, time: 0, K: K, laps: cfg.laps, inside: inside,
       wetness: wet, weather: weather, sc: 0, scCount: 0, flare: 0, flares: 0, events: [], finished: false, done: false,
       leaderFinishT: 0, fastest: { t: Infinity, id: null }, lastLapAnnounced: false, rainAnnounced: false,
-      displayFactor: DISPLAY_FACTOR, order: cars.slice(), started: false, seconds: cfg.raceSeconds || 60
+      displayFactor: DISPLAY_FACTOR, order: cars.slice(), started: false, seconds: cfg.raceSeconds || 60,
+      fuelOn: FUEL_ON, fuelLight: FUEL_LIGHT, wetLap: null, dryLap: null
     };
 
     function log(text, type, car) {
@@ -205,6 +237,12 @@ RCM.Sim = (function () {
       car.latT = (car.lat >= 0 ? 1 : -1) * 1.9;
       log(line(r, key, car.e.name), 'bad', car);
       if (r.chance(0.7) && !rules.shield) startSC();
+    }
+
+    function leadLap() {
+      var m = 0;
+      for (var q = 0; q < cars.length; q++) if (cars[q].lap + 1 > m) m = cars[q].lap + 1;
+      return Math.max(1, Math.min(state.laps, m));
     }
 
     function raceLeft(car) {
@@ -259,6 +297,48 @@ RCM.Sim = (function () {
           if (rules.tires && car.wear > 0.95 && left > 0.15) car.pitReq = left < 0.5 ? 'S' : 'M';
           if (rules.shield && car.shield < 25 && left > 0.1) car.pitReq = 'R';
         }
+        var pl = car.plan;
+        if (pl) {
+          // Planned stops: box at the end of the planned lap (1-based).
+          if (rules.pits && rules.tires && pl.laps && !car.pitReq) {
+            for (var pi = 0; pi < pl.laps.length; pi++) {
+              if (car.pits === pi && car.lap === pl.laps[pi] - 1) { car.pitReq = autoTyre(car); break; }
+            }
+          }
+          // Energy assist (0 conservative, 1 balanced, 2 aggressive); a manual
+          // mode tap pauses it for a while.
+          if (car.manualT > 0) car.manualT -= dt;
+          else if (pl.energy != null && rules.energy !== 'none') energyAssist(car, pl.energy, left, dt);
+        }
+      }
+      // Fuel safety for everyone: refuel before the tank runs dry.
+      if (FUEL_ON && rules.pits && !car.pitReq && car.lap < state.laps - 1) {
+        var lapF = 1 / state.laps;
+        if (car.fuel < lapF * 1.35 * FUEL_BURN[2] && car.fuel < left * FUEL_BURN[car.mode] + 0.01) car.pitReq = autoTyre(car);
+      }
+    }
+
+    function autoTyre(car) {
+      var lapsLeft = raceLeft(car) * state.laps;
+      if (rules.weather && state.wetness > 0.55) return 'W';
+      if (car.wear < 0.45 && car.tyre !== 'W') return car.tyre;
+      return lapsLeft < state.laps * 0.45 ? 'S' : 'M';
+    }
+
+    var EA = { lo: [1.06, 1.02, 0.99], hi: [1.25, 1.15, 1.07], atk: [20, 12, 6], bThr: [60, 30, 30], bRate: [0.6, 1.5, 3] };
+    function energyAssist(car, k, left, dt) {
+      k = U.clamp(k | 0, 0, 2);
+      var idx = Math.floor((((car.d % L) + L) % L) / SP);
+      var straight = Math.abs(track.curv[idx]) < 0.003 && Math.abs(track.curv[(idx + 20) % N]) < 0.004;
+      if (rules.energy === 'battery') {
+        var need = left * 100, m = 1;
+        if (car.lap >= state.laps - 1 && k > 0) m = 2;
+        if (car.energy < need * EA.lo[k]) m = 0; else if (car.energy > need * EA.hi[k]) m = 2;
+        car.mode = m;
+        if (straight && car.boostT <= 0 && car.energy > need + EA.atk[k] && r.chance(dt * 0.3)) command(car.id, 'boost');
+      } else if (rules.energy === 'boost') {
+        if (straight && car.boostT <= 0 && state.sc <= 0 && state.flare <= 0 &&
+          ((car.energy >= EA.bThr[k] && r.chance(dt * EA.bRate[k])) || (car.overTarget && car.energy >= 30 && r.chance(dt * 2)))) command(car.id, 'boost');
       }
     }
 
@@ -266,7 +346,18 @@ RCM.Sim = (function () {
       var car = null;
       for (var q = 0; q < cars.length; q++) if (cars[q].id === id) car = cars[q];
       if (!car || car.status === 'dnf' || car.status === 'fin') return false;
-      if (cmd === 'mode') { car.mode = arg; return true; }
+      if (cmd === 'mode') { car.mode = arg; if (car.e.isPlayer) car.manualT = 10; return true; }
+      if (cmd === 'order') {
+        // Team orders between the two cars of one team: 'swap' (the car ahead
+        // lets its teammate through) or 'hold' (no fighting for a while).
+        var mate = null;
+        for (var mq = 0; mq < cars.length; mq++) if (cars[mq] !== car && cars[mq].e.teamId === car.e.teamId) mate = cars[mq];
+        if (!mate || mate.status !== 'run' || car.status !== 'run') return false;
+        var front = car.d >= mate.d ? car : mate, back = front === car ? mate : car;
+        if (arg === 'swap') { front.letBy = back; front.letT = 7; front.holdT = 0; back.holdT = 0; log(line(r, 'swap', front.e.name, back.e.name), 'info', front); }
+        else if (arg === 'hold') { back.holdT = 15; front.holdT = 15; front.letBy = null; front.letT = 0; }
+        return true;
+      }
       if (cmd === 'pit') {
         if (!rules.pits) return false;
         if (arg === null) { car.pitReq = null; return true; }
@@ -303,6 +394,9 @@ RCM.Sim = (function () {
         if (!state.rainAnnounced) { state.rainAnnounced = true; log(line(r, 'dry'), 'weather'); }
         state.wetness = Math.max(0, state.wetness - dt / 9);
       }
+      // Lap on which the track turned (for the strategy debrief).
+      if (state.wetLap == null && weather.type === 'rain' && state.wetness >= 0.5) state.wetLap = leadLap();
+      if (state.dryLap == null && weather.type === 'drying' && state.rainAnnounced && state.wetness <= 0.45) state.dryLap = leadLap();
 
       // Solar flares.
       if (rules.flares && state.flares < 2 && t > 8 && r.chance(dt * 0.025)) {
@@ -318,7 +412,7 @@ RCM.Sim = (function () {
       // Order by distance (finished cars by finish time first).
       var order = cars.slice().sort(function (a, b) {
         var af = a.status === 'fin', bf = b.status === 'fin';
-        if (af && bf) return a.finishT - b.finishT;
+        if (af && bf) return (b.lapsDone || 0) - (a.lapsDone || 0) || a.finishT - b.finishT;
         if (af) return -1; if (bf) return 1;
         var ad = a.status === 'dnf', bd = b.status === 'dnf';
         if (ad && !bd) return 1; if (bd && !ad) return -1;
@@ -438,9 +532,23 @@ RCM.Sim = (function () {
         }
         if (rules.energy === 'battery' && car.energy <= 0) { fx.top *= 0.62; accMul = 0.5; }
         if (rules.shield && car.shield < 30) fx.top *= 0.97;
+        if (FUEL_ON) {
+          // Lighter car = faster: every bit of fuel burnt (or not loaded) helps.
+          var fl = FUEL_FULL - car.fuel;
+          fx.top *= 1 + FUEL_K * fl; fx.grip *= 1 + FUEL_K * 0.5 * fl;
+          if (car.fuel <= 0 && car.status === 'run') { fx.top *= 0.62; accMul = 0.5; }
+        }
 
         var target = allowed(fx, K, car.d, car.v, gm);
         if (car.pressT > 0) { car.pressT -= dt; target *= 1 - car.pressK; }
+        // Team orders: the car ahead lifts to let its teammate through.
+        if (car.holdT > 0) car.holdT -= dt;
+        if (car.letBy) {
+          car.letT -= dt;
+          var lb = car.letBy, relB = (((car.d - lb.d) % L) + L) % L;
+          if (car.letT <= 0 || lb.status !== 'run' || car.status !== 'run' || relB > L / 2) { car.letBy = null; car.letT = 0; }
+          else if (relB < CAR_GAP * 4) target *= 0.93;
+        }
         if (t < car.launchT) target = 0;
 
         // Finished: cool-down lap.
@@ -456,7 +564,7 @@ RCM.Sim = (function () {
 
         // Pit lane.
         if (car.status === 'pit') {
-          var lim = K * (rules.shield ? 0.62 : 0.36);
+          var lim = K * (rules.shield ? 0.62 : PIT_LANE_V);
           target = Math.min(target, lim);
           if (car.pitPhase === 1) {
             var sNow = ((car.d % L) + L) % L;
@@ -482,7 +590,8 @@ RCM.Sim = (function () {
           if (car.attemptT <= 0 && !car.overTarget) {
             car.attemptT = 0.55;
             var lapping = car.d - blocker.d > L * 0.5;
-            var easy = lapping || blocker.status === 'fin' || blocker.spinT > 0 || blocker.slowT > 0;
+            var easy = lapping || blocker.status === 'fin' || blocker.spinT > 0 || blocker.slowT > 0 || blocker.letBy === car;
+            var holding = car.holdT > 0 && blocker.e.teamId === car.e.teamId && !easy;
             var rcD = car.e.driver.racecraft - blocker.e.driver.racecraft;
             var dv = (target - blocker.v) / K;
             var p = 0.05 + rcD * 0.005 + dv * 3.5;
@@ -494,6 +603,7 @@ RCM.Sim = (function () {
             if (startPhase) p += 0.25;
             if (easy) p = 0.95;
             p = U.clamp(p, 0.03, 0.95);
+            if (holding) p = 0;
             if (r.chance(p)) {
               // Commit: pull out and go side by side. Counted only if it sticks.
               var qual = easy ? 1 : U.clamp(0.5 + rcD * 0.012 + r.gauss() * 0.28, 0, 1);
@@ -501,7 +611,7 @@ RCM.Sim = (function () {
               car.overAdv = easy ? 0.1 : ADV_K * (0.25 + 0.75 * qual) + (car.boostT > 0 ? 0.02 : 0) + (car.turboT > 0 ? 0.01 : 0);
               car.overPress = easy ? 0 : 0.055 * qual;
               car.latT = blocker.lat > 0 ? -0.75 : 0.75;
-            } else if (cls.contact && r.chance(0.12)) {
+            } else if (!holding && cls.contact && r.chance(0.12)) {
               car.v *= 0.86; blocker.v *= 0.9; car.sparks = 0.5; blocker.sparks = 0.5;
               if (rules.shield) { car.shield -= 8; blocker.shield -= 10; }
               if (car.e.isPlayer || blocker.e.isPlayer || r.chance(0.3)) log(line(r, 'contact', car.e.name, blocker.e.name), 'contact', car.e.isPlayer ? car : blocker);
@@ -547,6 +657,13 @@ RCM.Sim = (function () {
             var modeW = car.mode === 0 ? 0.6 : car.mode === 2 ? 1.5 : 1;
             var relW = 1.08 - car.e.car.reliability * 0.012;
             car.wear += dd * wr * drv * modeW * relW * (car.turboT > 0 ? 1.8 : 1);
+            var stn = car.stints[car.stints.length - 1];
+            stn.wear = car.wear;
+            if (car.wear > 0.8 && !stn.cliff) stn.cliff = Math.max(1, car.lap + 1);
+          }
+          if (FUEL_ON) {
+            car.fuel = Math.max(0, car.fuel - dd * FUEL_BURN[car.mode] * (car.turboT > 0 ? 1.3 : 1));
+            if (car.fuel <= 0 && !car.fuelOut) { car.fuelOut = true; log(line(r, 'fuel', car.e.name), 'bad', car); }
           }
           if (rules.energy === 'battery') {
             var modeE = car.mode === 0 ? 0.8 : car.mode === 2 ? 1.22 : 1.0;
@@ -578,6 +695,7 @@ RCM.Sim = (function () {
           if (rules.tires && car.wear > 0.95) rate *= 2;
           if (car.turboT > 0) rate *= curvAbs > 0.014 ? 4.5 : 2;
           if (track.gravel) rate *= 1.4;
+          rate *= 1 + 0.6 * car.susMis; // wrong suspension: nervous over kerbs and bumps
           if (state.cls.rules.night) rate *= 1.2;
           if (r.chance(rate * dt)) {
             var roll = r.next();
@@ -635,13 +753,14 @@ RCM.Sim = (function () {
           car.lap = lapNow; car.lapStart = t;
           if ((car.status === 'run' || car.status === 'pit') && car.lap >= state.laps) {
             car.pitPhase = 0; car.pitReq = null;
-            car.status = 'fin'; car.finishT = t;
+            car.status = 'fin'; car.finishT = t; car.lapsDone = car.lap;
             if (!state.finished) {
               state.finished = true; state.leaderFinishT = t;
               log(line(r, 'win', car.e.name), 'win', car);
             }
           } else if (state.finished && (car.status === 'run' || car.status === 'pit')) {
             car.status = 'fin'; car.finishT = t; car.pitPhase = 0;
+            car.lapsDone = car.lap; if (car.lap < state.laps) car.lapped = true; // flagged a lap down
           }
         }
 
@@ -651,10 +770,17 @@ RCM.Sim = (function () {
         if (car.status === 'run' && car.pitReq && !state.finished && iMod >= track.pitIn && iMod < track.pitIn + 4 && car.lap < state.laps - 1 && car.d > 0) {
           car.status = 'pit'; car.pitPhase = 1; car.pits++;
           var crew = car.e.crew || 5;
-          var base = 2.6 * (1.3 - crew * 0.05) * (1 - (car.e.pitFac || 1) * 0.035);
+          var base = PIT_STOP_T * (1.3 - crew * 0.05) * (1 - (car.e.pitFac || 1) * 0.035);
           var slow = r.chance(0.07 - crew * 0.004);
           var fast = !slow && r.chance(0.08 + crew * 0.012);
           car.pitT = base + (slow ? r.range(1.5, 3.5) : 0) + (fast ? -0.4 : r.range(0, 0.5));
+          car.pitLaps.push(car.lap + 1);
+          if (FUEL_ON) {
+            // Refuel enough to finish even on PUSH; time grows with the amount.
+            var needF = raceLeft(car) * FUEL_BURN[2] + 0.04;
+            car.refuel = Math.max(0, needF - car.fuel);
+            if (car.refuel > 0.02) car.pitT += 0.1 + 0.4 * car.refuel;
+          }
           car.pitTime = car.pitT;
           if (rules.shield) log(line(r, 'recharge', car.e.name), 'pit', car);
           else {
@@ -665,6 +791,11 @@ RCM.Sim = (function () {
         if (car.status === 'pit') {
           if (car.pitPhase === 3) {
             car.tyre = car.pitReq || car.tyre; car.wear = 0;
+            if (FUEL_ON && car.refuel > 0) { car.fuel += car.refuel; car.refuel = 0; car.fuelOut = false; }
+            if (rules.tires) {
+              car.stints[car.stints.length - 1].to = car.lap + 1;
+              car.stints.push({ tyre: car.tyre, from: car.lap + 2, to: 0, wear: 0, cliff: 0 });
+            }
             if (car._pitMsg && (car.e.isPlayer || r.chance(0.4))) log(line(r, car._pitMsg === 'fast' ? 'pitFast' : 'pitSlow', car.e.name, null, { s: car.pitTime.toFixed(1) }), 'pit', car);
             car.pitReq = null; car.pitPhase = 4;
           }
@@ -682,7 +813,7 @@ RCM.Sim = (function () {
           // Classify stragglers by distance.
           var strag = cars.filter(function (c) { return c.status === 'run' || c.status === 'pit'; })
             .sort(function (a, b) { return b.d - a.d; });
-          strag.forEach(function (c, k2) { c.status = 'fin'; c.finishT = t + 1 + k2; c.lapped = true; });
+          strag.forEach(function (c, k2) { c.status = 'fin'; c.finishT = t + 1 + k2; c.lapped = true; c.lapsDone = Math.max(0, c.lap) - 0.5; });
           state.done = true;
         }
       }
@@ -691,7 +822,7 @@ RCM.Sim = (function () {
     function results() {
       var list = cars.slice().sort(function (a, b) {
         var af = a.status === 'fin', bf = b.status === 'fin';
-        if (af && bf) return a.finishT - b.finishT;
+        if (af && bf) return (b.lapsDone || 0) - (a.lapsDone || 0) || a.finishT - b.finishT;
         if (af) return -1; if (bf) return 1;
         return b.d - a.d;
       });
@@ -701,7 +832,10 @@ RCM.Sim = (function () {
           id: c.id, pos: k + 1, name: c.e.name, teamId: c.e.teamId, isPlayer: !!c.e.isPlayer,
           dnf: c.status === 'dnf' ? c.dnf : null, time: c.finishT, gap: c.status === 'fin' ? c.finishT - winT : null,
           best: c.best, pits: c.pits, grid: c.grid, mistakes: c.mistakes, overtakes: c.overtakes, lapped: !!c.lapped,
-          fastest: state.fastest.id === c.id
+          fastest: state.fastest.id === c.id,
+          // Debrief data (shown for the player's cars).
+          setupDev: setupDev(c.e, track), pitLaps: c.pitLaps.slice(), fuelOut: c.fuelOut, qmode: c.e.qmode || null,
+          stints: c.stints.map(function (s, k) { return { tyre: s.tyre, from: s.from, to: s.to || Math.max(s.from, Math.min(state.laps, c.lap + (c.status === 'dnf' ? 1 : 0))), wear: s.wear, cliff: s.cliff }; })
         };
       });
     }
@@ -711,19 +845,78 @@ RCM.Sim = (function () {
     state.results = results;
     state.gripMul = gripMul;
     state.raceLeft = raceLeft;
+    state.forceSC = startSC; // debug / testing hook
     return state;
   }
 
-  // Quali-style grid order from performance plus noise.
+  // Quali-style grid order from performance plus noise. e.qmode === 'push':
+  // a faster lap on average, but a mistake can drop the driver well down.
+  // The push rolls use their own rng so 'safe' grids stay as before.
+  var PUSH_GAIN = 0.024, PUSH_LOSS = 0.075;
+  function pushRisk(d) { return U.clamp(0.14 + (100 - d.consistency) * 0.0022, 0.12, 0.36); }
   function gridOrder(entries, track, classIdx, seed) {
     var cls = D.CLASSES[classIdx];
-    var r = U.rng(seed);
+    var r = U.rng(seed), rp = U.rng(seed + 911);
     return entries.map(function (e) {
       var f = factors(e, track, cls);
       var score = f.top * 0.45 + f.grip * 0.55 + r.gauss() * (0.035 + (100 - e.driver.consistency) * 0.0003);
+      var roll = rp.next();
+      e.qMistake = false;
+      if (e.qmode === 'push') {
+        if (roll < pushRisk(e.driver)) { score -= PUSH_LOSS; e.qMistake = true; } else score += PUSH_GAIN;
+      }
       return { e: e, score: score };
     }).sort(function (a, b) { return b.score - a.score; }).map(function (x) { return x.e; });
   }
 
-  return { create: create, gridOrder: gridOrder, factors: factors, DISPLAY_FACTOR: DISPLAY_FACTOR, CAR_GAP: CAR_GAP };
+  // Headless solo lap for practice runs: same physics as the race (corner
+  // speeds, braking, acceleration) for a single car on dry Medium tyres.
+  // K is fixed per class/track from a reference car, so better parts and a
+  // better setup both show up as a quicker lap.
+  function soloLap(track, f, K) {
+    var N = track.n, L = track.length, SP = track.spacing;
+    var vcu = track._vcu;
+    if (!vcu) {
+      vcu = track._vcu = new Float32Array(N);
+      for (var i = 0; i < N; i++) { var c = Math.abs(track.curv[i]); vcu[i] = c < 1e-5 ? 99 : Math.sqrt(A_LAT / c); }
+    }
+    var gm = track.gravel ? 0.86 : 1;
+    var top = K * f.top, gk = K * Math.sqrt(f.grip * gm), brk = K * 1.5 * f.brk;
+    var maxDist = (top * top) / (2 * brk), M = Math.min(N - 1, Math.ceil(maxDist / SP));
+    var d = 0, v = 0, t = 0, dt = 1 / 60, laps = 0, t0 = 0;
+    while (laps < 2 && t < 600) {
+      var i0 = Math.floor((d % L) / SP), best = top;
+      if (gk * vcu[i0] < best) best = gk * vcu[i0];
+      for (var j = 1; j <= M; j++) {
+        var vc = gk * vcu[(i0 + j) % N];
+        if (vc >= best) continue;
+        var lim = Math.sqrt(vc * vc + 2 * brk * j * SP);
+        if (lim < best) best = lim;
+      }
+      if (v < best) v = Math.min(best, v + K * 0.8 * f.acc * (1 - 0.8 * Math.pow(Math.min(1, v / top), 2)) * dt);
+      else v = Math.max(best, v - K * 1.7 * f.brk * dt);
+      d += v * dt; t += dt;
+      if (d >= L * (laps + 1)) {
+        var tc = t - (d - L * (laps + 1)) / Math.max(v, 1e-6); // exact crossing time
+        laps++;
+        if (laps === 1) t0 = tc; else t = tc;
+      }
+    }
+    return t - t0;
+  }
+  function practiceLap(e, track, classIdx, seed) {
+    var cls = D.CLASSES[classIdx];
+    var ref = { top: 1.09, grip: 1.09, acc: 1.12, brk: 1.08 };
+    if (!track._pK) track._pK = {};
+    var key = classIdx + ':' + (cls.laps || 5);
+    if (!track._pK[key]) track._pK[key] = 100 * soloLap(track, ref, 100) / (60 / cls.laps);
+    var K = track._pK[key];
+    var r = U.rng(seed);
+    var lap = soloLap(track, factors(e, track, cls), K);
+    var sig = 0.001 + (100 - e.driver.consistency) * 0.00002;
+    return lap * (1 + r.gauss() * sig) * DISPLAY_FACTOR;
+  }
+
+  return { create: create, gridOrder: gridOrder, factors: factors, normSetup: normSetup, setupDev: setupDev, practiceLap: practiceLap,
+    pushRisk: pushRisk, DISPLAY_FACTOR: DISPLAY_FACTOR, CAR_GAP: CAR_GAP };
 })();

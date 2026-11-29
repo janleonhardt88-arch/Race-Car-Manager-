@@ -73,6 +73,17 @@ function regenerate() {
   S.drivers = dr; S.drivers.forEach(function (d) { if (d) d.contract = 5; });
 }
 
+// Bot race weekend: optionally use the practice runs, then set every setup
+// dimension to the engineer's centre; safe quali lap; auto strategy.
+var BOT_PRACTICE = process.argv.indexOf('--practice') >= 0;
+function botPrep() {
+  var S = G.state;
+  if (BOT_PRACTICE) { var ps = G.practiceState(); var k = 0; while (ps.runsLeft > 0) { G.practiceRun(k); k = 1 - k; } }
+  var h = G.engineerHint(RCM.Track.get(S.classIdx, S.calendar[S.raceIdx].track));
+  var setup = { w: h.w.center, g: h.g.center, u: h.u.center };
+  return { 0: { setup: setup, qmode: 'safe' }, 1: { setup: setup, qmode: 'safe' } };
+}
+
 // 2) Long progression simulation with a simple bot manager.
 console.log('\n== Bot career ==');
 store = {};
@@ -110,7 +121,7 @@ for (var season = 0; season < 70; season++) {
       if (S.money - G.upgradeCost(p) > buffer) G.buyUpgrade(p); else break;
     }
     // upgrade drivers if much better is affordable
-    runRace({ 0: { setup: G.engineerHint(RCM.Track.get(S.classIdx, S.calendar[S.raceIdx].track)).center }, 1: { setup: G.engineerHint(RCM.Track.get(S.classIdx, S.calendar[S.raceIdx].track)).center } }, true);
+    runRace(botPrep(), true);
     totalRaces++;
   }
   if (!ws10 && G.state.fac.workshop >= 10) ws10 = season + 1;
