@@ -279,7 +279,7 @@ RCM.UI = (function () {
   // items: [key, translated label, badge?]
   function subBar(screen, items) {
     if (!items.some((it) => it[0] === sub[screen])) sub[screen] = items[0][0];
-    return `<div class="subtabs" role="tablist">${items.map(([k, label, badge]) =>
+    return `<div class="subtabs ${items.length > 3 ? 'n4' : ''}" role="tablist">${items.map(([k, label, badge]) =>
       `<button role="tab" aria-selected="${sub[screen] === k}" class="${sub[screen] === k ? 'on' : ''}" data-act="sub" data-s="${screen}" data-k="${k}">${label}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')}</div>`;
   }
   function seg(act, cur, items, extra) {
@@ -320,11 +320,18 @@ RCM.UI = (function () {
             <div class="rc-track">${esc(tr.name)}</div>
             <div>${T(tr.character)} &middot; ${T('{0} laps', c.laps)}</div>
             <div>${wx}${ev.night ? ' &middot; &#127769; ' + T('Night') : ''}</div>
+            <div class="xs" role="button" data-act="goSub" data-tab="car" data-k="research">${suitLine(ev)}</div>
             <div class="muted xs">${ruleTags(c)}</div>
           </div>
         </div>
         ${ready ? `<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>` : `<button class="btn big warn" data-act="goSub" data-tab="team" data-k="market">${T('HIRE 2 DRIVERS FIRST')}</button>`}
       </div>`;
+    }
+    if (s.rd) {
+      const pj = s.rd.projects.map((p) => `${T(D.PARTS.find((x) => x.id === p.part).name)} <b>${p.left}</b>`).join(' &middot; ');
+      html += `<div class="card dev-strip" role="button" data-act="goSub" data-tab="car" data-k="${s.rd.projects.length ? 'upgrades' : 'research'}">${icon('gear', 'p')}
+        <span class="grow">${pj ? T('Projects (races left): {0}', pj) : `<span class="muted">${T('No development project running')}</span>`}</span>
+        <span class="rs-chip">${Math.floor(s.rd.rp)} RP</span></div>`;
     }
     const teams = G.sortedTeams();
     const myPos = teams.findIndex((t) => t.isPlayer) + 1;
@@ -493,20 +500,34 @@ RCM.UI = (function () {
   SCREENS.car = function () {
     const s = S();
     const max = G.maxPartLevel();
-    let html = subBar('car', [['livery', T('LIVERY')], ['upgrades', T('UPGRADES')], ['facilities', T('FACILITIES')]]);
+    const rd = s.rd || { rp: 0, tree: {}, projects: [] };
+    let html = subBar('car', [['livery', T('LIVERY')], ['upgrades', T('UPGRADES'), rd.projects.length ? rd.projects.length : ''], ['research', T('RESEARCH'), canResearch() ? '!' : ''], ['facilities', T('FACILITIES')]]);
     if (sub.car === 'livery') return html + liveryCard();
+    if (sub.car === 'research') return html + researchScreen();
     if (sub.car === 'upgrades') {
+      const slots = G.projectSlots(), nR = G.projectRaces();
+      html += `<div class="muted xs center note-line">${T('Projects {0}/{1}: {2} races, 30% cheaper, +{3} RP.', rd.projects.length, slots, nR, G.PROJ_RP)}</div>`;
       D.PARTS.forEach((p) => {
         const lvl = s.car[p.id];
+        const pj = G.projectOf(p.id);
         let segs = '';
-        for (let i = 1; i <= 10; i++) segs += `<i class="${i <= lvl ? 'on' : i > max ? 'lock' : ''}"></i>`;
-        const cost = G.upgradeCost(p.id);
+        for (let i = 1; i <= 10; i++) segs += `<i class="${i <= lvl ? 'on' : pj && i === lvl + 1 ? 'dev' : i > max ? 'lock' : ''}"></i>`;
+        const cost = G.upgradeCost(p.id), pc = G.projectCost(p.id);
+        const full = rd.projects.length >= slots;
+        let act;
+        if (pj) {
+          act = `<span class="dev-tag">${T('DEV')} ${plural(pj.left, '{0} race', '{0} races')}</span>
+            <button class="btn-mini ${rd.rp < G.RUSH_RP ? 'disabled' : ''}" data-act="rush" data-id="${p.id}" title="${T('Rush: one race sooner')}">&#9889;${G.RUSH_RP} RP</button>`;
+        } else if (lvl >= 10) act = `<span class="pos xs">${T('MAXED')}</span>`;
+        else if (lvl >= max) act = `<button class="btn-mini" data-act="sub" data-s="car" data-k="facilities">${T('Upgrade Workshop')}</button>`;
+        else {
+          act = `<button class="btn small ${s.money < cost ? 'disabled' : ''}" data-act="upgrade" data-id="${p.id}">${T('NOW {0}', money(cost))}</button>
+            <button class="btn small alt ${s.money < pc || full ? 'disabled' : ''}" data-act="project" data-id="${p.id}">${T('PROJECT {0}', money(pc))}</button>`;
+        }
         html += `<div class="card part">
           <div class="part-top">${icon(PART_ICON[p.id], 'p')}<b class="grow">${T(p.name)}</b><span class="muted xs">${T('Level {0}/{1}', lvl, max)}</span></div>
           <div class="muted xs">${T(p.desc)}</div>
-          <div class="part-foot"><div class="segs">${segs}</div>
-          ${lvl >= 10 ? `<span class="pos xs">${T('MAXED')}</span>` : lvl >= max ? `<button class="btn-mini" data-act="sub" data-s="car" data-k="facilities">${T('Upgrade Workshop')}</button>` :
-            `<button class="btn small ${s.money < cost ? 'disabled' : ''}" data-act="upgrade" data-id="${p.id}">${T('UPGRADE {0}', money(cost))}</button>`}</div>
+          <div class="part-foot"><div class="segs">${segs}</div><div class="part-acts">${act}</div></div>
         </div>`;
       });
       const rows = [{ n: s.team.name, v: carScore(s.car), c: s.team.c1, me: true }].concat(s.ai.map((t) => ({ n: t.name, v: carScore(t.car), c: t.c1 })))
@@ -553,6 +574,50 @@ RCM.UI = (function () {
       case 'pitlane': return T('-{0}% stop time at next level', (G.pitEff(l + 1) * 3.5).toFixed(1));
     }
     return '';
+  }
+
+  // ---------- research ----------
+  const AREA_NAME = { aero: 'Aerodynamics', engine: 'Engine', chassis: 'Chassis', reliability: 'Reliability' };
+  let openArea = 'aero';
+  function canResearch() {
+    const s = S(); if (!s || !s.rd) return false;
+    return D.RESEARCH.some((a) => { const c = G.researchCost(a.area); return c && c <= s.rd.rp; });
+  }
+  function pips(l) { let h = ''; for (let i = 0; i < D.RES_MAX; i++) h += `<i class="${i < l ? 'on' : ''}"></i>`; return `<span class="pips">${h}</span>`; }
+  // "Car suits this track" line (stars + lap-time effect of the research spec).
+  function suitLine(ev) {
+    const su = G.trackSuit(ev);
+    const p = Math.round(su.gain * 1000) / 10;
+    const pct = p > 0 ? '+' + p.toFixed(1) : p < 0 ? '&minus;' + (-p).toFixed(1) : '&plusmn;0.0';
+    return `<span class="suit">${T('Car suits track:')} ${stars(su.stars, 5)} <span class="muted xs">${pct}%</span></span>`;
+  }
+  function researchScreen() {
+    const s = S(), rd = s.rd;
+    const ev = s.calendar[s.raceIdx];
+    let html = `<div class="card rs-head"><div class="rs-top"><span>${T('RESEARCH POINTS')}</span><b class="rs-rp">${Math.floor(rd.rp)}</b><span class="muted xs">${T('+{0}/race', G.rpBase().toFixed(1))}</span></div>
+      ${ev && !(s.pending && s.pending.type === 'seasonEnd') ? `<div class="xs">${T('Next: {0}', esc(RCM.Track.get(s.classIdx, ev.track).name))}</div><div class="xs">${suitLine(ev)}</div>` : ''}</div>`;
+    D.RESEARCH.forEach((a) => {
+      const n = rd.tree[a.area], open = openArea === a.area, cost = G.researchCost(a.area);
+      const chosen = n ? a.branches.find((b) => b.id === n.b) : null;
+      html += `<div class="card rs-area ${open ? 'open' : ''}">
+        <div class="rs-row" role="button" aria-expanded="${open}" data-act="rsToggle" data-k="${a.area}">${icon(PART_ICON[a.area], 'p')}
+          <b class="grow">${T(AREA_NAME[a.area])}</b>
+          <span class="xs ${chosen ? '' : 'muted'}">${chosen ? T(chosen.name) : T('No focus')}</span>${pips(n ? n.l : 0)}<span class="chev">${open ? '&#9650;' : '&#9660;'}</span></div>`;
+      if (open) {
+        html += `<div class="rs-br">${a.branches.map((b) => {
+          const mine = n && n.b === b.id, locked = n && !mine, l = mine ? n.l : 0;
+          let btn;
+          if (locked) btn = `<span class="muted xs">${T('Locked (respec)')}</span>`;
+          else if (l >= D.RES_MAX) btn = `<span class="pos xs">${T('MAXED')}</span>`;
+          else btn = `<button class="btn-mini ${rd.rp < cost ? 'disabled' : 'on'}" data-act="research" data-a="${a.area}" data-b="${b.id}">${T('+1 · {0} RP', cost)}</button>`;
+          return `<div class="rs-b ${mine ? 'mine' : ''} ${locked ? 'locked' : ''}"><div class="rs-bt"><b>${T(b.name)}</b>${pips(l)}</div><div class="muted xs">${T(b.desc)}</div><div class="rs-bb">${btn}</div></div>`;
+        }).join('')}</div>
+        ${n ? `<button class="link xs" data-act="respec" data-a="${a.area}">${T('Respec: points back, costs {0}', money(G.respecCost(a.area)))}</button>` : ''}`;
+      }
+      html += `</div>`;
+    });
+    html += `<div class="muted xs center">${T('Earn points every race (R&D, engineer, results). Your research stays with you in every class.')}</div>`;
+    return html;
   }
 
   function sponsorCard(sp, active) {
@@ -703,7 +768,8 @@ RCM.UI = (function () {
       <div class="rc-head"><span>${T('ROUND {0} · PRACTICE', s.raceIdx + 1)}</span><span>${c.short}</span></div>
       <div class="rc-body">${mapTag(s.classIdx, ev.track, 96, s.team.c1)}
       <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))} &middot; ${T('{0} laps', c.laps)}</div>
-      <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Always dry')}</div>${ev.night ? '<div>&#127769; ' + T('Race into the night') + '</div>' : ''}</div></div>
+      <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Always dry')}</div>${ev.night ? '<div>&#127769; ' + T('Race into the night') + '</div>' : ''}
+      <div class="xs">${suitLine(ev)}</div></div></div>
       <div class="engineer">&#128295; <b>${eng}:</b> ${T('"The green band is my best guess. Every practice run narrows it."')}
         <div class="runs">${T('Practice runs left: <b>{0}/{1}</b>', ps.runsLeft, ps.runsMax)}</div></div>
     </div>`;
@@ -879,6 +945,8 @@ RCM.UI = (function () {
       <div class="fin"><span>${T('Salaries & upkeep')}</span><span class="neg">-${money(rep.costs)}</span></div>
       <div class="fin total"><span>${T('Net')}</span><span class="${net < 0 ? 'neg' : 'pos'}">${money(net)}</span></div>
       <div class="fin"><span>${T('Reputation')}</span><span>${rep.repDelta >= 0 ? '+' : ''}${rep.repDelta}</span></div>
+      ${rep.rp != null ? `<div class="fin"><span>${T('Research points')}</span><span class="pos">+${rep.rp.toFixed(1)}</span></div>` : ''}
+      ${(rep.projectsDone || []).map((p) => `<div class="muted xs">&#128295; ${T('Project finished: {0} +1 level', T(D.PARTS.find((x) => x.id === p).name))}</div>`).join('')}
     </div>
     <button class="btn big" data-act="afterResults">${T('CONTINUE')}</button>`;
     return html;
@@ -1025,6 +1093,14 @@ RCM.UI = (function () {
       modal(`<h2>${T('HOW TO PLAY')}</h2><div class="help">${body}</div><button class="btn" data-act="closeModal">${T('GOT IT')}</button>`);
     },
     upgrade: (el) => result(G.buyUpgrade(el.dataset.id), 'Upgrade installed!'),
+    project: (el) => result(G.startProject(el.dataset.id), 'Development project started!'),
+    rush: (el) => result(G.rushProject(el.dataset.id), 'Project sped up!'),
+    research: (el) => result(G.buyResearch(el.dataset.a, el.dataset.b), 'Research complete!'),
+    rsToggle: (el) => { A.sfx('click'); openArea = openArea === el.dataset.k ? null : el.dataset.k; render(); },
+    respec: (el) => {
+      const a = el.dataset.a;
+      ask(T('Reset the {0} research? You get all points back and pay {1}.', T(AREA_NAME[a]), money(G.respecCost(a))), 'RESPEC', () => { closeModal(); result(G.respec(a), 'Research reset.'); });
+    },
     facility: (el) => result(G.buyFacility(el.dataset.id), 'Construction complete!'),
     hire: (el) => {
       const s = S();

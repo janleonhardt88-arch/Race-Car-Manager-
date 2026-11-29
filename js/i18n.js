@@ -443,7 +443,37 @@ RCM.I18N = (function () {
     'Track is drying! Box for slicks?': 'Die Strecke trocknet! An die Box für Slicks?', 'BOX FOR SLICKS': 'BOX: SLICKS',
     'Safety car! A pit stop is cheap now. Box?': 'Safety-Car! Ein Boxenstopp kostet jetzt wenig. Reinkommen?', 'BOX BOTH': 'BEIDE REIN',
     '{0} is right behind {1}. Team orders?': '{0} klebt an {1}. Stallorder?', 'LET {0} PASS': '{0} VORBEILASSEN', 'HOLD POSITION': 'POSITION HALTEN',
-    'Fuel': 'Sprit'
+    'Fuel': 'Sprit',
+    // ----- development & research -----
+    'RESEARCH': 'FORSCHUNG', 'RESEARCH POINTS': 'FORSCHUNGSPUNKTE', 'Research points': 'Forschungspunkte',
+    '+{0}/race': '+{0}/Rennen', 'Next: {0}': 'Nächstes: {0}', 'Car suits track:': 'Auto passt zur Strecke:',
+    'No focus': 'Kein Fokus', 'Locked (respec)': 'Gesperrt (Umbau)', '+1 · {0} RP': '+1 · {0} FP',
+    'Respec: points back, costs {0}': 'Umbauen: Punkte zurück, kostet {0}',
+    'Earn points every race (R&D, engineer, results). Your research stays with you in every class.': 'Punkte gibt es nach jedem Rennen (F&E, Ingenieur, Ergebnis). Deine Forschung bleibt dir in jeder Klasse erhalten.',
+    'Reset the {0} research? You get all points back and pay {1}.': 'Forschung für {0} zurücksetzen? Du bekommst alle Punkte zurück und zahlst {1}.',
+    'RESPEC': 'UMBAUEN', 'Research reset.': 'Forschung zurückgesetzt.', 'Research complete!': 'Forschung abgeschlossen!',
+    'Respec this area to switch branch.': 'Bau diesen Bereich um, um den Zweig zu wechseln.',
+    'Not enough research points.': 'Nicht genug Forschungspunkte.',
+    'High downforce': 'Viel Abtrieb', 'Low drag': 'Wenig Luftwiderstand', 'Power': 'Leistung', 'Efficiency': 'Effizienz',
+    'Mechanical grip': 'Mechanischer Grip', 'Responsiveness': 'Agilität', 'Durability': 'Haltbarkeit', 'Lightweight': 'Leichtbau',
+    'Faster on twisty tracks and in the wet, slower on fast tracks.': 'Schneller auf kurvigen Strecken und im Regen, langsamer auf schnellen.',
+    'Faster on fast tracks, slower on twisty tracks.': 'Schneller auf schnellen Strecken, langsamer auf kurvigen.',
+    'More speed, best on fast tracks. Uses more fuel/energy, more failures.': 'Mehr Tempo, am besten auf schnellen Strecken. Mehr Sprit-/Energieverbrauch, mehr Defekte.',
+    'Less fuel/energy use, fewer failures. A touch less speed.': 'Weniger Sprit-/Energieverbrauch, weniger Defekte. Ein Hauch weniger Tempo.',
+    'Grip in the rain and on gravel, fewer mistakes. Duller in the dry.': 'Grip im Regen und auf Schotter, weniger Fehler. Im Trockenen träger.',
+    'Sharper on dry twisty tracks. Worse in the rain and on gravel.': 'Spitzer auf trockenen kurvigen Strecken. Schlechter im Regen und auf Schotter.',
+    'Far fewer failures, less tyre wear. Slightly heavier.': 'Viel weniger Defekte, weniger Reifenverschleiß. Etwas schwerer.',
+    'Quicker acceleration and braking. More failures and tyre wear.': 'Bessere Beschleunigung und Bremsen. Mehr Defekte und Reifenverschleiß.',
+    'Projects {0}/{1}: {2} races, 30% cheaper, +{3} RP.': 'Projekte {0}/{1}: {2} Rennen, 30% billiger, +{3} FP.',
+    'DEV': 'ENTW.', '{0} race': '{0} Rennen', '{0} races': '{0} Rennen', 'Rush: one race sooner': 'Beschleunigen: ein Rennen früher',
+    'NOW {0}': 'SOFORT {0}', 'PROJECT {0}': 'PROJEKT {0}',
+    'Development project started!': 'Entwicklungsprojekt gestartet!', 'Project sped up!': 'Projekt beschleunigt!',
+    'Already in development.': 'Wird bereits entwickelt.',
+    'All project slots busy. More slots at R&D level {0}.': 'Alle Projektplätze belegt. Mehr Plätze ab F&E-Stufe {0}.',
+    'Development project finished: {0} is now level {1} (+{2} research points).': 'Entwicklungsprojekt fertig: {0} ist jetzt Stufe {1} (+{2} Forschungspunkte).',
+    'Development projects cancelled for the new car. Refund: {0}.': 'Entwicklungsprojekte für das neue Auto abgebrochen. Erstattung: {0}.',
+    'Projects (races left): {0}': 'Projekte (Rennen übrig): {0}', 'No development project running': 'Kein Entwicklungsprojekt aktiv',
+    'Project finished: {0} +1 level': 'Projekt fertig: {0} +1 Stufe'
   };
 
   // Race commentary in German (same keys as RCM.Sim LINES).

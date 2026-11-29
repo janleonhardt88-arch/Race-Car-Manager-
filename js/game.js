@@ -80,6 +80,7 @@ RCM.Game = (function () {
         strength: s, car: {}, drivers: []
       };
       D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(base + AI_CAR_SPREAD * (s - 0.5) + aiEdge(ci) + r.range(-0.6, 0.6)), 0, 10); });
+      t.spec = genAISpec(r, s);
       for (var k = 0; k < 2; k++) {
         var dr = genDriver(r, c.tier, { bias: (s - 0.5) * AI_DRIVER_SPREAD, spread: 4 });
         uniqueName(dr, r);
@@ -88,6 +89,19 @@ RCM.Game = (function () {
       teams.push(t);
     }
     return teams;
+  }
+
+  // Rival research spec: a random branch per area (some areas left open),
+  // stronger teams research a bit deeper. Re-rolled every season, so each
+  // year different tracks suit different rivals.
+  function genAISpec(r, strength) {
+    var spec = {};
+    D.RESEARCH.forEach(function (a) {
+      if (!r.chance(0.45 + 0.4 * strength)) return;
+      var b = r.pick(a.branches);
+      spec[b.id] = U.clamp(1 + Math.floor(r.range(0, 1.6) + strength * 1.4), 1, D.RES_MAX);
+    });
+    return spec;
   }
 
   function usedLastNames() {
@@ -225,6 +239,7 @@ RCM.Game = (function () {
       classIdx: 0, seasonNo: 1, year: 2027, raceIdx: 0, classSeasons: 1,
       car: { engine: 0, chassis: 0, aero: 0, reliability: 0 },
       fac: { workshop: 1, rnd: 1, simulator: 1, marketing: 1, pitlane: 1 }, facVersion: 2,
+      rd: newRD(),
       drivers: [], market: [], staff: {}, staffMarket: {}, sponsors: [], sponsorOffers: [],
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
@@ -255,6 +270,110 @@ RCM.Game = (function () {
     S.raceIdx = 0;
     S.standings = { drivers: {}, teams: {} };
   }
+
+  // ---------- development & research ----------
+  // S.rd = { rp: research points (float), tree: { area: { b: branchId, l: 1..3 } },
+  //          projects: [{ part, left, total }] }
+  function newRD() { return { rp: 0, tree: {}, projects: [] }; }
+  function rd() { if (!S.rd) S.rd = newRD(); return S.rd; }
+  function rdState() { return rd(); } // alias for code where 'rd' is a local name
+  function resArea(area) { return D.RESEARCH.filter(function (a) { return a.area === area; })[0]; }
+  function branchArea(id) { for (var i = 0; i < D.RESEARCH.length; i++) for (var j = 0; j < 2; j++) if (D.RESEARCH[i].branches[j].id === id) return D.RESEARCH[i].area; return null; }
+  // Branch levels as the sim wants them: { df: 2, ef: 1, ... }.
+  function specLevels() {
+    var out = {}, tr = rd().tree;
+    for (var a in tr) if (tr[a] && tr[a].l > 0) out[tr[a].b] = tr[a].l;
+    return out;
+  }
+  function researchCost(area) {
+    var n = rd().tree[area];
+    var l = n ? n.l : 0;
+    return l >= D.RES_MAX ? 0 : D.RES_COST[l];
+  }
+  function buyResearch(area, branch) {
+    var R = rd(), n = R.tree[area];
+    if (!resArea(area) || branchArea(branch) !== area) return t('Not found.');
+    if (n && n.b !== branch) return t('Respec this area to switch branch.');
+    if (n && n.l >= D.RES_MAX) return t('Max level.');
+    var c = researchCost(area);
+    if (R.rp + 1e-9 < c) return t('Not enough research points.');
+    R.rp = Math.round((R.rp - c) * 10) / 10;
+    R.tree[area] = { b: branch, l: (n ? n.l : 0) + 1 };
+    save(); return null;
+  }
+  function respecCost(area) { var n = rd().tree[area]; return n ? Math.round(econ() * 150 * n.l) : 0; }
+  // Clear one area: all its points come back, the fee is money.
+  function respec(area) {
+    var R = rd(), n = R.tree[area];
+    if (!n) return null;
+    var c = respecCost(area);
+    if (S.money < c) return t('Not enough money.');
+    S.money -= c;
+    var back = 0; for (var i = 0; i < n.l; i++) back += D.RES_COST[i];
+    R.rp = Math.round((R.rp + back) * 10) / 10;
+    delete R.tree[area];
+    save(); return null;
+  }
+  // Research points per race: R&D centre, chief engineer, and a bit for results.
+  function rpBase() {
+    var eng = S.staff.engineer ? S.staff.engineer.rating : 1;
+    return 0.8 + S.fac.rnd * 0.1 + eng * 0.1;
+  }
+  function rpGain(best) { return Math.round((rpBase() + (best <= 3 ? 0.4 : 0) + (best === 1 ? 0.4 : 0)) * 10) / 10; }
+
+  // Development projects: cheaper than an instant upgrade and they bring
+  // research points, but the part arrives only after a few races.
+  var PROJ_AT = [8, 15], PROJ_DISC = 0.7, PROJ_RP = 2, RUSH_RP = 3;
+  function projectSlots() { return 1 + PROJ_AT.filter(function (x) { return S.fac.rnd >= x; }).length; }
+  function projectRaces() { return S.fac.rnd >= 14 ? 1 : S.fac.rnd >= 7 ? 2 : 3; }
+  function projectCost(part) { return Math.round(upgradeCost(part) * PROJ_DISC); }
+  function projectOf(part) { return rd().projects.filter(function (p) { return p.part === part; })[0] || null; }
+  function startProject(part) {
+    var R = rd();
+    if (projectOf(part)) return t('Already in development.');
+    if (R.projects.length >= projectSlots()) return t('All project slots busy. More slots at R&D level {0}.', nextChange(projectSlots, S.fac.rnd) || '-');
+    if (S.car[part] >= maxPartLevel()) return t('Workshop too small. Upgrade the Workshop first.');
+    var c = projectCost(part);
+    if (S.money < c) return t('Not enough money.');
+    S.money -= c;
+    var n = projectRaces();
+    R.projects.push({ part: part, left: n, total: n, paid: c });
+    save(); return null;
+  }
+  function finishProject(p) {
+    var R = rd();
+    R.projects = R.projects.filter(function (x) { return x !== p; });
+    S.car[p.part] = Math.min(10, maxPartLevel(), S.car[p.part] + 1);
+    R.rp = Math.round((R.rp + PROJ_RP) * 10) / 10;
+    var nm = t(D.PARTS.filter(function (x) { return x.id === p.part; })[0].name);
+    news(t('Development project finished: {0} is now level {1} (+{2} research points).', nm, S.car[p.part], PROJ_RP));
+  }
+  // Spend research points to bring a project one race forward.
+  function rushProject(part) {
+    var R = rd(), p = projectOf(part);
+    if (!p) return t('Not found.');
+    if (R.rp + 1e-9 < RUSH_RP) return t('Not enough research points.');
+    R.rp = Math.round((R.rp - RUSH_RP) * 10) / 10;
+    p.left--;
+    if (p.left <= 0) finishProject(p);
+    save(); return null;
+  }
+  function tickProjects() {
+    rd().projects.slice().forEach(function (p) { p.left--; if (p.left <= 0) finishProject(p); });
+  }
+
+  // How well the research spec suits a track: lap-time gain vs. no spec and
+  // 1..5 stars (3 = neutral). Uses the rain forecast as expected wetness.
+  function trackSuit(ev) {
+    ev = ev || curEvent();
+    var tr = RCM.Track.get(S.classIdx, ev.track);
+    var ideal = setupIdeal(tr, ev);
+    var e = { car: S.car, driver: { pace: cls().tier, consistency: 60, racecraft: 60, tyres: 60 }, setup: ideal, ideal: ideal, spec: specLevels() };
+    var wet = ev.weather && ev.weather.chance ? ev.weather.chance / 100 * 0.7 : 0;
+    var g = RCM.Sim.specGain(e, tr, S.classIdx, wet);
+    return { gain: g, stars: U.clamp(Math.round(3 + g / SUIT_STEP), 1, 5) };
+  }
+  var SUIT_STEP = 0.004;
 
   // ---------- teams & entries ----------
   // Livery: accent style maps the saved colours to what the sprites get.
@@ -296,7 +415,7 @@ RCM.Game = (function () {
         if (!d) return;
         var e = {
           id: d.id, name: d.name, teamId: t.id, teamName: t.name, color: t.lc1 || t.c1, color2: t.lc2 || t.c2, helmet: t.helmetOv || d.helmet,
-          isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, teamSlot: slot, carNo: k
+          isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, spec: t.isPlayer ? specLevels() : (t.spec || null), teamSlot: slot, carNo: k
         };
         e.ideal = ideal;
         if (t.isPlayer) {
@@ -388,7 +507,7 @@ RCM.Game = (function () {
     var tr = RCM.Track.get(S.classIdx, curEvent().track);
     var c = cls();
     var ideal = setupIdeal(tr, curEvent());
-    var e = { car: S.car, driver: effDriver(d), setup: RCM.Sim.normSetup(ps.prep[k].setup), ideal: ideal };
+    var e = { car: S.car, driver: effDriver(d), setup: RCM.Sim.normSetup(ps.prep[k].setup), ideal: ideal, spec: specLevels() };
     var used = ps.runsMax - ps.runsLeft;
     var seed = U.hashStr(ps.key + '|' + k + '|' + used + '|' + S.seed);
     var lap = RCM.Sim.practiceLap(e, tr, S.classIdx, seed);
@@ -503,6 +622,7 @@ RCM.Game = (function () {
 
   function buyUpgrade(part) {
     if (S.car[part] >= maxPartLevel()) return t('Workshop too small. Upgrade the Workshop first.');
+    if (projectOf(part)) return t('Already in development.');
     var c = upgradeCost(part);
     if (S.money < c) return t('Not enough money.');
     S.money -= c; S.car[part]++;
@@ -660,6 +780,12 @@ RCM.Game = (function () {
     report.repDelta = Math.round(rd * 10) / 10;
     S.rep = U.clamp(S.rep + rd, 0, 100);
 
+    // Research points and development projects.
+    report.rp = rpGain(best);
+    rdState().rp = Math.round((rdState().rp + report.rp) * 10) / 10;
+    report.projectsDone = rdState().projects.filter(function (p) { return p.left <= 1; }).map(function (p) { return p.part; });
+    tickProjects();
+
     // Driver development between races.
     S.drivers.forEach(function (d) { if (d) develop(d, 1); });
     // AI drivers too (slower).
@@ -813,6 +939,11 @@ RCM.Game = (function () {
       S.classSeasons = 1;
       var kh = rndKeep(S.fac.rnd) + (S.legacy.perks.knowhow || 0);
       for (var k in S.car) S.car[k] = Math.min(kh, maxPartLevel());
+      // Running projects were for the old car: cancelled, money back.
+      var refund = 0;
+      rd().projects.forEach(function (p) { refund += p.paid || 0; });
+      if (refund) { S.money += refund; news(t('Development projects cancelled for the new car. Refund: {0}.', U.money(refund))); }
+      rd().projects = [];
       S.sponsors = [];
       S.rep = Math.max(5, S.rep * 0.7);
       news(t('PROMOTED to the {0}! {1}', cls().name, t(cls().desc)));
@@ -836,6 +967,7 @@ RCM.Game = (function () {
           else if (t.car[p.id] > target + 1) t.car[p.id]--;
           t.car[p.id] = U.clamp(t.car[p.id] + (r.chance(0.3) ? r.int(-1, 1) : 0), 0, 10);
         });
+        t.spec = genAISpec(r, t.strength);
         t.drivers.forEach(function (d, i) {
           d.age++;
           if (d.age > 33 || r.chance(0.2)) { t.drivers[i] = genDriver(r, cls().tier, { bias: (t.strength - 0.5) * AI_DRIVER_SPREAD, spread: 4 }); uniqueName(t.drivers[i], r); }
@@ -916,6 +1048,12 @@ RCM.Game = (function () {
       S.legacy = loadLegacy();
       if (S.fac && !S.facVersion) { for (var fk in S.fac) S.fac[fk] = migrateFac(fk, S.fac[fk]); S.facVersion = 2; }
       if (S.team) { if (!S.team.style) S.team.style = 'stripes'; if (S.team.helmet === undefined) S.team.helmet = null; }
+      // Development & research (new): empty tree, no projects; rivals get a spec.
+      if (!S.rd || typeof S.rd !== 'object') S.rd = newRD();
+      if (typeof S.rd.rp !== 'number' || !isFinite(S.rd.rp)) S.rd.rp = 0;
+      if (!S.rd.tree || typeof S.rd.tree !== 'object') S.rd.tree = {};
+      if (!Array.isArray(S.rd.projects)) S.rd.projects = [];
+      (S.ai || []).forEach(function (tm) { if (!tm.spec) tm.spec = genAISpec(U.rng(U.hashStr(String(tm.id))), tm.strength || 0.5); });
       // Older saves: guarantee fee-free drivers so empty seats can always be filled.
       if (S.market) ensureFreeAgents(U.rng());
       return S;
@@ -949,6 +1087,10 @@ RCM.Game = (function () {
     signSponsor: signSponsor, dropSponsor: dropSponsor, sponsorSlots: sponsorSlots, applyResult: applyResult,
     sortedTeams: sortedTeams, sortedDrivers: sortedDrivers, seasonSummary: seasonSummary, finishSeason: finishSeason,
     entryFee: entryFee, loadLegacy: loadLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
-    news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver
+    news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver,
+    specLevels: specLevels, researchCost: researchCost, buyResearch: buyResearch, respecCost: respecCost, respec: respec,
+    rpBase: rpBase, rpGain: rpGain, projectSlots: projectSlots, projectRaces: projectRaces, projectCost: projectCost,
+    projectOf: projectOf, startProject: startProject, rushProject: rushProject, trackSuit: trackSuit, genAISpec: genAISpec,
+    RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP
   };
 })();

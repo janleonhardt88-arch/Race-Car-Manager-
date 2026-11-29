@@ -94,6 +94,8 @@ b { color: #fff; }
 .subtabs { display: flex; gap: 2px; padding: 3px; margin: 0 0 var(--s2); background: #0d0d16; border: 1px solid var(--line); border-radius: var(--r); position: sticky; top: calc(-1 * var(--s2)); z-index: 3; box-shadow: 0 4px 8px rgba(0,0,0,0.35); }
 .subtabs button, .seg button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 4px; font: 700 12px/1.15 var(--ui); letter-spacing: 0.3px; text-transform: uppercase; background: none; border: none; border-radius: 7px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: center; gap: 5px; }
 .subtabs button.on { background: var(--accent); color: #17130a; }
+.subtabs.n4 button { flex: 1 1 auto; font-size: 11px; letter-spacing: 0; padding: 6px 3px; gap: 3px; }
+.subtabs.n4 .badge { margin-left: 0; }
 .subtabs button small { font-weight: 600; opacity: 0.8; }
 .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--bad); color: #fff; font-size: 10px; }
 .seg { display: flex; gap: 2px; padding: 3px; margin-bottom: var(--s2); background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r); }
@@ -213,6 +215,35 @@ canvas.spr { image-rendering: pixelated; }
 .part-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 4px; }
 .part-foot .btn, .part-foot .btn-mini { width: auto; flex: none; margin: 0; padding: 8px 10px; }
 .fx { color: var(--good); margin-top: 1px; }
+.segs i.dev { background: repeating-linear-gradient(45deg, var(--accent) 0 3px, #5a4a1a 3px 6px); }
+.part-acts { display: flex; gap: 4px; align-items: center; flex: none; }
+.part-acts .btn.small { padding: 6px 7px; min-height: 36px; font-size: 8.5px; }
+.part-acts .btn-mini { padding: 8px 7px; }
+.dev-tag { font: 700 11px/1.2 var(--ui); color: var(--accent); white-space: nowrap; }
+/* Research */
+.rs-head { padding: 8px 10px; }
+.rs-top { display: flex; align-items: baseline; gap: 8px; font: 700 12px/1.2 var(--ui); letter-spacing: 0.3px; }
+.rs-rp { font-family: var(--pixel); font-size: 14px; color: var(--accent); }
+.rs-area { padding: 4px 10px; margin-bottom: 5px; }
+.rs-row { display: flex; align-items: center; gap: 8px; min-height: 38px; cursor: pointer; }
+.rs-row .xs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.rs-row .chev { color: var(--muted); font-size: 10px; }
+.pips { display: inline-flex; gap: 2px; flex: none; }
+.pips i { width: 9px; height: 9px; border-radius: 2px; background: #0d0d16; border: 1px solid var(--line); }
+.pips i.on { background: var(--accent); border-color: var(--accent); }
+.rs-br { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 2px 0 6px; }
+.rs-b { background: #1b1b2b; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rs-b.mine { border-color: var(--accent); }
+.rs-b.locked { opacity: 0.5; }
+.rs-bt { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 12.5px; }
+.rs-bb { margin-top: auto; padding-top: 2px; }
+.rs-bb .btn-mini { width: 100%; min-height: 32px; }
+.rs-area .link { display: block; margin: 0 auto 2px; padding: 6px 0; font-size: 12px; }
+.btn-mini.disabled { opacity: 0.45; }
+.suit { white-space: nowrap; }
+.suit .stars { margin-left: 2px; }
+.dev-strip { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 12.5px; cursor: pointer; }
+.rs-chip { font: 700 11px/1 var(--ui); background: #0d0d16; border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; color: var(--accent); white-space: nowrap; }
 .cmp { display: flex; align-items: center; gap: 6px; margin: 2px 0; font-size: 12.5px; }
 .cmp .cp { width: 16px; text-align: right; color: var(--muted); }
 .cmp .cn { width: 42%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1037,7 +1068,37 @@ RCM.I18N = (function () {
     'Track is drying! Box for slicks?': 'Die Strecke trocknet! An die Box für Slicks?', 'BOX FOR SLICKS': 'BOX: SLICKS',
     'Safety car! A pit stop is cheap now. Box?': 'Safety-Car! Ein Boxenstopp kostet jetzt wenig. Reinkommen?', 'BOX BOTH': 'BEIDE REIN',
     '{0} is right behind {1}. Team orders?': '{0} klebt an {1}. Stallorder?', 'LET {0} PASS': '{0} VORBEILASSEN', 'HOLD POSITION': 'POSITION HALTEN',
-    'Fuel': 'Sprit'
+    'Fuel': 'Sprit',
+    // ----- development & research -----
+    'RESEARCH': 'FORSCHUNG', 'RESEARCH POINTS': 'FORSCHUNGSPUNKTE', 'Research points': 'Forschungspunkte',
+    '+{0}/race': '+{0}/Rennen', 'Next: {0}': 'Nächstes: {0}', 'Car suits track:': 'Auto passt zur Strecke:',
+    'No focus': 'Kein Fokus', 'Locked (respec)': 'Gesperrt (Umbau)', '+1 · {0} RP': '+1 · {0} FP',
+    'Respec: points back, costs {0}': 'Umbauen: Punkte zurück, kostet {0}',
+    'Earn points every race (R&D, engineer, results). Your research stays with you in every class.': 'Punkte gibt es nach jedem Rennen (F&E, Ingenieur, Ergebnis). Deine Forschung bleibt dir in jeder Klasse erhalten.',
+    'Reset the {0} research? You get all points back and pay {1}.': 'Forschung für {0} zurücksetzen? Du bekommst alle Punkte zurück und zahlst {1}.',
+    'RESPEC': 'UMBAUEN', 'Research reset.': 'Forschung zurückgesetzt.', 'Research complete!': 'Forschung abgeschlossen!',
+    'Respec this area to switch branch.': 'Bau diesen Bereich um, um den Zweig zu wechseln.',
+    'Not enough research points.': 'Nicht genug Forschungspunkte.',
+    'High downforce': 'Viel Abtrieb', 'Low drag': 'Wenig Luftwiderstand', 'Power': 'Leistung', 'Efficiency': 'Effizienz',
+    'Mechanical grip': 'Mechanischer Grip', 'Responsiveness': 'Agilität', 'Durability': 'Haltbarkeit', 'Lightweight': 'Leichtbau',
+    'Faster on twisty tracks and in the wet, slower on fast tracks.': 'Schneller auf kurvigen Strecken und im Regen, langsamer auf schnellen.',
+    'Faster on fast tracks, slower on twisty tracks.': 'Schneller auf schnellen Strecken, langsamer auf kurvigen.',
+    'More speed, best on fast tracks. Uses more fuel/energy, more failures.': 'Mehr Tempo, am besten auf schnellen Strecken. Mehr Sprit-/Energieverbrauch, mehr Defekte.',
+    'Less fuel/energy use, fewer failures. A touch less speed.': 'Weniger Sprit-/Energieverbrauch, weniger Defekte. Ein Hauch weniger Tempo.',
+    'Grip in the rain and on gravel, fewer mistakes. Duller in the dry.': 'Grip im Regen und auf Schotter, weniger Fehler. Im Trockenen träger.',
+    'Sharper on dry twisty tracks. Worse in the rain and on gravel.': 'Spitzer auf trockenen kurvigen Strecken. Schlechter im Regen und auf Schotter.',
+    'Far fewer failures, less tyre wear. Slightly heavier.': 'Viel weniger Defekte, weniger Reifenverschleiß. Etwas schwerer.',
+    'Quicker acceleration and braking. More failures and tyre wear.': 'Bessere Beschleunigung und Bremsen. Mehr Defekte und Reifenverschleiß.',
+    'Projects {0}/{1}: {2} races, 30% cheaper, +{3} RP.': 'Projekte {0}/{1}: {2} Rennen, 30% billiger, +{3} FP.',
+    'DEV': 'ENTW.', '{0} race': '{0} Rennen', '{0} races': '{0} Rennen', 'Rush: one race sooner': 'Beschleunigen: ein Rennen früher',
+    'NOW {0}': 'SOFORT {0}', 'PROJECT {0}': 'PROJEKT {0}',
+    'Development project started!': 'Entwicklungsprojekt gestartet!', 'Project sped up!': 'Projekt beschleunigt!',
+    'Already in development.': 'Wird bereits entwickelt.',
+    'All project slots busy. More slots at R&D level {0}.': 'Alle Projektplätze belegt. Mehr Plätze ab F&E-Stufe {0}.',
+    'Development project finished: {0} is now level {1} (+{2} research points).': 'Entwicklungsprojekt fertig: {0} ist jetzt Stufe {1} (+{2} Forschungspunkte).',
+    'Development projects cancelled for the new car. Refund: {0}.': 'Entwicklungsprojekte für das neue Auto abgebrochen. Erstattung: {0}.',
+    'Projects (races left): {0}': 'Projekte (Rennen übrig): {0}', 'No development project running': 'Kein Entwicklungsprojekt aktiv',
+    'Project finished: {0} +1 level': 'Projekt fertig: {0} +1 Stufe'
   };
 
   // Race commentary in German (same keys as RCM.Sim LINES).
@@ -1299,6 +1360,25 @@ RCM.D = (function () {
     { id: 'reliability', name: 'Reliability', desc: 'Fewer breakdowns, less tyre/shield wear', icon: 'REL' }
   ];
 
+  // Research tree: per car area two branches that exclude each other (pick
+  // one, respec to switch). Each branch has RES_MAX levels; level n costs
+  // RES_COST[n-1] research points. Effects live in RCM.Sim.specFx.
+  var RESEARCH = [
+    { area: 'aero', branches: [
+      { id: 'df', name: 'High downforce', desc: 'Faster on twisty tracks and in the wet, slower on fast tracks.' },
+      { id: 'ld', name: 'Low drag', desc: 'Faster on fast tracks, slower on twisty tracks.' }] },
+    { area: 'engine', branches: [
+      { id: 'pw', name: 'Power', desc: 'More speed, best on fast tracks. Uses more fuel/energy, more failures.' },
+      { id: 'ef', name: 'Efficiency', desc: 'Less fuel/energy use, fewer failures. A touch less speed.' }] },
+    { area: 'chassis', branches: [
+      { id: 'mg', name: 'Mechanical grip', desc: 'Grip in the rain and on gravel, fewer mistakes. Duller in the dry.' },
+      { id: 'rs', name: 'Responsiveness', desc: 'Sharper on dry twisty tracks. Worse in the rain and on gravel.' }] },
+    { area: 'reliability', branches: [
+      { id: 'du', name: 'Durability', desc: 'Far fewer failures, less tyre wear. Slightly heavier.' },
+      { id: 'lw', name: 'Lightweight', desc: 'Quicker acceleration and braking. More failures and tyre wear.' }] }
+  ];
+  var RES_MAX = 3, RES_COST = [3, 6, 10];
+
   var FACILITIES = [
     { id: 'workshop', name: 'Workshop', desc: 'Raises the max upgrade level for car parts.' },
     { id: 'rnd', name: 'R&D Centre', desc: 'Cheaper upgrades. Keeps know-how when you move up a class.' },
@@ -1329,7 +1409,7 @@ RCM.D = (function () {
   return {
     CLASSES: CLASSES, TRACK_NAMES: TRACK_NAMES, FIRST: FIRST, LAST: LAST, TEAM_PARTS: TEAM_PARTS,
     SPONSOR_NAMES: SPONSOR_NAMES, TYRES: TYRES, PARTS: PARTS, FACILITIES: FACILITIES, FACILITY_MAX: FACILITY_MAX,
-    STAFF_ROLES: STAFF_ROLES, PERKS: PERKS, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS
+    STAFF_ROLES: STAFF_ROLES, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS
   };
 })();
 
@@ -1609,8 +1689,43 @@ RCM.Sim = (function () {
     return { w: s.w - id.w, g: s.g - id.g, u: s.u - id.u };
   }
 
-  // Performance factors from car parts, driver and setup.
-  function factors(e, track, cls) {
+  // Research specialisation (RCM.D.RESEARCH): e.spec maps branch id -> level
+  // 0..3. Effects are small multipliers that depend on the track character
+  // (tw: -1 = flat-out, +1 = twisty), the wetness (0..1) and the class rules.
+  // Each branch helps on matching conditions and costs a little elsewhere.
+  var SPEC_K = 0.85;
+  function trackTw(track) { return U.clamp(((track.idealSetup == null ? 50 : track.idealSetup) - 50) / 25, -1, 1); }
+  function specFx(spec, track, cls, wet) {
+    var o = { top: 1, grip: 1, acc: 1, brk: 1, fuel: 1, energy: 1, fail: 1, wear: 1, mist: 1 };
+    if (!spec) return o;
+    var tw = trackTw(track), tws = Math.max(0, tw), fst = Math.max(0, -tw);
+    var w = U.clamp(wet || 0, 0, 1), dry = 1 - w, grav = cls.rules.gravel ? 1 : 0, k = SPEC_K;
+    var L = function (id) { return spec[id] || 0; };
+    var l;
+    // Aero: downforce vs drag.
+    if ((l = L('df'))) { o.grip *= 1 + l * k * (0.0075 * tws + 0.002 * w - 0.002 * fst); o.top *= 1 - l * k * 0.001 * fst; }
+    if ((l = L('ld'))) { o.top *= 1 + l * k * (0.004 * fst - 0.0008 * tws); o.grip *= 1 - l * k * 0.0025 * tws; }
+    // Engine: power vs efficiency.
+    if ((l = L('pw'))) { o.top *= 1 + l * k * 0.0016 * (0.5 + fst); o.acc *= 1 + l * k * 0.003; o.fuel *= 1 + l * 0.04; o.energy *= 1 + l * 0.025; o.fail *= 1 + l * 0.12; }
+    if ((l = L('ef'))) { o.top *= 1 - l * k * 0.0006; o.fuel *= 1 - l * 0.05; o.energy *= 1 - l * 0.03; o.fail *= 1 - l * 0.12; }
+    // Chassis: mechanical grip vs responsiveness.
+    if ((l = L('mg'))) { o.grip *= 1 + l * k * (0.006 * w + 0.004 * grav - 0.0015 * dry * tws); o.mist *= 1 - l * 0.06; }
+    if ((l = L('rs'))) { o.grip *= 1 + l * k * (0.004 * tws * dry - 0.004 * w - 0.003 * grav); o.brk *= 1 + l * k * 0.003; o.mist *= 1 + l * 0.03; }
+    // Reliability: durability vs lightweight.
+    if ((l = L('du'))) { o.fail *= 1 - l * 0.14; o.wear *= 1 - l * 0.04; o.acc *= 1 - l * k * 0.001; }
+    if ((l = L('lw'))) { o.acc *= 1 + l * k * 0.004; o.brk *= 1 + l * k * 0.003; o.fail *= 1 + l * 0.12; o.wear *= 1 + l * 0.03; }
+    return o;
+  }
+
+  // Performance factors from car parts, driver and setup (+ research spec).
+  function factors(e, track, cls, wet) {
+    var f = baseFactors(e, track, cls);
+    if (!e.spec) return f;
+    var x = specFx(e.spec, track, cls, wet);
+    f.top *= x.top; f.grip *= x.grip; f.acc *= x.acc; f.brk *= x.brk;
+    return f;
+  }
+  function baseFactors(e, track, cls) {
     var c = e.car, d = e.driver;
     var s = normSetup(e.setup), dv = setupDev(e, track);
     // Weighted mismatch: equal error on all three dims costs what the old
@@ -1654,10 +1769,12 @@ RCM.Sim = (function () {
     // the race even on PUSH; a light one is faster but needs a refuel stop.
     var FUEL_ON = !!(rules.pits && rules.tires);
 
+    // Average wetness over the race, for the research spec (grip in the rain).
+    var wetAvg = { wet: 1, drying: 0.5, rain: 0.4 }[weather.type] || 0;
     var cars = cfg.entries.map(function (e, idx) {
-      var f = factors(e, track, cls);
+      var f = factors(e, track, cls, wetAvg);
       return {
-        id: e.id, e: e, idx: idx, f: f,
+        id: e.id, e: e, idx: idx, f: f, sx: specFx(e.spec, track, cls, wetAvg),
         d: -(idx * CAR_GAP * 1.15) - 8, v: 0, lat: (idx % 2 ? 0.45 : -0.45), latT: 0,
         status: 'run', lap: -1, lapStart: 0, lapTimes: [], best: Infinity,
         tyre: e.tyre || 'M', wear: 0, energy: rules.energy === 'battery' ? 100 : rules.energy === 'boost' ? 40 : 0,
@@ -1853,7 +1970,7 @@ RCM.Sim = (function () {
       // Fuel safety for everyone: refuel before the tank runs dry.
       if (FUEL_ON && rules.pits && !car.pitReq && car.lap < state.laps - 1) {
         var lapF = 1 / state.laps;
-        if (car.fuel < lapF * 1.35 * FUEL_BURN[2] && car.fuel < left * FUEL_BURN[car.mode] + 0.01) car.pitReq = autoTyre(car);
+        if (car.fuel < lapF * 1.35 * FUEL_BURN[2] * car.sx.fuel && car.fuel < left * FUEL_BURN[car.mode] * car.sx.fuel + 0.01) car.pitReq = autoTyre(car);
       }
     }
 
@@ -2195,18 +2312,18 @@ RCM.Sim = (function () {
             var drv = 1.2 - car.e.driver.tyres / 100 * 0.4;
             var modeW = car.mode === 0 ? 0.6 : car.mode === 2 ? 1.5 : 1;
             var relW = 1.08 - car.e.car.reliability * 0.012;
-            car.wear += dd * wr * drv * modeW * relW * (car.turboT > 0 ? 1.8 : 1);
+            car.wear += dd * wr * drv * modeW * relW * car.sx.wear * (car.turboT > 0 ? 1.8 : 1);
             var stn = car.stints[car.stints.length - 1];
             stn.wear = car.wear;
             if (car.wear > 0.8 && !stn.cliff) stn.cliff = Math.max(1, car.lap + 1);
           }
           if (FUEL_ON) {
-            car.fuel = Math.max(0, car.fuel - dd * FUEL_BURN[car.mode] * (car.turboT > 0 ? 1.3 : 1));
+            car.fuel = Math.max(0, car.fuel - dd * FUEL_BURN[car.mode] * car.sx.fuel * (car.turboT > 0 ? 1.3 : 1));
             if (car.fuel <= 0 && !car.fuelOut) { car.fuelOut = true; log(line(r, 'fuel', car.e.name), 'bad', car); }
           }
           if (rules.energy === 'battery') {
             var modeE = car.mode === 0 ? 0.8 : car.mode === 2 ? 1.22 : 1.0;
-            var use = 100 * 1.03 * modeE * (car.boostT > 0 ? 1.25 : 1);
+            var use = 100 * 1.03 * modeE * car.sx.energy * (car.boostT > 0 ? 1.25 : 1);
             car.energy = Math.max(0, car.energy - dd * use);
             if (car.energy <= 0 && !car.batteryFlat) { car.batteryFlat = true; log(line(r, 'battery', car.e.name), 'bad', car); }
           }
@@ -2235,6 +2352,7 @@ RCM.Sim = (function () {
           if (car.turboT > 0) rate *= curvAbs > 0.014 ? 4.5 : 2;
           if (track.gravel) rate *= 1.4;
           rate *= 1 + 0.6 * car.susMis; // wrong suspension: nervous over kerbs and bumps
+          rate *= car.sx.mist;
           if (state.cls.rules.night) rate *= 1.2;
           if (r.chance(rate * dt)) {
             var roll = r.next();
@@ -2264,6 +2382,7 @@ RCM.Sim = (function () {
           var relL = car.e.car.reliability;
           var perRace = 0.045 * (1 - relL * 0.075) * (cls.reliabilityStress || 1) * (car.mode === 2 ? 1.5 : 1) * (car.turboT > 0 ? 2 : 1);
           if (car.e.crewRel) perRace *= car.e.crewRel;
+          perRace *= car.sx.fail;
           if (r.chance(perRace / state.seconds * dt)) {
             if (r.chance(0.55)) retire(car, 'Mechanical', 'failure');
             else { car.power = 0.86; log(line(r, 'powerLoss', car.e.name), 'bad', car); }
@@ -2316,7 +2435,7 @@ RCM.Sim = (function () {
           car.pitLaps.push(car.lap + 1);
           if (FUEL_ON) {
             // Refuel enough to finish even on PUSH; time grows with the amount.
-            var needF = raceLeft(car) * FUEL_BURN[2] + 0.04;
+            var needF = raceLeft(car) * FUEL_BURN[2] * car.sx.fuel + 0.04;
             car.refuel = Math.max(0, needF - car.fuel);
             if (car.refuel > 0.02) car.pitT += 0.1 + 0.4 * car.refuel;
           }
@@ -2456,7 +2575,17 @@ RCM.Sim = (function () {
     return lap * (1 + r.gauss() * sig) * DISPLAY_FACTOR;
   }
 
-  return { create: create, gridOrder: gridOrder, factors: factors, normSetup: normSetup, setupDev: setupDev, practiceLap: practiceLap,
+  // Lap-time gain (fraction, + = faster) of e's research spec on this track
+  // versus no spec, from the same headless solo lap as practice.
+  function specGain(e, track, classIdx, wet) {
+    if (!e.spec) return 0;
+    var cls = D.CLASSES[classIdx];
+    var base = soloLap(track, baseFactors(e, track, cls), 100);
+    var withS = soloLap(track, factors(e, track, cls, wet), 100);
+    return base / withS - 1;
+  }
+
+  return { create: create, gridOrder: gridOrder, factors: factors, specFx: specFx, specGain: specGain, trackTw: trackTw, normSetup: normSetup, setupDev: setupDev, practiceLap: practiceLap,
     pushRisk: pushRisk, DISPLAY_FACTOR: DISPLAY_FACTOR, CAR_GAP: CAR_GAP };
 })();
 
@@ -2544,6 +2673,7 @@ RCM.Game = (function () {
         strength: s, car: {}, drivers: []
       };
       D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(base + AI_CAR_SPREAD * (s - 0.5) + aiEdge(ci) + r.range(-0.6, 0.6)), 0, 10); });
+      t.spec = genAISpec(r, s);
       for (var k = 0; k < 2; k++) {
         var dr = genDriver(r, c.tier, { bias: (s - 0.5) * AI_DRIVER_SPREAD, spread: 4 });
         uniqueName(dr, r);
@@ -2552,6 +2682,19 @@ RCM.Game = (function () {
       teams.push(t);
     }
     return teams;
+  }
+
+  // Rival research spec: a random branch per area (some areas left open),
+  // stronger teams research a bit deeper. Re-rolled every season, so each
+  // year different tracks suit different rivals.
+  function genAISpec(r, strength) {
+    var spec = {};
+    D.RESEARCH.forEach(function (a) {
+      if (!r.chance(0.45 + 0.4 * strength)) return;
+      var b = r.pick(a.branches);
+      spec[b.id] = U.clamp(1 + Math.floor(r.range(0, 1.6) + strength * 1.4), 1, D.RES_MAX);
+    });
+    return spec;
   }
 
   function usedLastNames() {
@@ -2689,6 +2832,7 @@ RCM.Game = (function () {
       classIdx: 0, seasonNo: 1, year: 2027, raceIdx: 0, classSeasons: 1,
       car: { engine: 0, chassis: 0, aero: 0, reliability: 0 },
       fac: { workshop: 1, rnd: 1, simulator: 1, marketing: 1, pitlane: 1 }, facVersion: 2,
+      rd: newRD(),
       drivers: [], market: [], staff: {}, staffMarket: {}, sponsors: [], sponsorOffers: [],
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
@@ -2719,6 +2863,110 @@ RCM.Game = (function () {
     S.raceIdx = 0;
     S.standings = { drivers: {}, teams: {} };
   }
+
+  // ---------- development & research ----------
+  // S.rd = { rp: research points (float), tree: { area: { b: branchId, l: 1..3 } },
+  //          projects: [{ part, left, total }] }
+  function newRD() { return { rp: 0, tree: {}, projects: [] }; }
+  function rd() { if (!S.rd) S.rd = newRD(); return S.rd; }
+  function rdState() { return rd(); } // alias for code where 'rd' is a local name
+  function resArea(area) { return D.RESEARCH.filter(function (a) { return a.area === area; })[0]; }
+  function branchArea(id) { for (var i = 0; i < D.RESEARCH.length; i++) for (var j = 0; j < 2; j++) if (D.RESEARCH[i].branches[j].id === id) return D.RESEARCH[i].area; return null; }
+  // Branch levels as the sim wants them: { df: 2, ef: 1, ... }.
+  function specLevels() {
+    var out = {}, tr = rd().tree;
+    for (var a in tr) if (tr[a] && tr[a].l > 0) out[tr[a].b] = tr[a].l;
+    return out;
+  }
+  function researchCost(area) {
+    var n = rd().tree[area];
+    var l = n ? n.l : 0;
+    return l >= D.RES_MAX ? 0 : D.RES_COST[l];
+  }
+  function buyResearch(area, branch) {
+    var R = rd(), n = R.tree[area];
+    if (!resArea(area) || branchArea(branch) !== area) return t('Not found.');
+    if (n && n.b !== branch) return t('Respec this area to switch branch.');
+    if (n && n.l >= D.RES_MAX) return t('Max level.');
+    var c = researchCost(area);
+    if (R.rp + 1e-9 < c) return t('Not enough research points.');
+    R.rp = Math.round((R.rp - c) * 10) / 10;
+    R.tree[area] = { b: branch, l: (n ? n.l : 0) + 1 };
+    save(); return null;
+  }
+  function respecCost(area) { var n = rd().tree[area]; return n ? Math.round(econ() * 150 * n.l) : 0; }
+  // Clear one area: all its points come back, the fee is money.
+  function respec(area) {
+    var R = rd(), n = R.tree[area];
+    if (!n) return null;
+    var c = respecCost(area);
+    if (S.money < c) return t('Not enough money.');
+    S.money -= c;
+    var back = 0; for (var i = 0; i < n.l; i++) back += D.RES_COST[i];
+    R.rp = Math.round((R.rp + back) * 10) / 10;
+    delete R.tree[area];
+    save(); return null;
+  }
+  // Research points per race: R&D centre, chief engineer, and a bit for results.
+  function rpBase() {
+    var eng = S.staff.engineer ? S.staff.engineer.rating : 1;
+    return 0.8 + S.fac.rnd * 0.1 + eng * 0.1;
+  }
+  function rpGain(best) { return Math.round((rpBase() + (best <= 3 ? 0.4 : 0) + (best === 1 ? 0.4 : 0)) * 10) / 10; }
+
+  // Development projects: cheaper than an instant upgrade and they bring
+  // research points, but the part arrives only after a few races.
+  var PROJ_AT = [8, 15], PROJ_DISC = 0.7, PROJ_RP = 2, RUSH_RP = 3;
+  function projectSlots() { return 1 + PROJ_AT.filter(function (x) { return S.fac.rnd >= x; }).length; }
+  function projectRaces() { return S.fac.rnd >= 14 ? 1 : S.fac.rnd >= 7 ? 2 : 3; }
+  function projectCost(part) { return Math.round(upgradeCost(part) * PROJ_DISC); }
+  function projectOf(part) { return rd().projects.filter(function (p) { return p.part === part; })[0] || null; }
+  function startProject(part) {
+    var R = rd();
+    if (projectOf(part)) return t('Already in development.');
+    if (R.projects.length >= projectSlots()) return t('All project slots busy. More slots at R&D level {0}.', nextChange(projectSlots, S.fac.rnd) || '-');
+    if (S.car[part] >= maxPartLevel()) return t('Workshop too small. Upgrade the Workshop first.');
+    var c = projectCost(part);
+    if (S.money < c) return t('Not enough money.');
+    S.money -= c;
+    var n = projectRaces();
+    R.projects.push({ part: part, left: n, total: n, paid: c });
+    save(); return null;
+  }
+  function finishProject(p) {
+    var R = rd();
+    R.projects = R.projects.filter(function (x) { return x !== p; });
+    S.car[p.part] = Math.min(10, maxPartLevel(), S.car[p.part] + 1);
+    R.rp = Math.round((R.rp + PROJ_RP) * 10) / 10;
+    var nm = t(D.PARTS.filter(function (x) { return x.id === p.part; })[0].name);
+    news(t('Development project finished: {0} is now level {1} (+{2} research points).', nm, S.car[p.part], PROJ_RP));
+  }
+  // Spend research points to bring a project one race forward.
+  function rushProject(part) {
+    var R = rd(), p = projectOf(part);
+    if (!p) return t('Not found.');
+    if (R.rp + 1e-9 < RUSH_RP) return t('Not enough research points.');
+    R.rp = Math.round((R.rp - RUSH_RP) * 10) / 10;
+    p.left--;
+    if (p.left <= 0) finishProject(p);
+    save(); return null;
+  }
+  function tickProjects() {
+    rd().projects.slice().forEach(function (p) { p.left--; if (p.left <= 0) finishProject(p); });
+  }
+
+  // How well the research spec suits a track: lap-time gain vs. no spec and
+  // 1..5 stars (3 = neutral). Uses the rain forecast as expected wetness.
+  function trackSuit(ev) {
+    ev = ev || curEvent();
+    var tr = RCM.Track.get(S.classIdx, ev.track);
+    var ideal = setupIdeal(tr, ev);
+    var e = { car: S.car, driver: { pace: cls().tier, consistency: 60, racecraft: 60, tyres: 60 }, setup: ideal, ideal: ideal, spec: specLevels() };
+    var wet = ev.weather && ev.weather.chance ? ev.weather.chance / 100 * 0.7 : 0;
+    var g = RCM.Sim.specGain(e, tr, S.classIdx, wet);
+    return { gain: g, stars: U.clamp(Math.round(3 + g / SUIT_STEP), 1, 5) };
+  }
+  var SUIT_STEP = 0.004;
 
   // ---------- teams & entries ----------
   // Livery: accent style maps the saved colours to what the sprites get.
@@ -2760,7 +3008,7 @@ RCM.Game = (function () {
         if (!d) return;
         var e = {
           id: d.id, name: d.name, teamId: t.id, teamName: t.name, color: t.lc1 || t.c1, color2: t.lc2 || t.c2, helmet: t.helmetOv || d.helmet,
-          isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, teamSlot: slot, carNo: k
+          isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, spec: t.isPlayer ? specLevels() : (t.spec || null), teamSlot: slot, carNo: k
         };
         e.ideal = ideal;
         if (t.isPlayer) {
@@ -2852,7 +3100,7 @@ RCM.Game = (function () {
     var tr = RCM.Track.get(S.classIdx, curEvent().track);
     var c = cls();
     var ideal = setupIdeal(tr, curEvent());
-    var e = { car: S.car, driver: effDriver(d), setup: RCM.Sim.normSetup(ps.prep[k].setup), ideal: ideal };
+    var e = { car: S.car, driver: effDriver(d), setup: RCM.Sim.normSetup(ps.prep[k].setup), ideal: ideal, spec: specLevels() };
     var used = ps.runsMax - ps.runsLeft;
     var seed = U.hashStr(ps.key + '|' + k + '|' + used + '|' + S.seed);
     var lap = RCM.Sim.practiceLap(e, tr, S.classIdx, seed);
@@ -2967,6 +3215,7 @@ RCM.Game = (function () {
 
   function buyUpgrade(part) {
     if (S.car[part] >= maxPartLevel()) return t('Workshop too small. Upgrade the Workshop first.');
+    if (projectOf(part)) return t('Already in development.');
     var c = upgradeCost(part);
     if (S.money < c) return t('Not enough money.');
     S.money -= c; S.car[part]++;
@@ -3124,6 +3373,12 @@ RCM.Game = (function () {
     report.repDelta = Math.round(rd * 10) / 10;
     S.rep = U.clamp(S.rep + rd, 0, 100);
 
+    // Research points and development projects.
+    report.rp = rpGain(best);
+    rdState().rp = Math.round((rdState().rp + report.rp) * 10) / 10;
+    report.projectsDone = rdState().projects.filter(function (p) { return p.left <= 1; }).map(function (p) { return p.part; });
+    tickProjects();
+
     // Driver development between races.
     S.drivers.forEach(function (d) { if (d) develop(d, 1); });
     // AI drivers too (slower).
@@ -3277,6 +3532,11 @@ RCM.Game = (function () {
       S.classSeasons = 1;
       var kh = rndKeep(S.fac.rnd) + (S.legacy.perks.knowhow || 0);
       for (var k in S.car) S.car[k] = Math.min(kh, maxPartLevel());
+      // Running projects were for the old car: cancelled, money back.
+      var refund = 0;
+      rd().projects.forEach(function (p) { refund += p.paid || 0; });
+      if (refund) { S.money += refund; news(t('Development projects cancelled for the new car. Refund: {0}.', U.money(refund))); }
+      rd().projects = [];
       S.sponsors = [];
       S.rep = Math.max(5, S.rep * 0.7);
       news(t('PROMOTED to the {0}! {1}', cls().name, t(cls().desc)));
@@ -3300,6 +3560,7 @@ RCM.Game = (function () {
           else if (t.car[p.id] > target + 1) t.car[p.id]--;
           t.car[p.id] = U.clamp(t.car[p.id] + (r.chance(0.3) ? r.int(-1, 1) : 0), 0, 10);
         });
+        t.spec = genAISpec(r, t.strength);
         t.drivers.forEach(function (d, i) {
           d.age++;
           if (d.age > 33 || r.chance(0.2)) { t.drivers[i] = genDriver(r, cls().tier, { bias: (t.strength - 0.5) * AI_DRIVER_SPREAD, spread: 4 }); uniqueName(t.drivers[i], r); }
@@ -3380,6 +3641,12 @@ RCM.Game = (function () {
       S.legacy = loadLegacy();
       if (S.fac && !S.facVersion) { for (var fk in S.fac) S.fac[fk] = migrateFac(fk, S.fac[fk]); S.facVersion = 2; }
       if (S.team) { if (!S.team.style) S.team.style = 'stripes'; if (S.team.helmet === undefined) S.team.helmet = null; }
+      // Development & research (new): empty tree, no projects; rivals get a spec.
+      if (!S.rd || typeof S.rd !== 'object') S.rd = newRD();
+      if (typeof S.rd.rp !== 'number' || !isFinite(S.rd.rp)) S.rd.rp = 0;
+      if (!S.rd.tree || typeof S.rd.tree !== 'object') S.rd.tree = {};
+      if (!Array.isArray(S.rd.projects)) S.rd.projects = [];
+      (S.ai || []).forEach(function (tm) { if (!tm.spec) tm.spec = genAISpec(U.rng(U.hashStr(String(tm.id))), tm.strength || 0.5); });
       // Older saves: guarantee fee-free drivers so empty seats can always be filled.
       if (S.market) ensureFreeAgents(U.rng());
       return S;
@@ -3413,7 +3680,11 @@ RCM.Game = (function () {
     signSponsor: signSponsor, dropSponsor: dropSponsor, sponsorSlots: sponsorSlots, applyResult: applyResult,
     sortedTeams: sortedTeams, sortedDrivers: sortedDrivers, seasonSummary: seasonSummary, finishSeason: finishSeason,
     entryFee: entryFee, loadLegacy: loadLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
-    news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver
+    news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver,
+    specLevels: specLevels, researchCost: researchCost, buyResearch: buyResearch, respecCost: respecCost, respec: respec,
+    rpBase: rpBase, rpGain: rpGain, projectSlots: projectSlots, projectRaces: projectRaces, projectCost: projectCost,
+    projectOf: projectOf, startProject: startProject, rushProject: rushProject, trackSuit: trackSuit, genAISpec: genAISpec,
+    RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP
   };
 })();
 
@@ -7000,7 +7271,7 @@ RCM.UI = (function () {
   // items: [key, translated label, badge?]
   function subBar(screen, items) {
     if (!items.some((it) => it[0] === sub[screen])) sub[screen] = items[0][0];
-    return `<div class="subtabs" role="tablist">${items.map(([k, label, badge]) =>
+    return `<div class="subtabs ${items.length > 3 ? 'n4' : ''}" role="tablist">${items.map(([k, label, badge]) =>
       `<button role="tab" aria-selected="${sub[screen] === k}" class="${sub[screen] === k ? 'on' : ''}" data-act="sub" data-s="${screen}" data-k="${k}">${label}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')}</div>`;
   }
   function seg(act, cur, items, extra) {
@@ -7041,11 +7312,18 @@ RCM.UI = (function () {
             <div class="rc-track">${esc(tr.name)}</div>
             <div>${T(tr.character)} &middot; ${T('{0} laps', c.laps)}</div>
             <div>${wx}${ev.night ? ' &middot; &#127769; ' + T('Night') : ''}</div>
+            <div class="xs" role="button" data-act="goSub" data-tab="car" data-k="research">${suitLine(ev)}</div>
             <div class="muted xs">${ruleTags(c)}</div>
           </div>
         </div>
         ${ready ? `<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>` : `<button class="btn big warn" data-act="goSub" data-tab="team" data-k="market">${T('HIRE 2 DRIVERS FIRST')}</button>`}
       </div>`;
+    }
+    if (s.rd) {
+      const pj = s.rd.projects.map((p) => `${T(D.PARTS.find((x) => x.id === p.part).name)} <b>${p.left}</b>`).join(' &middot; ');
+      html += `<div class="card dev-strip" role="button" data-act="goSub" data-tab="car" data-k="${s.rd.projects.length ? 'upgrades' : 'research'}">${icon('gear', 'p')}
+        <span class="grow">${pj ? T('Projects (races left): {0}', pj) : `<span class="muted">${T('No development project running')}</span>`}</span>
+        <span class="rs-chip">${Math.floor(s.rd.rp)} RP</span></div>`;
     }
     const teams = G.sortedTeams();
     const myPos = teams.findIndex((t) => t.isPlayer) + 1;
@@ -7214,20 +7492,34 @@ RCM.UI = (function () {
   SCREENS.car = function () {
     const s = S();
     const max = G.maxPartLevel();
-    let html = subBar('car', [['livery', T('LIVERY')], ['upgrades', T('UPGRADES')], ['facilities', T('FACILITIES')]]);
+    const rd = s.rd || { rp: 0, tree: {}, projects: [] };
+    let html = subBar('car', [['livery', T('LIVERY')], ['upgrades', T('UPGRADES'), rd.projects.length ? rd.projects.length : ''], ['research', T('RESEARCH'), canResearch() ? '!' : ''], ['facilities', T('FACILITIES')]]);
     if (sub.car === 'livery') return html + liveryCard();
+    if (sub.car === 'research') return html + researchScreen();
     if (sub.car === 'upgrades') {
+      const slots = G.projectSlots(), nR = G.projectRaces();
+      html += `<div class="muted xs center note-line">${T('Projects {0}/{1}: {2} races, 30% cheaper, +{3} RP.', rd.projects.length, slots, nR, G.PROJ_RP)}</div>`;
       D.PARTS.forEach((p) => {
         const lvl = s.car[p.id];
+        const pj = G.projectOf(p.id);
         let segs = '';
-        for (let i = 1; i <= 10; i++) segs += `<i class="${i <= lvl ? 'on' : i > max ? 'lock' : ''}"></i>`;
-        const cost = G.upgradeCost(p.id);
+        for (let i = 1; i <= 10; i++) segs += `<i class="${i <= lvl ? 'on' : pj && i === lvl + 1 ? 'dev' : i > max ? 'lock' : ''}"></i>`;
+        const cost = G.upgradeCost(p.id), pc = G.projectCost(p.id);
+        const full = rd.projects.length >= slots;
+        let act;
+        if (pj) {
+          act = `<span class="dev-tag">${T('DEV')} ${plural(pj.left, '{0} race', '{0} races')}</span>
+            <button class="btn-mini ${rd.rp < G.RUSH_RP ? 'disabled' : ''}" data-act="rush" data-id="${p.id}" title="${T('Rush: one race sooner')}">&#9889;${G.RUSH_RP} RP</button>`;
+        } else if (lvl >= 10) act = `<span class="pos xs">${T('MAXED')}</span>`;
+        else if (lvl >= max) act = `<button class="btn-mini" data-act="sub" data-s="car" data-k="facilities">${T('Upgrade Workshop')}</button>`;
+        else {
+          act = `<button class="btn small ${s.money < cost ? 'disabled' : ''}" data-act="upgrade" data-id="${p.id}">${T('NOW {0}', money(cost))}</button>
+            <button class="btn small alt ${s.money < pc || full ? 'disabled' : ''}" data-act="project" data-id="${p.id}">${T('PROJECT {0}', money(pc))}</button>`;
+        }
         html += `<div class="card part">
           <div class="part-top">${icon(PART_ICON[p.id], 'p')}<b class="grow">${T(p.name)}</b><span class="muted xs">${T('Level {0}/{1}', lvl, max)}</span></div>
           <div class="muted xs">${T(p.desc)}</div>
-          <div class="part-foot"><div class="segs">${segs}</div>
-          ${lvl >= 10 ? `<span class="pos xs">${T('MAXED')}</span>` : lvl >= max ? `<button class="btn-mini" data-act="sub" data-s="car" data-k="facilities">${T('Upgrade Workshop')}</button>` :
-            `<button class="btn small ${s.money < cost ? 'disabled' : ''}" data-act="upgrade" data-id="${p.id}">${T('UPGRADE {0}', money(cost))}</button>`}</div>
+          <div class="part-foot"><div class="segs">${segs}</div><div class="part-acts">${act}</div></div>
         </div>`;
       });
       const rows = [{ n: s.team.name, v: carScore(s.car), c: s.team.c1, me: true }].concat(s.ai.map((t) => ({ n: t.name, v: carScore(t.car), c: t.c1 })))
@@ -7274,6 +7566,50 @@ RCM.UI = (function () {
       case 'pitlane': return T('-{0}% stop time at next level', (G.pitEff(l + 1) * 3.5).toFixed(1));
     }
     return '';
+  }
+
+  // ---------- research ----------
+  const AREA_NAME = { aero: 'Aerodynamics', engine: 'Engine', chassis: 'Chassis', reliability: 'Reliability' };
+  let openArea = 'aero';
+  function canResearch() {
+    const s = S(); if (!s || !s.rd) return false;
+    return D.RESEARCH.some((a) => { const c = G.researchCost(a.area); return c && c <= s.rd.rp; });
+  }
+  function pips(l) { let h = ''; for (let i = 0; i < D.RES_MAX; i++) h += `<i class="${i < l ? 'on' : ''}"></i>`; return `<span class="pips">${h}</span>`; }
+  // "Car suits this track" line (stars + lap-time effect of the research spec).
+  function suitLine(ev) {
+    const su = G.trackSuit(ev);
+    const p = Math.round(su.gain * 1000) / 10;
+    const pct = p > 0 ? '+' + p.toFixed(1) : p < 0 ? '&minus;' + (-p).toFixed(1) : '&plusmn;0.0';
+    return `<span class="suit">${T('Car suits track:')} ${stars(su.stars, 5)} <span class="muted xs">${pct}%</span></span>`;
+  }
+  function researchScreen() {
+    const s = S(), rd = s.rd;
+    const ev = s.calendar[s.raceIdx];
+    let html = `<div class="card rs-head"><div class="rs-top"><span>${T('RESEARCH POINTS')}</span><b class="rs-rp">${Math.floor(rd.rp)}</b><span class="muted xs">${T('+{0}/race', G.rpBase().toFixed(1))}</span></div>
+      ${ev && !(s.pending && s.pending.type === 'seasonEnd') ? `<div class="xs">${T('Next: {0}', esc(RCM.Track.get(s.classIdx, ev.track).name))}</div><div class="xs">${suitLine(ev)}</div>` : ''}</div>`;
+    D.RESEARCH.forEach((a) => {
+      const n = rd.tree[a.area], open = openArea === a.area, cost = G.researchCost(a.area);
+      const chosen = n ? a.branches.find((b) => b.id === n.b) : null;
+      html += `<div class="card rs-area ${open ? 'open' : ''}">
+        <div class="rs-row" role="button" aria-expanded="${open}" data-act="rsToggle" data-k="${a.area}">${icon(PART_ICON[a.area], 'p')}
+          <b class="grow">${T(AREA_NAME[a.area])}</b>
+          <span class="xs ${chosen ? '' : 'muted'}">${chosen ? T(chosen.name) : T('No focus')}</span>${pips(n ? n.l : 0)}<span class="chev">${open ? '&#9650;' : '&#9660;'}</span></div>`;
+      if (open) {
+        html += `<div class="rs-br">${a.branches.map((b) => {
+          const mine = n && n.b === b.id, locked = n && !mine, l = mine ? n.l : 0;
+          let btn;
+          if (locked) btn = `<span class="muted xs">${T('Locked (respec)')}</span>`;
+          else if (l >= D.RES_MAX) btn = `<span class="pos xs">${T('MAXED')}</span>`;
+          else btn = `<button class="btn-mini ${rd.rp < cost ? 'disabled' : 'on'}" data-act="research" data-a="${a.area}" data-b="${b.id}">${T('+1 · {0} RP', cost)}</button>`;
+          return `<div class="rs-b ${mine ? 'mine' : ''} ${locked ? 'locked' : ''}"><div class="rs-bt"><b>${T(b.name)}</b>${pips(l)}</div><div class="muted xs">${T(b.desc)}</div><div class="rs-bb">${btn}</div></div>`;
+        }).join('')}</div>
+        ${n ? `<button class="link xs" data-act="respec" data-a="${a.area}">${T('Respec: points back, costs {0}', money(G.respecCost(a.area)))}</button>` : ''}`;
+      }
+      html += `</div>`;
+    });
+    html += `<div class="muted xs center">${T('Earn points every race (R&D, engineer, results). Your research stays with you in every class.')}</div>`;
+    return html;
   }
 
   function sponsorCard(sp, active) {
@@ -7424,7 +7760,8 @@ RCM.UI = (function () {
       <div class="rc-head"><span>${T('ROUND {0} · PRACTICE', s.raceIdx + 1)}</span><span>${c.short}</span></div>
       <div class="rc-body">${mapTag(s.classIdx, ev.track, 96, s.team.c1)}
       <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))} &middot; ${T('{0} laps', c.laps)}</div>
-      <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Always dry')}</div>${ev.night ? '<div>&#127769; ' + T('Race into the night') + '</div>' : ''}</div></div>
+      <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Always dry')}</div>${ev.night ? '<div>&#127769; ' + T('Race into the night') + '</div>' : ''}
+      <div class="xs">${suitLine(ev)}</div></div></div>
       <div class="engineer">&#128295; <b>${eng}:</b> ${T('"The green band is my best guess. Every practice run narrows it."')}
         <div class="runs">${T('Practice runs left: <b>{0}/{1}</b>', ps.runsLeft, ps.runsMax)}</div></div>
     </div>`;
@@ -7600,6 +7937,8 @@ RCM.UI = (function () {
       <div class="fin"><span>${T('Salaries & upkeep')}</span><span class="neg">-${money(rep.costs)}</span></div>
       <div class="fin total"><span>${T('Net')}</span><span class="${net < 0 ? 'neg' : 'pos'}">${money(net)}</span></div>
       <div class="fin"><span>${T('Reputation')}</span><span>${rep.repDelta >= 0 ? '+' : ''}${rep.repDelta}</span></div>
+      ${rep.rp != null ? `<div class="fin"><span>${T('Research points')}</span><span class="pos">+${rep.rp.toFixed(1)}</span></div>` : ''}
+      ${(rep.projectsDone || []).map((p) => `<div class="muted xs">&#128295; ${T('Project finished: {0} +1 level', T(D.PARTS.find((x) => x.id === p).name))}</div>`).join('')}
     </div>
     <button class="btn big" data-act="afterResults">${T('CONTINUE')}</button>`;
     return html;
@@ -7746,6 +8085,14 @@ RCM.UI = (function () {
       modal(`<h2>${T('HOW TO PLAY')}</h2><div class="help">${body}</div><button class="btn" data-act="closeModal">${T('GOT IT')}</button>`);
     },
     upgrade: (el) => result(G.buyUpgrade(el.dataset.id), 'Upgrade installed!'),
+    project: (el) => result(G.startProject(el.dataset.id), 'Development project started!'),
+    rush: (el) => result(G.rushProject(el.dataset.id), 'Project sped up!'),
+    research: (el) => result(G.buyResearch(el.dataset.a, el.dataset.b), 'Research complete!'),
+    rsToggle: (el) => { A.sfx('click'); openArea = openArea === el.dataset.k ? null : el.dataset.k; render(); },
+    respec: (el) => {
+      const a = el.dataset.a;
+      ask(T('Reset the {0} research? You get all points back and pay {1}.', T(AREA_NAME[a]), money(G.respecCost(a))), 'RESPEC', () => { closeModal(); result(G.respec(a), 'Research reset.'); });
+    },
     facility: (el) => result(G.buyFacility(el.dataset.id), 'Construction complete!'),
     hire: (el) => {
       const s = S();

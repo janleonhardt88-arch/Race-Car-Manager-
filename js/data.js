@@ -200,6 +200,25 @@ RCM.D = (function () {
     { id: 'reliability', name: 'Reliability', desc: 'Fewer breakdowns, less tyre/shield wear', icon: 'REL' }
   ];
 
+  // Research tree: per car area two branches that exclude each other (pick
+  // one, respec to switch). Each branch has RES_MAX levels; level n costs
+  // RES_COST[n-1] research points. Effects live in RCM.Sim.specFx.
+  var RESEARCH = [
+    { area: 'aero', branches: [
+      { id: 'df', name: 'High downforce', desc: 'Faster on twisty tracks and in the wet, slower on fast tracks.' },
+      { id: 'ld', name: 'Low drag', desc: 'Faster on fast tracks, slower on twisty tracks.' }] },
+    { area: 'engine', branches: [
+      { id: 'pw', name: 'Power', desc: 'More speed, best on fast tracks. Uses more fuel/energy, more failures.' },
+      { id: 'ef', name: 'Efficiency', desc: 'Less fuel/energy use, fewer failures. A touch less speed.' }] },
+    { area: 'chassis', branches: [
+      { id: 'mg', name: 'Mechanical grip', desc: 'Grip in the rain and on gravel, fewer mistakes. Duller in the dry.' },
+      { id: 'rs', name: 'Responsiveness', desc: 'Sharper on dry twisty tracks. Worse in the rain and on gravel.' }] },
+    { area: 'reliability', branches: [
+      { id: 'du', name: 'Durability', desc: 'Far fewer failures, less tyre wear. Slightly heavier.' },
+      { id: 'lw', name: 'Lightweight', desc: 'Quicker acceleration and braking. More failures and tyre wear.' }] }
+  ];
+  var RES_MAX = 3, RES_COST = [3, 6, 10];
+
   var FACILITIES = [
     { id: 'workshop', name: 'Workshop', desc: 'Raises the max upgrade level for car parts.' },
     { id: 'rnd', name: 'R&D Centre', desc: 'Cheaper upgrades. Keeps know-how when you move up a class.' },
@@ -230,6 +249,6 @@ RCM.D = (function () {
   return {
     CLASSES: CLASSES, TRACK_NAMES: TRACK_NAMES, FIRST: FIRST, LAST: LAST, TEAM_PARTS: TEAM_PARTS,
     SPONSOR_NAMES: SPONSOR_NAMES, TYRES: TYRES, PARTS: PARTS, FACILITIES: FACILITIES, FACILITY_MAX: FACILITY_MAX,
-    STAFF_ROLES: STAFF_ROLES, PERKS: PERKS, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS
+    STAFF_ROLES: STAFF_ROLES, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS
   };
 })();

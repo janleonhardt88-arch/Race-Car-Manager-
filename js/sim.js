@@ -70,8 +70,43 @@ RCM.Sim = (function () {
     return { w: s.w - id.w, g: s.g - id.g, u: s.u - id.u };
   }
 
-  // Performance factors from car parts, driver and setup.
-  function factors(e, track, cls) {
+  // Research specialisation (RCM.D.RESEARCH): e.spec maps branch id -> level
+  // 0..3. Effects are small multipliers that depend on the track character
+  // (tw: -1 = flat-out, +1 = twisty), the wetness (0..1) and the class rules.
+  // Each branch helps on matching conditions and costs a little elsewhere.
+  var SPEC_K = 0.85;
+  function trackTw(track) { return U.clamp(((track.idealSetup == null ? 50 : track.idealSetup) - 50) / 25, -1, 1); }
+  function specFx(spec, track, cls, wet) {
+    var o = { top: 1, grip: 1, acc: 1, brk: 1, fuel: 1, energy: 1, fail: 1, wear: 1, mist: 1 };
+    if (!spec) return o;
+    var tw = trackTw(track), tws = Math.max(0, tw), fst = Math.max(0, -tw);
+    var w = U.clamp(wet || 0, 0, 1), dry = 1 - w, grav = cls.rules.gravel ? 1 : 0, k = SPEC_K;
+    var L = function (id) { return spec[id] || 0; };
+    var l;
+    // Aero: downforce vs drag.
+    if ((l = L('df'))) { o.grip *= 1 + l * k * (0.0075 * tws + 0.002 * w - 0.002 * fst); o.top *= 1 - l * k * 0.001 * fst; }
+    if ((l = L('ld'))) { o.top *= 1 + l * k * (0.004 * fst - 0.0008 * tws); o.grip *= 1 - l * k * 0.0025 * tws; }
+    // Engine: power vs efficiency.
+    if ((l = L('pw'))) { o.top *= 1 + l * k * 0.0016 * (0.5 + fst); o.acc *= 1 + l * k * 0.003; o.fuel *= 1 + l * 0.04; o.energy *= 1 + l * 0.025; o.fail *= 1 + l * 0.12; }
+    if ((l = L('ef'))) { o.top *= 1 - l * k * 0.0006; o.fuel *= 1 - l * 0.05; o.energy *= 1 - l * 0.03; o.fail *= 1 - l * 0.12; }
+    // Chassis: mechanical grip vs responsiveness.
+    if ((l = L('mg'))) { o.grip *= 1 + l * k * (0.006 * w + 0.004 * grav - 0.0015 * dry * tws); o.mist *= 1 - l * 0.06; }
+    if ((l = L('rs'))) { o.grip *= 1 + l * k * (0.004 * tws * dry - 0.004 * w - 0.003 * grav); o.brk *= 1 + l * k * 0.003; o.mist *= 1 + l * 0.03; }
+    // Reliability: durability vs lightweight.
+    if ((l = L('du'))) { o.fail *= 1 - l * 0.14; o.wear *= 1 - l * 0.04; o.acc *= 1 - l * k * 0.001; }
+    if ((l = L('lw'))) { o.acc *= 1 + l * k * 0.004; o.brk *= 1 + l * k * 0.003; o.fail *= 1 + l * 0.12; o.wear *= 1 + l * 0.03; }
+    return o;
+  }
+
+  // Performance factors from car parts, driver and setup (+ research spec).
+  function factors(e, track, cls, wet) {
+    var f = baseFactors(e, track, cls);
+    if (!e.spec) return f;
+    var x = specFx(e.spec, track, cls, wet);
+    f.top *= x.top; f.grip *= x.grip; f.acc *= x.acc; f.brk *= x.brk;
+    return f;
+  }
+  function baseFactors(e, track, cls) {
     var c = e.car, d = e.driver;
     var s = normSetup(e.setup), dv = setupDev(e, track);
     // Weighted mismatch: equal error on all three dims costs what the old
@@ -115,10 +150,12 @@ RCM.Sim = (function () {
     // the race even on PUSH; a light one is faster but needs a refuel stop.
     var FUEL_ON = !!(rules.pits && rules.tires);
 
+    // Average wetness over the race, for the research spec (grip in the rain).
+    var wetAvg = { wet: 1, drying: 0.5, rain: 0.4 }[weather.type] || 0;
     var cars = cfg.entries.map(function (e, idx) {
-      var f = factors(e, track, cls);
+      var f = factors(e, track, cls, wetAvg);
       return {
-        id: e.id, e: e, idx: idx, f: f,
+        id: e.id, e: e, idx: idx, f: f, sx: specFx(e.spec, track, cls, wetAvg),
         d: -(idx * CAR_GAP * 1.15) - 8, v: 0, lat: (idx % 2 ? 0.45 : -0.45), latT: 0,
         status: 'run', lap: -1, lapStart: 0, lapTimes: [], best: Infinity,
         tyre: e.tyre || 'M', wear: 0, energy: rules.energy === 'battery' ? 100 : rules.energy === 'boost' ? 40 : 0,
@@ -314,7 +351,7 @@ RCM.Sim = (function () {
       // Fuel safety for everyone: refuel before the tank runs dry.
       if (FUEL_ON && rules.pits && !car.pitReq && car.lap < state.laps - 1) {
         var lapF = 1 / state.laps;
-        if (car.fuel < lapF * 1.35 * FUEL_BURN[2] && car.fuel < left * FUEL_BURN[car.mode] + 0.01) car.pitReq = autoTyre(car);
+        if (car.fuel < lapF * 1.35 * FUEL_BURN[2] * car.sx.fuel && car.fuel < left * FUEL_BURN[car.mode] * car.sx.fuel + 0.01) car.pitReq = autoTyre(car);
       }
     }
 
@@ -656,18 +693,18 @@ RCM.Sim = (function () {
             var drv = 1.2 - car.e.driver.tyres / 100 * 0.4;
             var modeW = car.mode === 0 ? 0.6 : car.mode === 2 ? 1.5 : 1;
             var relW = 1.08 - car.e.car.reliability * 0.012;
-            car.wear += dd * wr * drv * modeW * relW * (car.turboT > 0 ? 1.8 : 1);
+            car.wear += dd * wr * drv * modeW * relW * car.sx.wear * (car.turboT > 0 ? 1.8 : 1);
             var stn = car.stints[car.stints.length - 1];
             stn.wear = car.wear;
             if (car.wear > 0.8 && !stn.cliff) stn.cliff = Math.max(1, car.lap + 1);
           }
           if (FUEL_ON) {
-            car.fuel = Math.max(0, car.fuel - dd * FUEL_BURN[car.mode] * (car.turboT > 0 ? 1.3 : 1));
+            car.fuel = Math.max(0, car.fuel - dd * FUEL_BURN[car.mode] * car.sx.fuel * (car.turboT > 0 ? 1.3 : 1));
             if (car.fuel <= 0 && !car.fuelOut) { car.fuelOut = true; log(line(r, 'fuel', car.e.name), 'bad', car); }
           }
           if (rules.energy === 'battery') {
             var modeE = car.mode === 0 ? 0.8 : car.mode === 2 ? 1.22 : 1.0;
-            var use = 100 * 1.03 * modeE * (car.boostT > 0 ? 1.25 : 1);
+            var use = 100 * 1.03 * modeE * car.sx.energy * (car.boostT > 0 ? 1.25 : 1);
             car.energy = Math.max(0, car.energy - dd * use);
             if (car.energy <= 0 && !car.batteryFlat) { car.batteryFlat = true; log(line(r, 'battery', car.e.name), 'bad', car); }
           }
@@ -696,6 +733,7 @@ RCM.Sim = (function () {
           if (car.turboT > 0) rate *= curvAbs > 0.014 ? 4.5 : 2;
           if (track.gravel) rate *= 1.4;
           rate *= 1 + 0.6 * car.susMis; // wrong suspension: nervous over kerbs and bumps
+          rate *= car.sx.mist;
           if (state.cls.rules.night) rate *= 1.2;
           if (r.chance(rate * dt)) {
             var roll = r.next();
@@ -725,6 +763,7 @@ RCM.Sim = (function () {
           var relL = car.e.car.reliability;
           var perRace = 0.045 * (1 - relL * 0.075) * (cls.reliabilityStress || 1) * (car.mode === 2 ? 1.5 : 1) * (car.turboT > 0 ? 2 : 1);
           if (car.e.crewRel) perRace *= car.e.crewRel;
+          perRace *= car.sx.fail;
           if (r.chance(perRace / state.seconds * dt)) {
             if (r.chance(0.55)) retire(car, 'Mechanical', 'failure');
             else { car.power = 0.86; log(line(r, 'powerLoss', car.e.name), 'bad', car); }
@@ -777,7 +816,7 @@ RCM.Sim = (function () {
           car.pitLaps.push(car.lap + 1);
           if (FUEL_ON) {
             // Refuel enough to finish even on PUSH; time grows with the amount.
-            var needF = raceLeft(car) * FUEL_BURN[2] + 0.04;
+            var needF = raceLeft(car) * FUEL_BURN[2] * car.sx.fuel + 0.04;
             car.refuel = Math.max(0, needF - car.fuel);
             if (car.refuel > 0.02) car.pitT += 0.1 + 0.4 * car.refuel;
           }
@@ -917,6 +956,16 @@ RCM.Sim = (function () {
     return lap * (1 + r.gauss() * sig) * DISPLAY_FACTOR;
   }
 
-  return { create: create, gridOrder: gridOrder, factors: factors, normSetup: normSetup, setupDev: setupDev, practiceLap: practiceLap,
+  // Lap-time gain (fraction, + = faster) of e's research spec on this track
+  // versus no spec, from the same headless solo lap as practice.
+  function specGain(e, track, classIdx, wet) {
+    if (!e.spec) return 0;
+    var cls = D.CLASSES[classIdx];
+    var base = soloLap(track, baseFactors(e, track, cls), 100);
+    var withS = soloLap(track, factors(e, track, cls, wet), 100);
+    return base / withS - 1;
+  }
+
+  return { create: create, gridOrder: gridOrder, factors: factors, specFx: specFx, specGain: specGain, trackTw: trackTw, normSetup: normSetup, setupDev: setupDev, practiceLap: practiceLap,
     pushRisk: pushRisk, DISPLAY_FACTOR: DISPLAY_FACTOR, CAR_GAP: CAR_GAP };
 })();

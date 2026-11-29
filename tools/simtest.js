@@ -7,6 +7,9 @@ global.localStorage = { getItem: function (k) { return store[k] || null; }, setI
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 });
 var G = RCM.Game, D = RCM.D, U = RCM.U;
+var nProj = 0, nRush = 0, _sp = G.startProject, _rp = G.rushProject;
+G.startProject = function (p) { var e = _sp(p); if (!e) nProj++; return e; };
+G.rushProject = function (p) { var e = _rp(p); if (!e) nRush++; return e; };
 
 function runRace(prep, quiet) {
   var S = G.state;
@@ -84,6 +87,36 @@ function botPrep() {
   return { 0: { setup: setup, qmode: 'safe' }, 1: { setup: setup, qmode: 'safe' } };
 }
 
+// Bot research: one fixed plan (no respec). Aero follows the class calendar
+// (more twisty or more fast tracks), engine efficiency where fuel/energy or
+// reliability stress matter, chassis grip where it rains or on gravel,
+// durability always. Leftover points rush projects.
+function botResearch() {
+  var S = G.state, c = G.cls();
+  var tw = 0;
+  S.calendar.forEach(function (ev) { tw += RCM.Sim.trackTw(RCM.Track.get(S.classIdx, ev.track)); });
+  var want = {
+    aero: tw >= 0 ? 'df' : 'ld',
+    engine: (c.rules.pits && c.rules.tires) || c.rules.energy !== 'none' || c.reliabilityStress ? 'ef' : 'pw',
+    chassis: c.rules.weather || c.rules.gravel ? 'mg' : 'rs',
+    reliability: 'du'
+  };
+  var order = ['aero', 'chassis', 'engine', 'reliability'];
+  var g = 0;
+  while (g++ < 20) {
+    var best = null;
+    order.forEach(function (a) {
+      var n = S.rd.tree[a], cost = G.researchCost(a);
+      if (!cost || cost > S.rd.rp) return;
+      if (!best || (n ? n.l : 0) < (S.rd.tree[best] ? S.rd.tree[best].l : 0)) best = a;
+    });
+    if (!best) break;
+    G.buyResearch(best, S.rd.tree[best] ? S.rd.tree[best].b : want[best]);
+  }
+  var full = order.every(function (a) { return !G.researchCost(a); });
+  if (full) S.rd.projects.slice().forEach(function (p) { if (S.rd.rp >= G.RUSH_RP + 2) G.rushProject(p.part); });
+}
+
 // 2) Long progression simulation with a simple bot manager.
 console.log('\n== Bot career ==');
 store = {};
@@ -107,10 +140,17 @@ for (var season = 0; season < 70; season++) {
   while (S.calendar.length > S.raceIdx) {
     while (S.sponsors.length < G.sponsorSlots() && S.sponsorOffers.length) G.signSponsor(S.sponsorOffers[0].id);
     var buffer = G.costsPerRace().total * 3;
+    botResearch();
+    // Development projects first (better value), on the weakest parts.
+    var pparts = ['engine', 'chassis', 'aero', 'reliability'].sort(function (a, b) { return S.car[a] - S.car[b]; });
+    pparts.forEach(function (p) {
+      if (S.rd.projects.length < G.projectSlots() && !G.projectOf(p) && S.car[p] < G.maxPartLevel() && S.money - G.projectCost(p) > buffer) G.startProject(p);
+    });
     var guard = 0;
     while (guard++ < 50) {
-      var parts = ['engine', 'chassis', 'aero', 'reliability'].sort(function (a, b) { return S.car[a] - S.car[b]; });
+      var parts = ['engine', 'chassis', 'aero', 'reliability'].filter(function (q) { return !G.projectOf(q); }).sort(function (a, b) { return S.car[a] - S.car[b]; });
       var p = parts[0];
+      if (!p) break;
       if (S.car[p] >= G.maxPartLevel()) {
         var fc = G.facilityCost('workshop');
         if (G.maxPartLevel() < 10 && S.money - fc > buffer) { G.buyFacility('workshop'); continue; }
@@ -128,7 +168,8 @@ for (var season = 0; season < 70; season++) {
   if (!ws20 && G.state.fac.workshop >= 20) ws20 = season + 1;
   var sum = G.seasonSummary();
   console.log('S' + (season + 1) + ' ' + G.cls().short + ' teamPos=' + sum.teamPos + ' money=' + U.money(S.money) + ' car=' +
-    JSON.stringify(S.car) + ' fac=' + ['workshop', 'rnd', 'simulator', 'marketing', 'pitlane'].map(function (k) { return S.fac[k]; }).join('/') + ' entry=' + U.money(sum.nextEntry) + ' drivers=' + S.drivers.map(function (d) { return d ? G.rating(d) : '-'; }).join('/') + ' tier=' + G.cls().tier);
-  if (sum.legend) { console.log('LEGEND after ' + (season + 1) + ' seasons, ' + totalRaces + ' races; workshop 10 at season ' + (ws10 || '-') + ', 20 at season ' + (ws20 || '-')); break; }
+    JSON.stringify(S.car) + ' fac=' + ['workshop', 'rnd', 'simulator', 'marketing', 'pitlane'].map(function (k) { return S.fac[k]; }).join('/') + ' entry=' + U.money(sum.nextEntry) + ' drivers=' + S.drivers.map(function (d) { return d ? G.rating(d) : '-'; }).join('/') + ' tier=' + G.cls().tier +
+    ' rp=' + Math.floor(S.rd.rp) + ' spec=' + Object.keys(G.specLevels()).map(function (k) { return k + G.specLevels()[k]; }).join(','));
+  if (sum.legend) { console.log('LEGEND after ' + (season + 1) + ' seasons, ' + totalRaces + ' races; workshop 10 at season ' + (ws10 || '-') + ', 20 at season ' + (ws20 || '-') + '; projects ' + nProj + ', rushed ' + nRush); break; }
   G.finishSeason(sum.canPromote && S.money > sum.nextEntry + G.costsPerRace().total * 4 ? 'promote' : 'stay');
 }
