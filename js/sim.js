@@ -38,7 +38,8 @@ RCM.Sim = (function () {
   };
 
   function line(r, key, a, b, extra) {
-    var s = r.pick(LINES[key]);
+    var set = (RCM.I18N && RCM.I18N.lines()) || LINES;
+    var s = r.pick(set[key]);
     s = s.replace('{a}', a || '').replace('{b}', b || '');
     if (extra) for (var k in extra) s = s.replace('{' + k + '}', extra[k]);
     return s;
@@ -541,7 +542,7 @@ RCM.Sim = (function () {
           car.pitTime = car.pitT;
           if (rules.shield) log(line(r, 'recharge', car.e.name), 'pit', car);
           else {
-            log(line(r, 'pit', car.e.name, null, { t: D.TYRES[car.pitReq].name }), 'pit', car);
+            log(line(r, 'pit', car.e.name, null, { t: RCM.t(D.TYRES[car.pitReq].name) }), 'pit', car);
             car._pitMsg = slow ? 'slow' : fast ? 'fast' : null;
           }
         }

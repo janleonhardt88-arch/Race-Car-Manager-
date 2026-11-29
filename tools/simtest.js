@@ -3,7 +3,7 @@
 var fs = require('fs'), path = require('path'), vm = require('vm');
 var store = {};
 global.localStorage = { getItem: function (k) { return store[k] || null; }, setItem: function (k, v) { store[k] = String(v); }, removeItem: function (k) { delete store[k]; } };
-['util', 'data', 'track', 'sim', 'game'].forEach(function (f) {
+['util', 'i18n', 'data', 'track', 'sim', 'game'].forEach(function (f) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 });
 var G = RCM.Game, D = RCM.D, U = RCM.U;

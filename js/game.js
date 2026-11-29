@@ -4,6 +4,7 @@ RCM.Game = (function () {
   var SAVE_KEY = 'rcm_save_v1';
   var LEGACY_KEY = 'rcm_legacy_v1';
   var S = null; // current state
+  var t = function () { return RCM.t.apply(null, arguments); };
 
   function cls() { return D.CLASSES[S.classIdx]; }
   function econ(ci) { return D.CLASSES[ci == null ? S.classIdx : ci].econ; }
@@ -183,7 +184,7 @@ RCM.Game = (function () {
     S.drivers = [genDriver(r, c.tier, { bias: -2, age: r.int(12, 15), spread: 3 }), genDriver(r, c.tier, { bias: -3, age: r.int(12, 15), spread: 3 })];
     S.drivers.forEach(function (d) { d.contract = 2; d.potential = Math.max(d.potential, rating(d) + 25); });
     setupClass(r, true);
-    news('Welcome to ' + S.team.name + '! First stop: the ' + c.name + '. Mum says we have to be home for dinner.');
+    news(t('Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.', S.team.name, c.name));
     save();
     return S;
   }
@@ -305,19 +306,19 @@ RCM.Game = (function () {
   }
 
   function buyUpgrade(part) {
-    if (S.car[part] >= maxPartLevel()) return 'Workshop too small. Upgrade the Workshop first.';
+    if (S.car[part] >= maxPartLevel()) return t('Workshop too small. Upgrade the Workshop first.');
     var c = upgradeCost(part);
-    if (S.money < c) return 'Not enough money.';
+    if (S.money < c) return t('Not enough money.');
     S.money -= c; S.car[part]++;
     save(); return null;
   }
 
   function buyFacility(id) {
-    if (S.fac[id] >= D.FACILITY_MAX) return 'Already at max level.';
+    if (S.fac[id] >= D.FACILITY_MAX) return t('Already at max level.');
     var c = facilityCost(id);
-    if (S.money < c) return 'Not enough money.';
+    if (S.money < c) return t('Not enough money.');
     S.money -= c; S.fac[id]++;
-    news(D.FACILITIES.filter(function (f) { return f.id === id; })[0].name + ' upgraded to level ' + S.fac[id] + '.');
+    news(t('{0} upgraded to level {1}.', t(D.FACILITIES.filter(function (f) { return f.id === id; })[0].name), S.fac[id]));
     save(); return null;
   }
 
@@ -328,17 +329,17 @@ RCM.Game = (function () {
   function hireDriver(id, seat) {
     var d = null, idx = -1;
     S.market.forEach(function (m, i) { if (m.id === id) { d = m; idx = i; } });
-    if (!d) return 'Driver not found.';
+    if (!d) return t('Driver not found.');
     var fee = signingFee(d);
     var cur = S.drivers[seat];
     var total = fee + (cur ? releaseFee(cur) : 0);
-    if (S.money < total) return 'Not enough money (' + U.money(total) + ' needed).';
+    if (S.money < total) return t('Not enough money ({0} needed).', U.money(total));
     S.money -= total;
     S.market.splice(idx, 1);
-    if (cur) { cur.contract = 1; S.market.push(cur); news(cur.name + ' has been released.'); }
+    if (cur) { cur.contract = 1; S.market.push(cur); news(t('{0} has been released.', cur.name)); }
     d.morale = 70;
     S.drivers[seat] = d;
-    news(d.first + ' ' + d.last + ' signs for ' + S.team.name + '!');
+    news(t('{0} signs for {1}!', d.first + ' ' + d.last, S.team.name));
     save(); return null;
   }
 
@@ -346,10 +347,10 @@ RCM.Game = (function () {
     var d = S.drivers[seat];
     if (!d) return null;
     var fee = releaseFee(d);
-    if (S.money < fee) return 'Not enough money to pay the release fee.';
+    if (S.money < fee) return t('Not enough money to pay the release fee.');
     S.money -= fee;
     S.drivers[seat] = null;
-    news(d.name + ' has been released.');
+    news(t('{0} has been released.', d.name));
     save(); return null;
   }
 
@@ -357,9 +358,9 @@ RCM.Game = (function () {
     var d = S.drivers[seat];
     if (!d) return null;
     var fee = Math.round(signingFee(d) * 0.6);
-    if (S.money < fee) return 'Not enough money.';
+    if (S.money < fee) return t('Not enough money.');
     S.money -= fee; d.contract += 2; d.morale = Math.min(100, d.morale + 10);
-    news(d.name + ' extends the contract by 2 seasons.');
+    news(t('{0} extends the contract by 2 seasons.', d.name));
     save(); return null;
   }
 
@@ -367,27 +368,27 @@ RCM.Game = (function () {
     var list = S.staffMarket[role] || [];
     var st = null, idx = -1;
     list.forEach(function (m, i) { if (m.id === id) { st = m; idx = i; } });
-    if (!st) return 'Not found.';
+    if (!st) return t('Not found.');
     var fee = staffSalary(st) * 3;
-    if (S.money < fee) return 'Not enough money (' + U.money(fee) + ' needed).';
+    if (S.money < fee) return t('Not enough money ({0} needed).', U.money(fee));
     S.money -= fee;
     list.splice(idx, 1);
     if (S.staff[role]) list.push(S.staff[role]);
     S.staff[role] = st;
-    news(st.name + ' joins as ' + D.STAFF_ROLES.filter(function (x) { return x.id === role; })[0].name + '.');
+    news(t('{0} joins as {1}.', st.name, t(D.STAFF_ROLES.filter(function (x) { return x.id === role; })[0].name)));
     save(); return null;
   }
 
   function signSponsor(id) {
-    if (S.sponsors.length >= sponsorSlots()) return 'No free sponsor slot. Upgrade the Marketing Office.';
+    if (S.sponsors.length >= sponsorSlots()) return t('No free sponsor slot. Upgrade the Marketing Office.');
     var o = null, idx = -1;
     S.sponsorOffers.forEach(function (m, i) { if (m.id === id) { o = m; idx = i; } });
-    if (!o) return 'Offer expired.';
+    if (!o) return t('Offer expired.');
     S.sponsorOffers.splice(idx, 1);
     o.racesLeft = o.seasons * cls().races;
     S.money += o.signing;
     S.sponsors.push(o);
-    news(o.name + ' is now sponsoring the team! Signing bonus ' + U.money(o.signing) + '.');
+    news(t('{0} is now sponsoring the team! Signing bonus {1}.', o.name, U.money(o.signing)));
     save(); return null;
   }
 
@@ -435,11 +436,11 @@ RCM.Game = (function () {
     var best = Math.min.apply(null, report.positions.length ? report.positions : [99]);
     S.sponsors.forEach(function (sp) {
       report.sponsor += sp.perRace;
-      if (best <= sp.goal) { report.bonus += sp.bonus; report.lines.push(sp.name + ' bonus (top ' + sp.goal + '): +' + U.money(sp.bonus)); }
+      if (best <= sp.goal) { report.bonus += sp.bonus; report.lines.push(t('{0} bonus (top {1}): +{2}', sp.name, sp.goal, U.money(sp.bonus))); }
       sp.racesLeft--;
     });
     var expired = S.sponsors.filter(function (s) { return s.racesLeft <= 0; });
-    expired.forEach(function (s) { news('Sponsor deal with ' + s.name + ' has ended.'); });
+    expired.forEach(function (s) { news(t('Sponsor deal with {0} has ended.', s.name)); });
     S.sponsors = S.sponsors.filter(function (s) { return s.racesLeft > 0; });
 
     var costs = costsPerRace();
@@ -462,8 +463,8 @@ RCM.Game = (function () {
     ev.weatherActual = raceState ? raceState.weather.type : 'dry';
 
     var trk = RCM.Track.get(S.classIdx, ev.track);
-    var bestTxt = best === 99 ? 'a double DNF' : U.ordinal(best);
-    news('Race ' + (S.raceIdx + 1) + ' at ' + trk.name + ': best finish ' + bestTxt + ', ' + report.points + ' pts.');
+    var bestTxt = best === 99 ? t('a double DNF') : RCM.I18N.ordinal(best);
+    news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points));
 
     // Refresh some offers.
     var r = U.rng();
@@ -562,7 +563,7 @@ RCM.Game = (function () {
       year: S.year, classIdx: S.classIdx, teamPos: sum.teamPos, driverChamp: sum.driverChamp, champName: sum.champName,
       pts: (S.standings.teams.player || { pts: 0 }).pts
     });
-    news(S.year + ' ' + cls().name + ': ' + U.ordinal(sum.teamPos) + ' in the team championship.' + (sum.teamPos === 1 ? ' CHAMPIONS!' : ''));
+    news(t('{0} {1}: {2} in the team championship.', S.year, cls().name, RCM.I18N.ordinal(sum.teamPos)) + (sum.teamPos === 1 ? t(' CHAMPIONS!') : ''));
 
     // Ageing, retirement, contracts.
     S.drivers.forEach(function (d, i) {
@@ -572,10 +573,10 @@ RCM.Game = (function () {
       roundDriver(d);
       d.contract--;
       if (d.contract <= 0) {
-        news(d.first + ' ' + d.last + '\'s contract has expired. They leave the team.');
+        news(t('{0}\'s contract has expired. They leave the team.', d.first + ' ' + d.last));
         S.drivers[i] = null;
       } else if (d.age >= 40) {
-        news(d.first + ' ' + d.last + ' retires at ' + d.age + '. Thanks for the memories!');
+        news(t('{0} retires at {1}. Thanks for the memories!', d.first + ' ' + d.last, d.age));
         S.drivers[i] = null;
       }
     });
@@ -591,7 +592,7 @@ RCM.Game = (function () {
       for (var k in S.car) S.car[k] = Math.min(kh, maxPartLevel());
       S.sponsors = [];
       S.rep = Math.max(5, S.rep * 0.7);
-      news('PROMOTED to the ' + cls().name + '! ' + cls().desc);
+      news(t('PROMOTED to the {0}! {1}', cls().name, t(cls().desc)));
     } else {
       S.classSeasons++;
     }
@@ -656,9 +657,9 @@ RCM.Game = (function () {
     var l = loadLegacy();
     var p = D.PERKS.filter(function (x) { return x.id === id; })[0];
     var lvl = l.perks[id] || 0;
-    if (lvl >= p.max) return 'Max level.';
+    if (lvl >= p.max) return t('Max level.');
     var c = perkCost(id, lvl);
-    if (l.points < c) return 'Not enough legacy points.';
+    if (l.points < c) return t('Not enough legacy points.');
     l.points -= c; l.perks[id] = lvl + 1; l.spent = (l.spent || 0) + c;
     saveLegacy(l);
     return null;

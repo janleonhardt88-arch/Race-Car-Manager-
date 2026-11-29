@@ -1,7 +1,7 @@
 // Offline cache: network first for app files so updates arrive, cache fallback offline.
-var CACHE = 'rcm-v1';
+var CACHE = 'rcm-v2';
 var FILES = ['./', './index.html', './css/style.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
-  './js/util.js', './js/data.js', './js/track.js', './js/sim.js', './js/game.js', './js/sprites.js', './js/audio.js',
+  './js/util.js', './js/i18n.js', './js/data.js', './js/track.js', './js/sim.js', './js/game.js', './js/sprites.js', './js/audio.js',
   './js/raceview.js', './js/ui.js', './js/main.js'];
 
 self.addEventListener('install', function (e) {

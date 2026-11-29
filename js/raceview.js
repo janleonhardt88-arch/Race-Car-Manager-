@@ -1,7 +1,7 @@
 // Race screen: renders the simulation top-down in pixel art, shows the live
 // leaderboard and lets the player give live commands to their drivers.
 RCM.RaceView = (function () {
-  var U = RCM.U, D = RCM.D, A = RCM.Audio, SP = RCM.Sprites;
+  var U = RCM.U, D = RCM.D, A = RCM.Audio, SP = RCM.Sprites, t = RCM.t;
   var VW = 224, VH = 164; // internal canvas resolution
 
   function el(tag, cls, html) {
@@ -31,7 +31,7 @@ RCM.RaceView = (function () {
     root.innerHTML = '';
     var wrap = el('div', 'race');
     var top = el('div', 'race-top');
-    var lapEl = el('div', 'race-lap', 'LAP 0/' + race.laps);
+    var lapEl = el('div', 'race-lap', t('LAP {0}/{1}', 0, race.laps));
     var infoEl = el('div', 'race-info', '');
     var speedBtns = el('div', 'race-speed');
     [1, 2, 4].forEach(function (s) {
@@ -49,8 +49,8 @@ RCM.RaceView = (function () {
       if (phase !== 'race') return;
       // Two taps to skip: first tap arms the button.
       if (!skipBtn.classList.contains('armed')) {
-        skipBtn.classList.add('armed'); skipBtn.innerHTML = 'SKIP?';
-        ticker.textContent = 'Tap SKIP? again to jump to the finish. Your drivers keep their current orders.';
+        skipBtn.classList.add('armed'); skipBtn.innerHTML = t('SKIP?');
+        ticker.textContent = t('Tap SKIP? again to jump to the finish. Your drivers keep their current orders.');
         setTimeout(function () { skipBtn.classList.remove('armed'); skipBtn.innerHTML = '&#9654;&#9654;|'; }, 2500);
         return;
       }
@@ -70,15 +70,15 @@ RCM.RaceView = (function () {
     var lightsEl = el('div', 'race-lights');
     for (var li = 0; li < 5; li++) lightsEl.appendChild(el('span', 'light'));
     cwrap.appendChild(lightsEl);
-    var viewBtn = el('button', 'btn-mini race-view-btn', 'MAP');
-    viewBtn.onclick = function () { A.sfx('click'); overview = !overview; viewBtn.textContent = overview ? 'CAM' : 'MAP'; };
+    var viewBtn = el('button', 'btn-mini race-view-btn', t('MAP'));
+    viewBtn.onclick = function () { A.sfx('click'); overview = !overview; viewBtn.textContent = overview ? t('CAM') : t('MAP'); };
     cwrap.appendChild(viewBtn);
     var focusEl = el('div', 'race-focus', '');
     cwrap.appendChild(focusEl);
     var bannerEl = el('div', 'race-banner', '');
     cwrap.appendChild(bannerEl);
 
-    var ticker = el('div', 'race-ticker', 'Drivers, start your engines!');
+    var ticker = el('div', 'race-ticker', t('Drivers, start your engines!'));
     var board = el('div', 'race-board');
     var controls = el('div', 'race-controls');
 
@@ -113,14 +113,14 @@ RCM.RaceView = (function () {
       p.appendChild(head);
       var btnRow = el('div', 'ctrl-btns');
       var modes = ['SAVE', 'NORM', 'PUSH'].map(function (label, m) {
-        var b = el('button', 'btn-mode' + (m === 1 ? ' on' : ''), label);
+        var b = el('button', 'btn-mode' + (m === 1 ? ' on' : ''), t(label));
         b.onclick = function () { A.sfx('click'); race.command(c.id, 'mode', m); syncPanel(); };
         btnRow.appendChild(b);
         return b;
       });
       var pitBtn = null, boostBtn = null, pitMenu = null;
       if (rules.pits) {
-        pitBtn = el('button', 'btn-pit', rules.shield ? 'RECHARGE' : 'PIT');
+        pitBtn = el('button', 'btn-pit', rules.shield ? t('RECHARGE') : t('PIT'));
         pitBtn.onclick = function () {
           A.sfx('click');
           if (c.pitReq) { race.command(c.id, 'pit', null); syncPanel(); return; }
@@ -133,7 +133,7 @@ RCM.RaceView = (function () {
           var comps = ['S', 'M', 'H'];
           if (rules.weather) comps.push('W');
           comps.forEach(function (k) {
-            var b = el('button', 'tyre-btn', '<i style="background:' + D.TYRES[k].color + '"></i>' + D.TYRES[k].name);
+            var b = el('button', 'tyre-btn', '<i style="background:' + D.TYRES[k].color + '"></i>' + t(D.TYRES[k].name));
             b.onclick = function () { A.sfx('radio'); race.command(c.id, 'pit', k); pitMenu.classList.remove('open'); syncPanel(); };
             pitMenu.appendChild(b);
           });
@@ -141,7 +141,7 @@ RCM.RaceView = (function () {
         }
       }
       if (rules.energy !== 'none') {
-        boostBtn = el('button', 'btn-boost', rules.energy === 'battery' ? 'ATTACK' : 'BOOST');
+        boostBtn = el('button', 'btn-boost', rules.energy === 'battery' ? t('ATTACK') : t('BOOST'));
         boostBtn.onclick = function () {
           if (race.command(c.id, 'boost')) A.sfx('boost'); else A.sfx('error');
           syncPanel();
@@ -163,7 +163,7 @@ RCM.RaceView = (function () {
         pn.el.classList.toggle('out', out);
         if (pn.pitBtn) {
           pn.pitBtn.classList.toggle('on', !!c.pitReq || c.status === 'pit');
-          pn.pitBtn.textContent = c.status === 'pit' ? 'IN PIT' : c.pitReq ? (rules.shield ? 'BOXING' : 'BOX ' + c.pitReq) : (rules.shield ? 'RECHARGE' : 'PIT');
+          pn.pitBtn.textContent = c.status === 'pit' ? t('IN PIT') : c.pitReq ? (rules.shield ? t('BOXING') : t('BOX {0}', t(D.TYRES[c.pitReq].name).charAt(0))) : (rules.shield ? t('RECHARGE') : t('PIT'));
         }
         if (pn.boostBtn) {
           var ready = rules.energy === 'boost' ? c.energy >= 30 : c.energy >= 8;
@@ -176,23 +176,23 @@ RCM.RaceView = (function () {
     function updatePanels() {
       panels.forEach(function (pn) {
         var c = pn.car;
-        pn.head.querySelector('.ctrl-pos').textContent = c.status === 'dnf' ? 'DNF' : 'P' + c.pos;
+        pn.head.querySelector('.ctrl-pos').textContent = c.status === 'dnf' ? t('DNF') : 'P' + c.pos;
         var st = '';
-        if (c.status === 'fin') st = 'FINISHED';
-        else if (c.status === 'dnf') st = c.dnf;
+        if (c.status === 'fin') st = t('FINISHED');
+        else if (c.status === 'dnf') st = t(c.dnf);
         pn.head.querySelector('.ctrl-stat').textContent = st;
         var html = '';
         if (rules.tires) {
           var w = Math.max(0, 1 - c.wear);
-          html += bar('Tyre', w, w < 0.25 ? '#e8443a' : w < 0.5 ? '#f2c94c' : '#3fbf6a', D.TYRES[c.tyre].color);
+          html += bar(t('Tyre'), w, w < 0.25 ? '#e8443a' : w < 0.5 ? '#f2c94c' : '#3fbf6a', D.TYRES[c.tyre].color);
         }
-        if (rules.shield) html += bar('Shield', c.shield / 100, c.shield < 30 ? '#e8443a' : '#4ff0ff');
+        if (rules.shield) html += bar(t('Shield'), c.shield / 100, c.shield < 30 ? '#e8443a' : '#4ff0ff');
         if (rules.energy === 'battery') {
           var need = race.raceLeft(c) * 100;
           var low = c.energy < need - 2;
-          html += bar(low ? 'Batt LOW' : 'Battery', c.energy / 100, low ? '#e8443a' : '#3fbf6a');
+          html += bar(low ? t('Batt LOW') : t('Battery'), c.energy / 100, low ? '#e8443a' : '#3fbf6a');
         }
-        if (rules.energy === 'boost') html += bar('Boost', c.energy / 100, '#ffb020');
+        if (rules.energy === 'boost') html += bar(t('Boost'), c.energy / 100, '#ffb020');
         pn.bars.innerHTML = html;
       });
       syncPanel();
@@ -228,7 +228,7 @@ RCM.RaceView = (function () {
     function radio(c, key, text) {
       if (radioFlags[c.id + key]) return;
       radioFlags[c.id + key] = true;
-      race.events.push({ t: race.time, text: '[RADIO] ' + c.e.name + ': ' + text, type: 'radio', car: c.id, mine: true });
+      race.events.push({ t: race.time, text: t('[RADIO] {0}: {1}', c.e.name, t(text)), type: 'radio', car: c.id, mine: true });
       A.sfx('radio');
     }
 
@@ -417,13 +417,13 @@ RCM.RaceView = (function () {
         r.el.style.order = i;
         r.pos.textContent = c.status === 'dnf' ? '--' : (i + 1);
         var gap = '';
-        if (c.status === 'dnf') gap = 'DNF';
-        else if (c.status === 'pit') gap = 'PIT';
-        else if (i === 0) gap = c.status === 'fin' ? 'FINISH' : 'Leader';
+        if (c.status === 'dnf') gap = t('DNF');
+        else if (c.status === 'pit') gap = t('PIT');
+        else if (i === 0) gap = c.status === 'fin' ? t('FINISH') : t('Leader');
         else if (c.status === 'fin' && leader.status === 'fin' && !c.lapped) gap = U.gap((c.finishT - leader.finishT) * race.displayFactor);
         else {
           var dd = leader.d - c.d;
-          if (dd > L) gap = '+' + Math.floor(dd / L) + ' LAP';
+          if (dd > L) gap = t('+{0} LAP', Math.floor(dd / L));
           else gap = U.gap(dd / (L / lapT) * race.displayFactor);
         }
         r.gap.textContent = gap;
@@ -436,11 +436,11 @@ RCM.RaceView = (function () {
         r.el.classList.toggle('dnf', c.status === 'dnf');
       });
       var lapShown = Math.min(race.laps, Math.max(1, leader.lap + 1));
-      lapEl.textContent = race.finished ? 'FINISH' : 'LAP ' + lapShown + '/' + race.laps;
+      lapEl.textContent = race.finished ? t('FINISH') : t('LAP {0}/{1}', lapShown, race.laps);
       var info = '';
-      if (rules.weather) info += race.wetness > 0.5 ? '&#127783; WET ' : race.wetness > 0.1 ? '&#127782; DAMP ' : '&#9728; DRY ';
-      if (race.sc > 0) info += '<b class="sc">' + (rules.shield ? 'DRONES' : 'SC') + '</b>';
-      if (race.flare > 0) info += '<b class="sc">FLARE</b>';
+      if (rules.weather) info += race.wetness > 0.5 ? '&#127783; ' + t('WET') + ' ' : race.wetness > 0.1 ? '&#127782; ' + t('DAMP') + ' ' : '&#9728; ' + t('DRY') + ' ';
+      if (race.sc > 0) info += '<b class="sc">' + (rules.shield ? t('DRONES') : t('SC')) + '</b>';
+      if (race.flare > 0) info += '<b class="sc">' + t('FLARE') + '</b>';
       infoEl.innerHTML = info;
       var fsp = Math.round(focus.v / race.K * cls.kmh[1] * 0.92);
       focusEl.innerHTML = '<span style="color:' + focus.e.color + '">&#9632;</span> ' + focus.e.name + ' P' + focus.pos + ' &middot; ' + fsp + ' km/h';
@@ -462,7 +462,7 @@ RCM.RaceView = (function () {
           lightsEl.classList.add('go');
           Array.prototype.forEach.call(lightsEl.children, function (s) { s.classList.remove('on'); });
           A.sfx('go');
-          ticker.textContent = 'LIGHTS OUT AND AWAY WE GO!';
+          ticker.textContent = t('LIGHTS OUT AND AWAY WE GO!');
           setTimeout(function () { lightsEl.style.display = 'none'; }, 900);
         }
       } else if (phase === 'race' && !paused) {
@@ -490,10 +490,10 @@ RCM.RaceView = (function () {
       var res = race.results();
       var best = res.filter(function (r) { return r.isPlayer && !r.dnf; }).map(function (r) { return r.pos; });
       var b = best.length ? Math.min.apply(null, best) : 99;
-      bannerEl.innerHTML = '<div class="flag"></div><div>' + (b === 1 ? 'VICTORY!' : b <= 3 ? 'PODIUM!' : 'FINISHED') + '</div>';
+      bannerEl.innerHTML = '<div class="flag"></div><div>' + (b === 1 ? t('VICTORY!') : b <= 3 ? t('PODIUM!') : t('FINISHED')) + '</div>';
       bannerEl.classList.add('show');
       if (b <= 3) A.sfx('win');
-      var btn = el('button', 'btn big race-results-btn', 'RESULTS &#9654;');
+      var btn = el('button', 'btn big race-results-btn', t('RESULTS') + ' &#9654;');
       btn.onclick = function () { A.sfx('click'); stop(); opts.onFinish(race); };
       controls.innerHTML = '';
       controls.appendChild(btn);

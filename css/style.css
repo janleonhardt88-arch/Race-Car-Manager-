@@ -287,3 +287,6 @@ canvas.spr { image-rendering: pixelated; }
   .race-board .row { padding: 3px 6px; }
 }
 .race-speed .btn-mini.armed { background: var(--bad); border-color: #ff8a7a; }
+.lang-switch { align-self: flex-end; display: flex; gap: 4px; margin-bottom: 8px; }
+.lang-switch button { font-size: 9px; padding: 6px 8px; background: var(--card2); border: 2px solid var(--line); }
+.lang-switch button.on { background: var(--accent); color: #111; border-color: var(--accent); }
