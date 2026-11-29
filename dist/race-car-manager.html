@@ -2500,7 +2500,7 @@ RCM.Game = (function () {
     return Math.round(62 * econ() * Math.pow(lvl + 1, 1.45) * (1 - S.fac.rnd * 0.05) * (1 - eng * 0.015));
   }
 
-  var FAC_ECON_DIV = 40;
+  var FAC_ECON_DIV = 10;
   function facilityCost(id) {
     var lvl = S.fac[id];
     // Building costs partly follow the class economy, so facilities stay
