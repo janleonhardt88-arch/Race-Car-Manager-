@@ -10,6 +10,7 @@ RCM.Sim = (function () {
   var START_T = 4;          // seconds of start scramble (cars hold grid lanes)
   var DRAFT_RANGE = CAR_GAP * 5; // slipstream reach behind a car
   var OVER_T = 2.6;         // length of a committed overtake attempt
+  var TURBO_CHARGES = 3, TURBO_T = 2.5; // classes without BOOST/ATTACK get 3 short turbos per race
 
   var LINES = {
     overtake: ['{a} dives past {b}!', '{a} makes it stick on {b}.', 'Lovely move by {a} on {b}.', '{a} sends it! {b} is demoted.',
@@ -31,6 +32,7 @@ RCM.Sim = (function () {
     scEnd: ['Safety car is in. GREEN GREEN GREEN!', 'Racing resumes!'],
     rain: ['It\'s starting to rain! Who will gamble on wets?', 'Rain is falling. The track is getting slippery.'],
     dry: ['The track is drying out! Slicks will be faster soon.', 'Sun is out. Dry line appearing.'],
+    turbo: ['{a} hits the TURBO!', '{a} mashes the turbo button!', 'Turbo on for {a}! Hold on tight!'],
     flare: ['SOLAR FLARE! Shields and boosters scrambled!', 'A solar flare hits the field! Systems flicker!'],
     lastLap: ['LAST LAP!', 'White flag! One lap to go!'],
     contact: ['Contact between {a} and {b}!', '{a} and {b} trade paint!', 'Rubbing is racing! {a} bumps {b}.'],
@@ -93,7 +95,7 @@ RCM.Sim = (function () {
         d: -(idx * CAR_GAP * 1.15) - 8, v: 0, lat: (idx % 2 ? 0.45 : -0.45), latT: 0,
         status: 'run', lap: -1, lapStart: 0, lapTimes: [], best: Infinity,
         tyre: e.tyre || 'M', wear: 0, energy: rules.energy === 'battery' ? 100 : rules.energy === 'boost' ? 40 : 0,
-        shield: 100, mode: 1, pitReq: null, boostT: 0, overT: 0, overTarget: null, attemptT: r.range(0, 0.6),
+        shield: 100, mode: 1, pitReq: null, boostT: 0, turbo: rules.energy === 'none' ? TURBO_CHARGES : 0, turboT: 0, overT: 0, overTarget: null, attemptT: r.range(0, 0.6),
         slowT: 0, spinT: 0, power: 1, pitPhase: 0, pitT: 0, finishT: 0, pos: idx + 1, grid: idx + 1,
         noise: 0, noiseT: 0, dnf: null, pits: 0, mistakes: 0, overtakes: 0, offT: 0, wobble: 0, sparks: 0, flame: 0,
         lastPad: -1, pitTime: 0,
@@ -241,6 +243,16 @@ RCM.Sim = (function () {
           if (Math.abs(track.curv[idx]) < 0.003 && Math.abs(track.curv[(idx + 20) % N]) < 0.004 && r.chance(dt * 1.5)) command(car.id, 'boost');
         }
         if (rules.energy === 'battery' && car.boostT <= 0 && car.energy > left * 100 + 12 && r.chance(dt * 0.3)) command(car.id, 'boost');
+        // Turbo: on straights, when tucked up behind someone, on the last lap, or to spend surplus charges.
+        if (car.turbo > 0 && car.turboT <= 0 && state.sc <= 0 && state.time > START_T + 2) {
+          var ti = Math.floor((((car.d % L) + L) % L) / SP);
+          if (Math.abs(track.curv[ti]) < 0.003 && Math.abs(track.curv[(ti + 25) % N]) < 0.004) {
+            var lastL = car.lap >= state.laps - 1;
+            var want = (car.overTarget && r.chance(dt * 3)) || (car.draft > 0.35 && r.chance(dt * 0.6)) ||
+              (lastL && r.chance(dt * (car.turbo > 1 ? 1.2 : 0.5))) || (car.turbo > left * 3.2 && r.chance(dt * 0.25));
+            if (want) command(car.id, 'turbo');
+          }
+        }
       } else {
         // Player cars: only auto-safety (fallback pit if tyre totally gone & auto-pit enabled).
         if (e.autoPit && rules.pits && !car.pitReq) {
@@ -259,6 +271,12 @@ RCM.Sim = (function () {
         if (!rules.pits) return false;
         if (arg === null) { car.pitReq = null; return true; }
         car.pitReq = rules.shield ? 'R' : (arg || 'M');
+        return true;
+      }
+      if (cmd === 'turbo') {
+        if (rules.energy !== 'none' || car.turbo <= 0 || car.turboT > 0 || car.status !== 'run' || state.sc > 0 || state.time < START_T) return false;
+        car.turbo--; car.turboT = TURBO_T; car.flame = 1;
+        if (car.e.isPlayer || r.chance(0.2)) log(line(r, 'turbo', car.e.name), 'info', car);
         return true;
       }
       if (cmd === 'boost') {
@@ -413,6 +431,11 @@ RCM.Sim = (function () {
           if (rules.energy === 'boost') { fx.top *= 1.2; accMul = 1.8; }
           else { fx.top *= 1.05; fx.grip *= 1.03; }
         }
+        if (car.turboT > 0) {
+          car.turboT -= dt;
+          if (state.sc > 0 || car.status !== 'run') car.turboT = 0;
+          else { fx.top *= 1.09; accMul *= 1.7; }
+        }
         if (rules.energy === 'battery' && car.energy <= 0) { fx.top *= 0.62; accMul = 0.5; }
         if (rules.shield && car.shield < 30) fx.top *= 0.97;
 
@@ -466,6 +489,7 @@ RCM.Sim = (function () {
             if (blocker === car.yieldTo && t < car.yieldT) p *= 0.1; // just lost out to this car: no instant ping-pong
             if (curvAbs < 0.004) p += 0.06; else if (curvAbs > 0.012) p -= 0.03;
             if (car.boostT > 0) p += 0.35;
+            if (car.turboT > 0) p += 0.12;
             if (car.mode === 2) p += 0.05;
             if (startPhase) p += 0.25;
             if (easy) p = 0.95;
@@ -474,7 +498,7 @@ RCM.Sim = (function () {
               // Commit: pull out and go side by side. Counted only if it sticks.
               var qual = easy ? 1 : U.clamp(0.5 + rcD * 0.012 + r.gauss() * 0.28, 0, 1);
               car.overTarget = blocker; car.overT = OVER_T; car.attempts++;
-              car.overAdv = easy ? 0.1 : ADV_K * (0.25 + 0.75 * qual) + (car.boostT > 0 ? 0.02 : 0);
+              car.overAdv = easy ? 0.1 : ADV_K * (0.25 + 0.75 * qual) + (car.boostT > 0 ? 0.02 : 0) + (car.turboT > 0 ? 0.01 : 0);
               car.overPress = easy ? 0 : 0.055 * qual;
               car.latT = blocker.lat > 0 ? -0.75 : 0.75;
             } else if (cls.contact && r.chance(0.12)) {
@@ -509,7 +533,7 @@ RCM.Sim = (function () {
         if (car.offT > 0) { car.offT -= dt; latTarget = car.wobble; }
         car.lat += (latTarget - car.lat) * Math.min(1, dt * (car.status === 'pit' ? 2.5 : 3));
         if (car.sparks > 0) car.sparks -= dt;
-        if (car.flame > 0 && car.boostT <= 0) car.flame = 0;
+        if (car.flame > 0 && car.boostT <= 0 && car.turboT <= 0) car.flame = 0;
 
         // Wear and energy (per distance travelled).
         var dd = (car.d - prevD) / (state.laps * L);
@@ -522,7 +546,7 @@ RCM.Sim = (function () {
             var drv = 1.2 - car.e.driver.tyres / 100 * 0.4;
             var modeW = car.mode === 0 ? 0.6 : car.mode === 2 ? 1.5 : 1;
             var relW = 1.08 - car.e.car.reliability * 0.012;
-            car.wear += dd * wr * drv * modeW * relW;
+            car.wear += dd * wr * drv * modeW * relW * (car.turboT > 0 ? 1.8 : 1);
           }
           if (rules.energy === 'battery') {
             var modeE = car.mode === 0 ? 0.8 : car.mode === 2 ? 1.22 : 1.0;
@@ -552,6 +576,7 @@ RCM.Sim = (function () {
           rate *= car.mode === 0 ? 0.55 : car.mode === 2 ? 1.7 : 1;
           rate *= 1 + state.wetness * (rules.tires && car.tyre !== 'W' ? 2.2 : 0.7);
           if (rules.tires && car.wear > 0.95) rate *= 2;
+          if (car.turboT > 0) rate *= curvAbs > 0.014 ? 4.5 : 2;
           if (track.gravel) rate *= 1.4;
           if (state.cls.rules.night) rate *= 1.2;
           if (r.chance(rate * dt)) {
@@ -580,7 +605,7 @@ RCM.Sim = (function () {
         // Mechanical failures.
         if (car.status === 'run' && car.power === 1 && t > 3) {
           var relL = car.e.car.reliability;
-          var perRace = 0.045 * (1 - relL * 0.075) * (cls.reliabilityStress || 1) * (car.mode === 2 ? 1.5 : 1);
+          var perRace = 0.045 * (1 - relL * 0.075) * (cls.reliabilityStress || 1) * (car.mode === 2 ? 1.5 : 1) * (car.turboT > 0 ? 2 : 1);
           if (car.e.crewRel) perRace *= car.e.crewRel;
           if (r.chance(perRace / state.seconds * dt)) {
             if (r.chance(0.55)) retire(car, 'Mechanical', 'failure');

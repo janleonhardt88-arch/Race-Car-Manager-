@@ -188,7 +188,7 @@ RCM.Game = (function () {
     var perks = legacy.perks || {};
     S = {
       v: 1, created: Date.now(), seed: (Math.random() * 1e9) | 0,
-      team: { name: opts.name || 'Garage Heroes', c1: opts.c1 || '#e8443a', c2: opts.c2 || '#f0f0f0' },
+      team: { name: opts.name || 'Garage Heroes', c1: opts.c1 || '#e8443a', c2: opts.c2 || '#f0f0f0', style: 'stripes', helmet: null },
       money: Math.round(1800 * (1 + (perks.funds || 0) * 0.75)),
       rep: 10 + (perks.fame || 0) * 10,
       classIdx: 0, seasonNo: 1, year: 2027, raceIdx: 0, classSeasons: 1,
@@ -226,8 +226,17 @@ RCM.Game = (function () {
   }
 
   // ---------- teams & entries ----------
+  // Livery: accent style maps the saved colours to what the sprites get.
+  function liveryColors(team) {
+    var st = team.style || 'stripes';
+    if (st === 'solid') return { c1: team.c1, c2: team.c1 };
+    if (st === 'inverted') return { c1: team.c2, c2: team.c1 };
+    return { c1: team.c1, c2: team.c2 };
+  }
+
   function allTeams() {
-    var arr = [{ id: 'player', name: S.team.name, c1: S.team.c1, c2: S.team.c2, isPlayer: true, drivers: S.drivers, car: S.car }];
+    var lv = liveryColors(S.team);
+    var arr = [{ id: 'player', name: S.team.name, c1: S.team.c1, c2: S.team.c2, lc1: lv.c1, lc2: lv.c2, helmetOv: S.team.helmet || null, isPlayer: true, drivers: S.drivers, car: S.car }];
     return arr.concat(S.ai);
   }
 
@@ -254,7 +263,7 @@ RCM.Game = (function () {
       t.drivers.forEach(function (d, k) {
         if (!d) return;
         var e = {
-          id: d.id, name: d.name, teamId: t.id, teamName: t.name, color: t.c1, color2: t.c2, helmet: d.helmet,
+          id: d.id, name: d.name, teamId: t.id, teamName: t.name, color: t.lc1 || t.c1, color2: t.lc2 || t.c2, helmet: t.helmetOv || d.helmet,
           isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, teamSlot: slot, carNo: k
         };
         if (t.isPlayer) {
@@ -732,6 +741,7 @@ RCM.Game = (function () {
       if (!raw) return null;
       S = JSON.parse(raw);
       S.legacy = loadLegacy();
+      if (S.team) { if (!S.team.style) S.team.style = 'stripes'; if (S.team.helmet === undefined) S.team.helmet = null; }
       return S;
     } catch (e) { return null; }
   }
@@ -754,7 +764,7 @@ RCM.Game = (function () {
     get state() { return S; }, set state(v) { S = v; },
     cls: cls, econ: econ, era: era, rating: rating, driverSalary: driverSalary, staffSalary: staffSalary,
     newGame: newGame, load: load, save: save, hasSave: hasSave, deleteSave: deleteSave,
-    allTeams: allTeams, teamById: teamById, buildEntries: buildEntries, engineerHint: engineerHint, rollWeather: rollWeather,
+    allTeams: allTeams, liveryColors: liveryColors, teamById: teamById, buildEntries: buildEntries, engineerHint: engineerHint, rollWeather: rollWeather,
     prize: prize, costsPerRace: costsPerRace, sponsorIncome: sponsorIncome, maxPartLevel: maxPartLevel, upgradeCost: upgradeCost,
     facilityCost: facilityCost, buyUpgrade: buyUpgrade, buyFacility: buyFacility, signingFee: signingFee, releaseFee: releaseFee,
     hireDriver: hireDriver, releaseDriver: releaseDriver, extendDriver: extendDriver, hireStaff: hireStaff,

@@ -79,6 +79,7 @@ RCM.UI = (function () {
   }
 
   function postRender(scope) {
+    if (typeof drawLivery === 'function' && (scope || root).querySelector && (scope || root).querySelector('#lvBig')) drawLivery();
     (scope || root).querySelectorAll('canvas[data-sprite]').forEach((cv) => {
       const [type, c1, c2, sc] = cv.dataset.sprite.split('|');
       const spr = SP.vehicleSprite(type, c1, c2, '#ffffff', 1);
@@ -329,11 +330,82 @@ RCM.UI = (function () {
 
   function carScore(car) { return car.engine + car.chassis + car.aero + car.reliability * 0.5; }
 
+
+  // ---------- livery editor ----------
+  const PALETTE = ['#e8443a', '#3f8de0', '#f2c94c', '#3fbf6a', '#b04fe0', '#ff8c2a', '#2ad4d4', '#ff5fa2', '#9aa4b0', '#7a4f2a', '#f0f0f0', '#4a4ae0',
+    '#8f1d1d', '#1d3f8f', '#1f6b3a', '#c9a227', '#111118', '#4a4f5c', '#a6e22e', '#ffb3c7', '#6fd3ff', '#5a2a8c', '#ff6b4a', '#c8b89a'];
+  const STYLES = [['stripes', 'Stripes'], ['solid', 'Solid'], ['inverted', 'Inverted']];
+  const PREVIEW_TYPES = ['kart', 'formula', 'gt', 'hover'];
+  let lvDraft = null;
+  const LV = () => G.liveryColors(S().team);
+  const lvGet = () => lvDraft || (lvDraft = { c1: S().team.c1, c2: S().team.c2, helmet: S().team.helmet || null, style: S().team.style || 'stripes' });
+  const lvDirty = () => { const t = S().team, d = lvGet(); return d.c1 !== t.c1 || d.c2 !== t.c2 || (d.helmet || null) !== (t.helmet || null) || d.style !== (t.style || 'stripes'); };
+  const hexOk = (c) => /^#[0-9a-f]{6}$/i.test(c || '');
+
+  function liverySwatches(which) {
+    const d = lvGet(), cur = d[which];
+    let h = PALETTE.map((c) => `<button class="swatch ${cur === c ? 'on' : ''}" style="background:${c}" aria-label="${c}" aria-pressed="${cur === c}" data-act="lvColor" data-which="${which}" data-c="${c}"></button>`).join('');
+    const pick = hexOk(cur) ? cur : '#888888';
+    h += `<label class="swatch pick ${cur && !PALETTE.includes(cur) ? 'on' : ''}" title="${T('Custom colour')}" style="background:${pick}"><input type="color" value="${pick}" data-act-input="lvPick" data-which="${which}" aria-label="${T('Custom colour')}"></label>`;
+    if (which === 'helmet') h = `<button class="swatch own ${cur ? '' : 'on'}" title="${T("Drivers' own helmets")}" data-act="lvColor" data-which="helmet" data-c="">${T('Own')}</button>` + h;
+    return `<div class="swatches" data-grp="${which}">${h}</div>`;
+  }
+
+  function liveryCard() {
+    const d = lvGet();
+    return `<div class="card livery" id="livery">
+      <h3>${T('LIVERY')}</h3>
+      <div class="lv-prev"><canvas id="lvBig" class="spr"></canvas><div class="lv-strip" id="lvStrip"></div></div>
+      <label class="lbl">${T('Main colour')}</label>${liverySwatches('c1')}
+      <label class="lbl">${T('Accent colour')}</label>${liverySwatches('c2')}
+      <label class="lbl">${T('Accent style')}</label>
+      <div class="seg-row">${STYLES.map(([k, n]) => `<button class="btn small ${d.style === k ? '' : 'alt'}" data-act="lvStyle" data-style="${k}">${T(n)}</button>`).join('')}</div>
+      <label class="lbl">${T('Helmet colour')}</label>${liverySwatches('helmet')}
+      <div class="seg-row lv-btns">
+        <button class="btn small ${lvDirty() ? '' : 'disabled'}" data-act="lvSave">${T('Save')}</button>
+        <button class="btn small alt" data-act="lvReset">${T('Reset')}</button>
+        <button class="btn small alt" data-act="lvRandom">${T('Random')}</button>
+      </div>
+      <div class="muted small" id="lvNote">${lvDirty() ? T('Unsaved changes') : T('Your colours carry through every class.')}</div>
+    </div>`;
+  }
+
+  function draftColors() {
+    const d = lvGet();
+    return d.style === 'solid' ? [d.c1, d.c1] : d.style === 'inverted' ? [d.c2, d.c1] : [d.c1, d.c2];
+  }
+
+  function drawLivery() {
+    const big = document.getElementById('lvBig'), strip = document.getElementById('lvStrip');
+    if (!big || !strip) return;
+    const d = lvGet(), [a, b] = draftColors(), hel = d.helmet || '#ffffff';
+    const draw = (cv, type, sc) => {
+      const spr = SP.vehicleSprite(type, a, b, hel, 1);
+      cv.width = spr.width * sc; cv.height = spr.height * sc;
+      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+      g.drawImage(spr, 0, 0, cv.width, cv.height);
+    };
+    draw(big, G.cls().vehicle, 6);
+    if (!strip.children.length) strip.innerHTML = PREVIEW_TYPES.map(() => '<canvas class="spr"></canvas>').join('');
+    PREVIEW_TYPES.forEach((t, i) => draw(strip.children[i], t, 2));
+    const nt = document.getElementById('lvNote');
+    if (nt) nt.textContent = lvDirty() ? T('Unsaved changes') : T('Your colours carry through every class.');
+    const sv = document.querySelector('#livery [data-act="lvSave"]');
+    if (sv) sv.classList.toggle('disabled', !lvDirty());
+  }
+
+  function lvRefreshCard() {
+    const el = document.getElementById('livery'); if (!el) return;
+    el.outerHTML = liveryCard();
+    drawLivery();
+  }
+
   SCREENS.car = function () {
     const s = S(), c = G.cls();
     const max = G.maxPartLevel();
-    let html = `<div class="card car-show">
-      ${spriteTag(c.vehicle, s.team.c1, s.team.c2, 7, 'big')}
+    let html = liveryCard();
+    html += `<div class="card car-show">
+      ${spriteTag(c.vehicle, LV().c1, LV().c2, 7, 'big')}
       <div class="muted">${T('{0} machine', c.name)}</div></div>`;
     html += `<h2 class="sec">${T('UPGRADES')}</h2>`;
     D.PARTS.forEach((p) => {
@@ -446,7 +518,7 @@ RCM.UI = (function () {
       html += D.CLASSES.map((k, i) => {
         const st = i < s.classIdx ? 'done' : i === s.classIdx ? 'cur' : 'locked';
         return `<div class="card ladder ${st}">
-          <div class="lad-spr">${spriteTag(k.vehicle, i <= s.classIdx ? s.team.c1 : '#333344', i <= s.classIdx ? s.team.c2 : '#222233', 3)}</div>
+          <div class="lad-spr">${spriteTag(k.vehicle, i <= s.classIdx ? LV().c1 : '#333344', i <= s.classIdx ? LV().c2 : '#222233', 3)}</div>
           <div class="lad-info"><b>${i + 1}. ${k.name}</b><div class="muted small">${i <= s.classIdx + 1 ? T(k.desc) : '???'}</div>
           <div class="small">${ruleTags(k)}</div></div>
           <div class="lad-st">${st === 'done' ? '&#10003;' : st === 'cur' ? '&#9654;' : '&#128274;'}</div></div>`;
@@ -577,7 +649,7 @@ RCM.UI = (function () {
     } else if (sum.canPromote) {
       const can = s.money + sum.bonus >= sum.nextEntry;
       html += `<div class="promo-box"><b>${T('PROMOTION OFFER!')}</b><br>${T('The <b>{0}</b> wants you.', sum.nextClass.name)}<br><span class="muted">${T(sum.nextClass.desc)}</span>
-        <div class="promo-spr">${spriteTag(sum.nextClass.vehicle, s.team.c1, s.team.c2, 5)}</div>
+        <div class="promo-spr">${spriteTag(sum.nextClass.vehicle, LV().c1, LV().c2, 5)}</div>
         ${T('Entry fee: <b>{0}</b>', money(sum.nextEntry))}<br><span class="muted small">${T('Your car parts reset (R&D keeps some know-how). Sponsors end. Facilities, staff and drivers stay.')}</span></div>
         <button class="btn big go ${can ? '' : 'disabled'}" data-act="nextSeason" data-choice="promote">${can ? T('MOVE UP!') : T('NOT ENOUGH MONEY')}</button>
         <button class="btn alt" data-act="nextSeason" data-choice="stay">${T('STAY ANOTHER SEASON')}</button>`;
@@ -593,7 +665,23 @@ RCM.UI = (function () {
 
   // ---------- actions ----------
   const ACTIONS = {
-    tab: (el) => { A.sfx('click'); closeModal(); show(el.dataset.tab); },
+    lvColor: (el) => { A.sfx('click'); lvGet()[el.dataset.which] = el.dataset.c || null; lvRefreshCard(); },
+    lvStyle: (el) => { A.sfx('click'); lvGet().style = el.dataset.style; lvRefreshCard(); },
+    lvSave: () => {
+      const d = lvGet(), t = S().team;
+      t.c1 = d.c1; t.c2 = d.c2; t.style = d.style; t.helmet = d.helmet || null;
+      G.save(); A.sfx('coin'); toast(T('Livery saved.')); render();
+    },
+    lvReset: () => { A.sfx('click'); lvDraft = null; lvRefreshCard(); },
+    lvRandom: () => {
+      A.sfx('click');
+      const pk = () => PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      const d = lvGet(); d.c1 = pk(); do { d.c2 = pk(); } while (d.c2 === d.c1);
+      d.style = STYLES[Math.floor(Math.random() * 3)][0];
+      d.helmet = Math.random() < 0.5 ? null : pk();
+      lvRefreshCard();
+    },
+    tab: (el) => { A.sfx('click'); closeModal(); lvDraft = null; show(el.dataset.tab); },
     lang: (el) => { A.sfx('click'); I.setLang(el.dataset.l); render(); },
     continue: () => { A.sfx('click'); if (G.load()) { A.playMusic('garage'); show('hq'); } },
     goNew: () => {
@@ -751,7 +839,7 @@ RCM.UI = (function () {
       if (r.promoted) {
         A.sfx('promote');
         modal(`<h2>${T('WELCOME TO THE')}</h2><div class="center big-title">${G.cls().name.toUpperCase()}</div>
-          <div class="promo-spr">${spriteTag(G.cls().vehicle, s.team.c1, s.team.c2, 7)}</div>
+          <div class="promo-spr">${spriteTag(G.cls().vehicle, LV().c1, LV().c2, 7)}</div>
           <p class="center">${T(G.cls().desc)}</p><p class="center muted">${ruleTags(G.cls())}</p>
           <p class="center small">${T('Your car starts from scratch. Upgrade it, sign new sponsors and check the driver market!')}</p>
           <button class="btn big" data-act="closeModal">${T('LET\'S GO!')}</button>`);
@@ -837,6 +925,13 @@ RCM.UI = (function () {
     });
     document.body.addEventListener('input', (e) => {
       const t = e.target;
+      if (t.dataset.actInput === 'lvPick') {
+        lvGet()[t.dataset.which] = t.value;
+        const lab = t.parentNode; lab.style.background = t.value; lab.classList.add('on');
+        lab.parentNode.querySelectorAll('.swatch').forEach((b) => { if (b !== lab) b.classList.remove('on'); });
+        drawLivery();
+        return;
+      }
       if (t.dataset.actInput === 'setup') {
         const k = +t.dataset.k;
         weekend.prep[k].setup = +t.value;

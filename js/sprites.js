@@ -139,7 +139,13 @@ RCM.Sprites = (function () {
 
   var cache = {};
 
+  // Menu sprites: the Gemini atlas art once loaded (same recolour as races), else the code art.
   function vehicleSprite(type, c1, c2, helmet, scale) {
+    if (!scale || scale === 1) return raceSprite(type, c1, c2, helmet);
+    return codeSprite(type, c1, c2, helmet, scale);
+  }
+
+  function codeSprite(type, c1, c2, helmet, scale) {
     scale = scale || 1;
     var key = type + c1 + c2 + helmet + scale;
     if (cache[key]) return cache[key];
@@ -175,18 +181,207 @@ RCM.Sprites = (function () {
     return c;
   }
 
+  // ---------------- Gemini pixel art (art/race/*.png) ----------------
+  // Atlases are prepared by tools/prep-race-art.py; the order lists below must match it.
+  // Everything here is optional: until an atlas has loaded (or if it fails) the
+  // code-drawn sprites, ground and props are used instead.
+  var CAR_ORDER = ['soapbox', 'kart', 'superkart', 'bike', 'formula', 'touring', 'rally', 'gt',
+    'proto', 'apex', 'eformula', 'hover', 'antigrav', 'orbital', 'ultimate'];
+  var CAR_CELL = 24, CAR_COLS = 5;
+  var GROUND_ORDER = ['grass', 'kartgrass', 'sand', 'forest', 'paving', 'desert', 'snow', 'nightgrass', 'neon', 'space',
+    'asphalt', 'gravel'];
+  var GROUND_TILE = 96, GROUND_COLS = 4;
+  var PROP_ORDER = ['tree', 'pine', 'bush', 'house', 'house2', 'tyres', 'palm', 'rock', 'umbrella', 'cactus', 'snowman', 'tent',
+    'fence', 'lamp', 'hay', 'building', 'pylon', 'tower', 'grid', 'planet', 'planet2', 'asteroid', 'star', 'station', 'skull',
+    'flag', 'water', 'flowers'];
+  var PROP_CELL = 40, PROP_COLS = 6;
+  // Deco name used by the themes -> prop atlas names (several = random variant).
+  var PROP_FOR = {
+    tree: ['tree'], bush: ['bush'], pine: ['pine'], house: ['house', 'house2'], fence: ['fence'], tyres: ['tyres'],
+    flag: ['flag'], palm: ['palm'], rock: ['rock'], umbrella: ['umbrella'], water: ['water'], building: ['building', 'house2'],
+    lamp: ['lamp'], cactus: ['cactus'], skull: ['skull'], snowman: ['snowman'], tent: ['tent'], pylon: ['pylon'],
+    tower: ['tower'], grid: ['grid'], star: ['star'], planet: ['planet', 'planet2'], asteroid: ['asteroid'],
+    hay: ['hay'], flowers: ['flowers'], station: ['station']
+  };
+  // Props that look fine turned by a quarter turn (variety).
+  var PROP_ROT = { tree: 1, pine: 1, bush: 1, house: 1, tent: 1, rock: 1, asteroid: 1, building: 1, pylon: 1, grid: 1, star: 1,
+    umbrella: 1, cactus: 1, flowers: 1, hay: 1, fence: 1 };
+
+  var art = { props: false };
+  var carBase = null;            // type -> { w, h, px: [{i, k, l}], data } facing right, body/accent pixels listed
+  var groundTiles = {}, propSprites = {};
+  var raceCache = {};
+
+  function loadImage(src, done) {
+    var img = new Image();
+    img.onload = function () { try { done(img); } catch (e) { /* keep the fallbacks */ } };
+    img.onerror = function () { /* keep the fallbacks */ };
+    img.src = src;
+  }
+
+  function slice(img, sx, sy, w, h) {
+    var cv = makeCanvas(w, h);
+    cv.getContext('2d').drawImage(img, sx, sy, w, h, 0, 0, w, h);
+    return cv;
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+    if (d > 0) {
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) h = (g - b) / d + (g < b ? 6 : 0); else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, s, l];
+  }
+  function hslToRgb(h, s, l) {
+    h = (((h % 360) + 360) % 360) / 360;
+    if (s === 0) { var v = Math.round(l * 255); return [v, v, v]; }
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    function f(t) {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    }
+    return [Math.round(f(h + 1 / 3) * 255), Math.round(f(h) * 255), Math.round(f(h - 1 / 3) * 255)];
+  }
+  function hexHsl(hex) {
+    var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+    return m ? rgbToHsl(parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)) : null;
+  }
+
+  // Cut the vehicle cells out of the atlas, trim them, turn them to face right and
+  // remember which pixels are body paint (magenta) or accent (green).
+  function prepareCars(img) {
+    var cv = slice(img, 0, 0, img.width, img.height);
+    var all = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height); // throws if the canvas is tainted
+    var out = {};
+    CAR_ORDER.forEach(function (name, n) {
+      var cx = (n % CAR_COLS) * CAR_CELL, cy = Math.floor(n / CAR_COLS) * CAR_CELL;
+      var x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, x, y;
+      for (y = 0; y < CAR_CELL; y++) {
+        for (x = 0; x < CAR_CELL; x++) {
+          if (all.data[((cy + y) * all.width + cx + x) * 4 + 3] > 0) {
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+          }
+        }
+      }
+      if (x1 < 0) return;
+      var sw = x1 - x0 + 1, sh = y1 - y0 + 1;
+      var w = sh, h = sw; // quarter turn clockwise: up -> right
+      var data = new Uint8ClampedArray(w * h * 4), px = [], hp = [];
+      for (y = 0; y < sh; y++) {
+        for (x = 0; x < sw; x++) {
+          var si = ((cy + y0 + y) * all.width + cx + x0 + x) * 4;
+          var di = (x * w + (sh - 1 - y)) * 4;
+          for (var c = 0; c < 4; c++) data[di + c] = all.data[si + c];
+          if (data[di + 3] === 0) continue;
+          var hsl = rgbToHsl(data[di], data[di + 1], data[di + 2]);
+          var k = 0;
+          if (hsl[1] >= 0.35 && hsl[2] >= 0.1 && hsl[2] <= 0.92) {
+            if (hsl[0] >= 265 && hsl[0] <= 345) k = 1; else if (hsl[0] >= 85 && hsl[0] <= 160) k = 2;
+          }
+          // The soapbox is wooden: its dark brown planks take the team colour (skin stays).
+          if (!k && name === 'soapbox' && hsl[1] >= 0.3 && hsl[2] <= 0.5 && hsl[0] >= 15 && hsl[0] <= 45) k = 1;
+          if (k) px.push({ i: di, k: k, l: hsl[2] });
+          // Near-white pixels inside the cockpit area are the helmet.
+          else if (hsl[1] < 0.2 && hsl[2] >= 0.82) {
+            var rx = (sh - 1 - y) / w, ry = x / h;
+            if (rx > 0.25 && rx < 0.7 && ry > 0.25 && ry < 0.75) hp.push({ i: di, l: hsl[2] });
+          }
+        }
+      }
+      out[name] = { w: w, h: h, px: px, hp: hp, data: data };
+    });
+    carBase = out;
+  }
+
+  // Race sprite facing right: body magenta -> c1, accent green -> c2, shading kept.
+  // Falls back to the code-drawn vehicle until the art is ready.
+  function raceSprite(type, c1, c2, helmet) {
+    var base = carBase && carBase[type];
+    var t1 = base && hexHsl(c1), t2 = base && hexHsl(c2);
+    if (!t1 || !t2) return codeSprite(type, c1, c2, helmet, 1);
+    var hh = helmet && helmet.toLowerCase() !== '#ffffff' && helmet.toLowerCase() !== '#fff' ? hexHsl(helmet) : null;
+    if (hh && hh[2] > 0.93 && hh[1] < 0.1) hh = null;
+    var key = type + c1 + c2 + (hh ? helmet : '');
+    if (raceCache[key]) return raceCache[key];
+    var data = new Uint8ClampedArray(base.data);
+    for (var n = 0; n < base.px.length; n++) {
+      var p = base.px[n], t = p.k === 1 ? t1 : t2;
+      var rgb = hslToRgb(t[0], t[1], Math.max(0.04, Math.min(0.96, t[2] + (p.l - 0.5) * 0.9)));
+      data[p.i] = rgb[0]; data[p.i + 1] = rgb[1]; data[p.i + 2] = rgb[2];
+    }
+    if (hh) for (n = 0; n < base.hp.length; n++) {
+      var q = base.hp[n];
+      var hr = hslToRgb(hh[0], hh[1], Math.max(0.04, Math.min(0.96, hh[2] + (q.l - 0.9) * 0.8)));
+      data[q.i] = hr[0]; data[q.i + 1] = hr[1]; data[q.i + 2] = hr[2];
+    }
+    var cv = makeCanvas(base.w, base.h);
+    cv.getContext('2d').putImageData(new ImageData(data, base.w, base.h), 0, 0);
+    raceCache[key] = cv;
+    return cv;
+  }
+
+  function initArt() {
+    if (typeof Image === 'undefined' || typeof document === 'undefined') return;
+    loadImage('art/race/cars.png', function (img) { try { prepareCars(img); } catch (e) { carBase = null; }
+      // Menus drew the old art until now: redraw whatever is showing.
+      if (carBase && RCM.UI && RCM.UI.render) { try { RCM.UI.render(); } catch (e) { /* ignore */ } }
+    });
+    loadImage('art/race/ground.png', function (img) {
+      GROUND_ORDER.forEach(function (name, i) {
+        groundTiles[name] = slice(img, (i % GROUND_COLS) * GROUND_TILE, Math.floor(i / GROUND_COLS) * GROUND_TILE, GROUND_TILE, GROUND_TILE);
+      });
+    });
+    loadImage('art/race/props.png', function (img) {
+      PROP_ORDER.forEach(function (name, i) {
+        propSprites[name] = slice(img, (i % PROP_COLS) * PROP_CELL, Math.floor(i / PROP_COLS) * PROP_CELL, PROP_CELL, PROP_CELL);
+      });
+      art.props = true;
+    });
+  }
+
+  function groundPattern(g, name) {
+    return groundTiles[name] ? g.createPattern(groundTiles[name], 'repeat') : null;
+  }
+
+  // Draw a prop from the atlas; false if there is none (caller falls back to drawDeco).
+  function drawProp(g, type, x, y, r) {
+    var names = PROP_FOR[type];
+    if (!art.props || !names) return false;
+    var spr = propSprites[names[names.length > 1 ? r.int(0, names.length) : 0]];
+    if (!spr) return false;
+    x = Math.round(x); y = Math.round(y);
+    var h = PROP_CELL / 2;
+    if (PROP_ROT[type]) {
+      g.save(); g.translate(x, y); g.rotate(r.int(0, 4) * Math.PI / 2);
+      g.drawImage(spr, -h, -h); g.restore();
+    } else g.drawImage(spr, x - h, y - h);
+    return true;
+  }
+
+  initArt();
+
   // ---------------- track themes ----------------
   var THEMES = {
-    suburb: { ground: '#4f9a3f', ground2: '#438a35', road: '#5c5c66', edge: '#e8e8e8', deco: ['tree', 'house', 'bush', 'tree', 'fence'] },
-    kartpark: { ground: '#58a447', ground2: '#4c933c', road: '#4a4a52', edge: '#f0f0f0', deco: ['tyres', 'tree', 'bush', 'tyres', 'flag'] },
-    coast: { ground: '#e3cf8a', ground2: '#d8c27a', road: '#55555f', edge: '#ffffff', deco: ['palm', 'rock', 'umbrella', 'palm', 'water'] },
-    forest: { ground: '#3d7d34', ground2: '#336e2c', road: '#50505a', edge: '#e8e8e8', deco: ['pine', 'tree', 'pine', 'rock', 'bush'] },
-    city: { ground: '#6a6a72', ground2: '#62626a', road: '#3e3e46', edge: '#f2d24c', deco: ['building', 'building', 'tree', 'lamp', 'building'] },
-    desert: { ground: '#d99a52', ground2: '#cc8d47', road: '#6b5a48', edge: '#f4e2c2', deco: ['cactus', 'rock', 'rock', 'cactus', 'skull'] },
-    snow: { ground: '#e8eef4', ground2: '#dbe3ec', road: '#8a8f99', edge: '#4a90d9', deco: ['pine', 'pine', 'rock', 'snowman', 'pine'] },
-    night: { ground: '#22402a', ground2: '#1d3824', road: '#3a3a44', edge: '#cfcfcf', deco: ['pine', 'tree', 'lamp', 'pine', 'tent'] },
-    neon: { ground: '#1a0f2e', ground2: '#21143a', road: '#2a1f48', edge: '#ff4fd8', edge2: '#4ff0ff', deco: ['pylon', 'tower', 'grid', 'pylon', 'tower'] },
-    space: { ground: '#06060f', ground2: '#0b0b1c', road: '#1e2a5a', edge: '#6fb8ff', edge2: '#c46fff', deco: ['star', 'star', 'planet', 'asteroid', 'star'] }
+    suburb: { tex: 'kartgrass', ground: '#4f9a3f', ground2: '#438a35', road: '#5c5c66', edge: '#e8e8e8', deco: ['tree', 'house', 'bush', 'tree', 'fence', 'flowers'] },
+    kartpark: { tex: 'grass', ground: '#58a447', ground2: '#4c933c', road: '#4a4a52', edge: '#f0f0f0', deco: ['tyres', 'tree', 'bush', 'tyres', 'flag', 'hay'] },
+    coast: { tex: 'sand', ground: '#e3cf8a', ground2: '#d8c27a', road: '#55555f', edge: '#ffffff', deco: ['palm', 'rock', 'umbrella', 'palm', 'water'] },
+    forest: { tex: 'forest', ground: '#3d7d34', ground2: '#336e2c', road: '#50505a', edge: '#e8e8e8', deco: ['pine', 'tree', 'pine', 'rock', 'bush'] },
+    city: { tex: 'paving', ground: '#6a6a72', ground2: '#62626a', road: '#3e3e46', edge: '#f2d24c', deco: ['building', 'building', 'tree', 'lamp', 'building'] },
+    desert: { tex: 'desert', ground: '#d99a52', ground2: '#cc8d47', road: '#6b5a48', edge: '#f4e2c2', deco: ['cactus', 'rock', 'rock', 'cactus', 'skull'] },
+    snow: { tex: 'snow', ground: '#e8eef4', ground2: '#dbe3ec', road: '#8a8f99', edge: '#4a90d9', deco: ['pine', 'pine', 'rock', 'snowman', 'pine'] },
+    night: { tex: 'nightgrass', ground: '#22402a', ground2: '#1d3824', road: '#3a3a44', edge: '#cfcfcf', deco: ['pine', 'tree', 'lamp', 'pine', 'tent'] },
+    neon: { tex: 'neon', ground: '#1a0f2e', ground2: '#21143a', road: '#2a1f48', edge: '#ff4fd8', edge2: '#4ff0ff', deco: ['pylon', 'tower', 'grid', 'pylon', 'tower'] },
+    space: { tex: 'space', ground: '#06060f', ground2: '#0b0b1c', road: '#1e2a5a', edge: '#6fb8ff', edge2: '#c46fff', deco: ['star', 'star', 'planet', 'asteroid', 'star', 'station'] }
   };
 
   function drawDeco(g, type, x, y, r) {
@@ -275,8 +470,11 @@ RCM.Sprites = (function () {
 
     // Ground with pixel noise.
     g.fillStyle = th.ground; g.fillRect(0, 0, W, H);
-    g.fillStyle = th.ground2;
-    for (var i = 0; i < W * H / 40; i++) g.fillRect(r.int(0, W), r.int(0, H), r.int(1, 3), 1);
+    var gp = groundPattern(g, th.tex), i;
+    if (gp) { g.fillStyle = gp; g.fillRect(0, 0, W, H); } else {
+      g.fillStyle = th.ground2;
+      for (i = 0; i < W * H / 40; i++) g.fillRect(r.int(0, W), r.int(0, H), r.int(1, 3), 1);
+    }
     if (track.theme === 'space') {
       g.fillStyle = 'rgba(80,60,160,0.12)';
       for (i = 0; i < 6; i++) { g.beginPath(); g.arc(r.range(0, W), r.range(0, H), r.range(60, 160), 0, Math.PI * 2); g.fill(); }
@@ -300,7 +498,10 @@ RCM.Sprites = (function () {
         if (dd < minD) minD = dd;
       }
       var clear = tw / 2 + 22;
-      if (minD > clear * clear) drawDeco(g, r.pick(th.deco), dx, dy, r);
+      if (minD > clear * clear) {
+        var dtype = r.pick(th.deco);
+        if (!drawProp(g, dtype, dx, dy, r)) drawDeco(g, dtype, dx, dy, r);
+      }
     }
 
     g.lineJoin = 'round'; g.lineCap = 'round';
@@ -313,6 +514,12 @@ RCM.Sprites = (function () {
     // Edge then road surface.
     g.strokeStyle = th.edge; g.lineWidth = tw + 3; path(); g.stroke();
     g.strokeStyle = track.gravel ? '#8a7254' : th.road; g.lineWidth = tw; path(); g.stroke();
+    // Surface texture on top: gravel for gravel classes, a faint asphalt grain otherwise.
+    var rp = groundPattern(g, track.gravel ? 'gravel' : 'asphalt');
+    if (rp) {
+      g.globalAlpha = track.gravel ? 0.9 : (track.theme === 'neon' || track.theme === 'space' ? 0.12 : 0.3);
+      g.strokeStyle = rp; g.lineWidth = tw; path(); g.stroke(); g.globalAlpha = 1;
+    }
     // Road texture.
     g.fillStyle = 'rgba(0,0,0,0.08)';
     for (k = 0; k < N; k++) {
@@ -426,5 +633,5 @@ RCM.Sprites = (function () {
     return { canvas: cv, scale: s, ox: ox, oy: oy };
   }
 
-  return { vehicleSprite: vehicleSprite, renderTrack: renderTrack, miniMap: miniMap, makeCanvas: makeCanvas, THEMES: THEMES, MAPS: MAPS };
+  return { vehicleSprite: vehicleSprite, raceSprite: raceSprite, renderTrack: renderTrack, miniMap: miniMap, makeCanvas: makeCanvas, THEMES: THEMES, MAPS: MAPS };
 })();

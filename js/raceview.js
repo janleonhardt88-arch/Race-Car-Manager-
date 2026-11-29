@@ -148,11 +148,20 @@ RCM.RaceView = (function () {
         };
         btnRow.appendChild(boostBtn);
       }
+      var turboBtn = null;
+      if (rules.energy === 'none') {
+        turboBtn = el('button', 'btn-turbo', '');
+        turboBtn.onclick = function () {
+          if (race.command(c.id, 'turbo')) { A.sfx('turbo'); A.voice && A.voice('turbo'); try { navigator.vibrate && navigator.vibrate(30); } catch (e) { /* ignore */ } } else A.sfx('error');
+          syncPanel();
+        };
+        btnRow.appendChild(turboBtn);
+      }
       p.appendChild(btnRow);
       var bars = el('div', 'ctrl-bars');
       p.appendChild(bars);
       controls.appendChild(p);
-      return { car: c, el: p, modes: modes, pitBtn: pitBtn, boostBtn: boostBtn, head: head, bars: bars };
+      return { car: c, el: p, modes: modes, pitBtn: pitBtn, boostBtn: boostBtn, turboBtn: turboBtn, pitWas: false, head: head, bars: bars };
     });
 
     function syncPanel() {
@@ -165,6 +174,17 @@ RCM.RaceView = (function () {
           pn.pitBtn.classList.toggle('on', !!c.pitReq || c.status === 'pit');
           pn.pitBtn.textContent = c.status === 'pit' ? t('IN PIT') : c.pitReq ? (rules.shield ? t('BOXING') : t('BOX {0}', t(D.TYRES[c.pitReq].name).charAt(0))) : (rules.shield ? t('RECHARGE') : t('PIT'));
         }
+        if (pn.turboBtn) {
+          var dots = '';
+          for (var td = 0; td < 3; td++) dots += td < c.turbo ? '●' : '○';
+          var tb = pn.turboBtn;
+          tb.innerHTML = t('TURBO') + '<br><span class="tdots">' + dots + '</span>';
+          var tOff = c.turbo <= 0 || race.sc > 0 || c.status !== 'run' || race.time < 4;
+          tb.disabled = tOff && c.turboT <= 0;
+          tb.classList.toggle('ready', !tOff && c.turboT <= 0);
+          tb.classList.toggle('on', c.turboT > 0);
+        }
+        if (c.status === 'pit' && c.pitPhase === 2) { if (!pn.pitWas) { pn.pitWas = true; A.sfx('pitstop'); } } else pn.pitWas = false;
         if (pn.boostBtn) {
           var ready = rules.energy === 'boost' ? c.energy >= 30 : c.energy >= 8;
           pn.boostBtn.classList.toggle('ready', ready && c.boostT <= 0);
@@ -217,10 +237,13 @@ RCM.RaceView = (function () {
         else if (ev.type === 'mistake' && ev.mine) A.sfx('spin');
         else if (ev.type === 'pass' && ev.mine) {
           var car = race.cars.filter(function (c) { return c.id === ev.car; })[0];
-          A.sfx(car && car.e.isPlayer ? 'pass' : 'lost');
-        } else if (ev.type === 'pit' && ev.mine) A.sfx('pit');
+          A.sfx(car && car.e.isPlayer ? 'overtake' : 'lost');
+        } else if (ev.type === 'contact' && ev.mine) {
+          A.sfx('contact');
+        } else if (ev.type === 'pit' && ev.mine) { A.sfx('pit'); A.voice && A.voice('box'); }
         else if (ev.type === 'win') A.sfx('flag');
         else if (ev.type === 'sc') A.sfx('light');
+        if (ev.type === 'info' && race.lastLapAnnounced && !race._voicedLast) { race._voicedLast = true; A.voice && A.voice('lastlap'); }
       }
       if (silent && race.events.length) ticker.textContent = race.events[race.events.length - 1].text;
     }
@@ -257,10 +280,9 @@ RCM.RaceView = (function () {
     }
 
     // ---------- render ----------
-    var spriteCache = {};
+    // Gemini art once loaded (cached per vehicle + team colours inside Sprites), else the code-drawn sprite.
     function sprite(c) {
-      if (!spriteCache[c.id]) spriteCache[c.id] = SP.vehicleSprite(cls.vehicle, c.e.color, c.e.color2 || U.shade(c.e.color, -60), c.e.helmet);
-      return spriteCache[c.id];
+      return SP.raceSprite(cls.vehicle, c.e.color, c.e.color2 || U.shade(c.e.color, -60), c.e.helmet);
     }
 
     var darkCv = SP.makeCanvas(VW, VH), dg = darkCv.getContext('2d');
@@ -331,6 +353,10 @@ RCM.RaceView = (function () {
         var bx = sx - Math.cos(p.a) * spr.width / 2, by = sy - Math.sin(p.a) * spr.width / 2;
         if (c.spinT > 0 || c.offT > 0) spawn(bx, by, U.R.range(-6, 6), U.R.range(-6, 6), 0.6, track.gravel || c.offT > 0 ? '#c8a878' : '#dddddd', 2);
         if (c.sparks > 0) spawn(sx, sy, U.R.range(-30, 30), U.R.range(-30, 30), 0.25, U.R.pick(['#ffe640', '#ff9a20', '#fff']), 1);
+        if (c.turboT > 0 && c.status === 'run') {
+          spawn(bx, by, -Math.cos(p.a) * 30 + U.R.range(-6, 6), -Math.sin(p.a) * 30 + U.R.range(-6, 6), 0.3, U.R.pick(['#ff5a1e', '#ffb020', '#fff2a0']), 3);
+          spawn(bx, by, -Math.cos(p.a) * 18, -Math.sin(p.a) * 18, 0.2, '#ffffff', 2);
+        }
         if (c.boostT > 0 && c.status === 'run') spawn(bx, by, -Math.cos(p.a) * 20, -Math.sin(p.a) * 20, 0.25, U.R.pick(['#4ff0ff', '#ffffff', '#ffb020']), 2);
         if (track.gravel && c.v > race.K * 0.5 && U.R.chance(0.4)) spawn(bx, by, U.R.range(-4, 4), U.R.range(-4, 4), 0.5, '#b8946a', 2);
         if (race.wetness > 0.4 && c.v > race.K * 0.4 && U.R.chance(0.5)) spawn(bx, by, U.R.range(-3, 3), U.R.range(-3, 3), 0.35, 'rgba(200,220,255,0.7)', 1);
@@ -455,13 +481,13 @@ RCM.RaceView = (function () {
       if (phase === 'countdown') {
         countdown += dt;
         var n = Math.min(5, Math.floor(countdown / 0.6));
-        if (n > lights) { lights = n; A.sfx('light'); }
+        if (n > lights) { lights = n; A.sfx('countdown'); }
         Array.prototype.forEach.call(lightsEl.children, function (s, i) { s.classList.toggle('on', i < lights); });
         if (countdown > 3.0 + Math.random() * 0.02 && countdown > 3.4) {
           phase = 'race';
           lightsEl.classList.add('go');
           Array.prototype.forEach.call(lightsEl.children, function (s) { s.classList.remove('on'); });
-          A.sfx('go');
+          A.sfx('go'); A.voice && A.voice('start');
           ticker.textContent = t('LIGHTS OUT AND AWAY WE GO!');
           setTimeout(function () { lightsEl.style.display = 'none'; }, 900);
         }
@@ -493,6 +519,8 @@ RCM.RaceView = (function () {
       bannerEl.innerHTML = '<div class="flag"></div><div>' + (b === 1 ? t('VICTORY!') : b <= 3 ? t('PODIUM!') : t('FINISHED')) + '</div>';
       bannerEl.classList.add('show');
       if (b <= 3) A.sfx('win');
+      if (b === 1) A.voice && A.voice('win');
+      A.playMusic('results');
       var btn = el('button', 'btn big race-results-btn', t('RESULTS') + ' &#9654;');
       btn.onclick = function () { A.sfx('click'); stop(); opts.onFinish(race); };
       controls.innerHTML = '';
@@ -503,11 +531,13 @@ RCM.RaceView = (function () {
       alive = false;
       cancelAnimationFrame(raf);
       A.engineStop();
+      A.stopMusic();
     }
 
     var kind = cls.vehicle === 'soapbox' ? 'soap' : rules.bike ? 'bike' : rules.energy === 'battery' ? 'electric' : rules.shield ? 'future' : 'combustion';
     A.engineStart(kind);
-    A.stopMusic();
+    var clsIdx = Math.max(0, D.CLASSES.indexOf(cls));
+    A.playMusic(clsIdx >= 12 ? 'race_future' : clsIdx >= 6 ? 'race' : 'race_early');
     updateBoard();
     raf = requestAnimationFrame(frame);
     return { stop: stop };
