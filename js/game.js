@@ -66,16 +66,22 @@ RCM.Game = (function () {
     var teams = [];
     S.ai = teams;
     var strengths = [0.95, 0.8, 0.65, 0.5, 0.35].map(function (s) { return U.clamp(s + r.range(-0.08, 0.08), 0.1, 1); });
-    var early = Math.min(1, 0.45 + ci * 0.2);
+    // Rival cars start relative to the player's car at class entry (after a
+    // promotion the player's parts drop, so absolute levels left them 4-5
+    // levels behind). Top team ~+2, midfield level, back-markers ~-1.
+    var base = 0, np = 0;
+    for (var pk in S.car) { base += S.car[pk]; np++; }
+    base = np ? base / np : 1;
+    S.classBase = base;
     for (var i = 0; i < 5; i++) {
       var s = strengths[i];
       var t = {
         id: 'ai' + i + '_' + U.uid().slice(0, 4), name: teamName(r, ci, used), c1: colors[i], c2: U.shade(colors[i], -60),
         strength: s, car: {}, drivers: []
       };
-      D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(s * 6 * early + r.range(-1, 1)), 0, 10); });
+      D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(base + AI_CAR_SPREAD * (s - 0.5) + aiEdge(ci) + r.range(-0.6, 0.6)), 0, 10); });
       for (var k = 0; k < 2; k++) {
-        var dr = genDriver(r, c.tier, { bias: (s - 0.5) * 12, spread: 4 });
+        var dr = genDriver(r, c.tier, { bias: (s - 0.5) * AI_DRIVER_SPREAD, spread: 4 });
         uniqueName(dr, r);
         t.drivers.push(dr);
       }
@@ -602,7 +608,11 @@ RCM.Game = (function () {
     return 10 + Math.max(0, 20 - S.seasonNo) + Math.round(S.stats.titles * 0.5);
   }
 
-  var AI_CREEP_MAX = 2.5; // how far rival cars improve while you stay in a class (was 3)
+  var AI_CAR_SPREAD = 3.0;    // car-level spread between strongest and weakest rival at class entry
+  var AI_DRIVER_SPREAD = 8;   // driver-rating spread between rival teams (was 12)
+  var AI_CREEP_MAX = 2.5;
+  // Extra rival car edge that grows with the class: gentle early, tougher late.
+  function aiEdge(ci) { return 0.2 + ci * 0.09; } // how far rival cars improve while you stay in a class (was 3)
   var WEAR_ABOVE = 9; // parts above this level lose one level between seasons
   // choice: 'stay' | 'promote'
   function finishSeason(choice) {
@@ -661,14 +671,16 @@ RCM.Game = (function () {
       S.ai.forEach(function (t) {
         t.strength = U.clamp(t.strength + r.range(-0.12, 0.14), 0.15, 1);
         D.PARTS.forEach(function (p) {
-          var target = Math.round(t.strength * 6.5 * Math.min(1, 0.55 + S.classIdx * 0.2) + Math.min(AI_CREEP_MAX, S.classSeasons * 0.5));
+          if (S.classBase == null) { var sb = 0, nb = 0; for (var bk in S.car) { sb += S.car[bk]; nb++; } S.classBase = nb ? sb / nb : 1; }
+          var cb = S.classBase;
+          var target = Math.round(cb + AI_CAR_SPREAD * (t.strength - 0.5) + aiEdge(S.classIdx) + Math.min(AI_CREEP_MAX, S.classSeasons * 0.8));
           if (t.car[p.id] < target) t.car[p.id]++;
           else if (t.car[p.id] > target + 1) t.car[p.id]--;
           t.car[p.id] = U.clamp(t.car[p.id] + (r.chance(0.3) ? r.int(-1, 1) : 0), 0, 10);
         });
         t.drivers.forEach(function (d, i) {
           d.age++;
-          if (d.age > 33 || r.chance(0.2)) { t.drivers[i] = genDriver(r, cls().tier, { bias: (t.strength - 0.5) * 12, spread: 4 }); uniqueName(t.drivers[i], r); }
+          if (d.age > 33 || r.chance(0.2)) { t.drivers[i] = genDriver(r, cls().tier, { bias: (t.strength - 0.5) * AI_DRIVER_SPREAD, spread: 4 }); uniqueName(t.drivers[i], r); }
         });
       });
       // Development race: cutting-edge parts are outdated by next season.
