@@ -19,8 +19,8 @@ const { chromium, devices } = require('playwright');
   await p.waitForTimeout(300);
   await shot('02-hq');
   for (const t of ['team', 'car', 'office', 'season']) { await p.click(`#tabs [data-tab=${t}]`); await p.waitForTimeout(200); await shot('03-' + t); }
-  await p.click('[data-act=seasonTab][data-t=ladder]'); await shot('03-ladder');
-  await p.click('#tabs [data-tab=office]'); await p.click('[data-act=sign]'); await p.waitForTimeout(200);
+  await p.click('[data-act=sub][data-s=season][data-k=ladder]'); await shot('03-ladder');
+  await p.click('#tabs [data-tab=office]'); await p.click('[data-act=sub][data-s=office][data-k=sponsors]'); await p.click('[data-act=sign]'); await p.waitForTimeout(200);
   await p.click('#tabs [data-tab=hq]');
   await p.click('[data-act=weekend]'); await p.waitForTimeout(200); await shot('04-prerace');
   await p.click('[data-act=quali]'); await p.waitForTimeout(200); await shot('05-quali');
@@ -32,7 +32,7 @@ const { chromium, devices } = require('playwright');
   await p.waitForTimeout(1500); await shot('08-race-done');
   // in-page confirm dialog check
   await p.click('.race-results-btn'); await p.click('[data-act=afterResults]');
-  await p.click('#tabs [data-tab=team]'); await p.click('[data-act=hire][data-seat="0"]'); await p.waitForTimeout(200); await shot('08b-ask');
+  await p.click('#tabs [data-tab=team]'); await p.click('[data-act=sub][data-s=team][data-k=market]'); await p.click('[data-act=mkToggle]'); await p.click('[data-act=hire][data-seat="0"]'); await p.waitForTimeout(200); await shot('08b-ask');
   await p.click('[data-act=askYes]'); await p.waitForTimeout(200);
   await p.click('#tabs [data-tab=hq]'); await p.click('[data-act=weekend]'); await p.click('[data-act=quali]'); await p.click('[data-act=startRace]');
   await p.waitForTimeout(4000); await p.click('.race-speed button:last-child'); await p.click('.race-speed button:last-child'); await p.waitForTimeout(800);

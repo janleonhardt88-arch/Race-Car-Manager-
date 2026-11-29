@@ -6,7 +6,6 @@ RCM.UI = (function () {
   const T = RCM.t;
   let root, topbar, screenEl, tabsEl, modalEl, toastEl;
   let current = 'title';
-  let seasonTab = 'calendar';
   let weekend = null;   // race weekend session data
   let openStaff = null;
 
@@ -19,7 +18,7 @@ RCM.UI = (function () {
     'During races, use <b>PUSH</b> to attack, <b>SAVE</b> to protect tyres and battery, and <b>PIT</b> to change tyres when it rains.'
   ];
 
-  const TABS = [['hq', '&#127968;', 'HQ'], ['team', '&#128101;', 'TEAM'], ['car', '&#128295;', 'CAR'], ['office', '&#128188;', 'OFFICE'], ['season', '&#127942;', 'SEASON']];
+  const TABS = [['hq', 'HQ'], ['team', 'TEAM'], ['car', 'CAR'], ['office', 'OFFICE'], ['season', 'SEASON']];
 
   // ---------- helpers ----------
   const S = () => G.state;
@@ -108,8 +107,8 @@ RCM.UI = (function () {
 
   // ---------- frame ----------
   function renderTabs() {
-    tabsEl.innerHTML = TABS.map(([id, icon, label]) =>
-      `<button data-act="tab" data-tab="${id}" class="${current === id ? 'on' : ''}"><span class="ti">${icon}</span>${T(label)}</button>`).join('');
+    tabsEl.innerHTML = TABS.map(([id, label]) =>
+      `<button data-act="tab" data-tab="${id}" class="${current === id ? 'on' : ''}"><span class="ti">${icon(id)}</span>${T(label)}</button>`).join('');
   }
 
   function renderTop() {
@@ -164,9 +163,43 @@ RCM.UI = (function () {
 
   // art helpers: class backdrop and hashed portraits (no saved state needed)
   function bgStyle(ci) {
-    const f = ci <= 3 ? 'art/bg-grassroots.jpg' : ci <= 11 ? 'art/bg-circuit.jpg' : ci <= 13 ? 'art/bg-neon.jpg' : 'art/bg-space.jpg';
-    return `background-image:linear-gradient(rgba(10,10,18,0.55),rgba(10,10,18,0.82)),url(${f})`;
+    return `background-image:linear-gradient(rgba(10,10,18,0.45),rgba(10,10,18,0.85)),url(${eraArt(ci)})`;
   }
+
+  // Painted HD menu art (prepared by tools/prep-ui-art.py). Every path is a full
+  // literal so the single-file build can inline them.
+  const UI_ART = {
+    garage: 'art/ui/garage.jpg',
+    era: ['art/ui/era-0.jpg', 'art/ui/era-1.jpg', 'art/ui/era-2.jpg', 'art/ui/era-3.jpg', 'art/ui/era-4.jpg', 'art/ui/era-5.jpg'],
+    icon: {
+      hq: 'art/ui/icon-hq.png', team: 'art/ui/icon-team.png', car: 'art/ui/icon-car.png', office: 'art/ui/icon-office.png', season: 'art/ui/icon-season.png',
+      money: 'art/ui/icon-money.png', upgrade: 'art/ui/icon-upgrade.png', gear: 'art/ui/icon-gear.png', warning: 'art/ui/icon-warning.png',
+      tyre: 'art/ui/icon-tyre.png', battery: 'art/ui/icon-battery.png', shield: 'art/ui/icon-shield.png', bolt: 'art/ui/icon-bolt.png',
+      flag: 'art/ui/icon-flag.png', star: 'art/ui/icon-star.png', calendar: 'art/ui/icon-calendar.png'
+    },
+    // bronze, silver, gold, grand, cosmic
+    trophy: ['art/ui/trophy-0.png', 'art/ui/trophy-1.png', 'art/ui/trophy-2.png', 'art/ui/trophy-3.png', 'art/ui/trophy-4.png'],
+    sponsor: {
+      "Auntie Pat's Pies": 'art/ui/sponsor-auntie-pat-s-pies.jpg', 'Fizz Pop Soda': 'art/ui/sponsor-fizz-pop-soda.jpg',
+      'Sparkle Car Wash': 'art/ui/sponsor-sparkle-car-wash.jpg', 'Bubble Gum Co.': 'art/ui/sponsor-bubble-gum-co.jpg',
+      'TurboCola': 'art/ui/sponsor-turbocola.jpg', 'Gripmaster Tyres': 'art/ui/sponsor-gripmaster-tyres.jpg',
+      'Velocity Bank': 'art/ui/sponsor-velocity-bank.jpg', 'Hyperlube Oil': 'art/ui/sponsor-hyperlube-oil.jpg',
+      'Krono Watches': 'art/ui/sponsor-krono-watches.jpg', 'Bolt Couriers': 'art/ui/sponsor-bolt-couriers.jpg',
+      'Paragon Petrol': 'art/ui/sponsor-paragon-petrol.jpg', 'Nebula Noodles': 'art/ui/sponsor-nebula-noodles.jpg',
+      'Quantum Snacks': 'art/ui/sponsor-quantum-snacks.jpg', 'Galactic Bank': 'art/ui/sponsor-galactic-bank.jpg',
+      'Plasma Pop': 'art/ui/sponsor-plasma-pop.jpg', 'Meteor Mints': 'art/ui/sponsor-meteor-mints.jpg'
+    }
+  };
+  // eras.jpg panels: soapbox, karts, classic single-seaters/bikes, GT/endurance, neon e-racing, space
+  function eraOf(ci) { return ci <= 0 ? 0 : ci <= 2 ? 1 : ci <= 7 ? 2 : ci <= 10 ? 3 : ci <= 12 ? 4 : 5; }
+  function eraArt(ci) { return UI_ART.era[eraOf(ci)]; }
+  function icon(name, cls) { return UI_ART.icon[name] ? `<img class="ico ${cls || ''}" src="${UI_ART.icon[name]}" alt="" draggable="false">` : ''; }
+  // trophy for a season result: 3rd bronze, 2nd silver, title gold (grand in the top tier, cosmic in the Ultimate League)
+  function trophyFor(pos, ci) {
+    if (pos === 1) return ci >= D.CLASSES.length - 1 ? 4 : ci >= 9 ? 3 : 2;
+    return pos === 2 ? 1 : pos === 3 ? 0 : -1;
+  }
+  function trophyImg(k, cls) { return k >= 0 ? `<img class="trophy ${cls || ''}" src="${UI_ART.trophy[k]}" alt="" draggable="false">` : ''; }
   // Face strip: 0 kid, 1 old mechanic, 2 engineer, 3 young woman, 4 helmeted driver, 5 sci-fi helmet, 6-15 adults (7/11/15 old).
   // Pick is deterministic per person and age-aware: kids and teens get kid/helmet faces, old faces only for older people.
   function portrait(key, size, age) {
@@ -232,6 +265,39 @@ RCM.UI = (function () {
       </div>`;
   };
 
+  // ---------- sub-tabs (remembered per screen) ----------
+  const SUB_DEFAULT = { team: 'drivers', car: 'upgrades', office: 'finances', season: 'standings' };
+  const sub = (function () {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('rcm_ui_sub')); } catch (e) { /* ignore */ }
+    return Object.assign({}, SUB_DEFAULT, saved || {});
+  })();
+  function setSub(screen, key) {
+    sub[screen] = key;
+    try { localStorage.setItem('rcm_ui_sub', JSON.stringify(sub)); } catch (e) { /* ignore */ }
+  }
+  // items: [key, translated label, badge?]
+  function subBar(screen, items) {
+    if (!items.some((it) => it[0] === sub[screen])) sub[screen] = items[0][0];
+    return `<div class="subtabs" role="tablist">${items.map(([k, label, badge]) =>
+      `<button role="tab" aria-selected="${sub[screen] === k}" class="${sub[screen] === k ? 'on' : ''}" data-act="sub" data-s="${screen}" data-k="${k}">${label}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')}</div>`;
+  }
+  function seg(act, cur, items, extra) {
+    return `<div class="seg">${items.map(([k, label]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-k="${k}" ${extra || ''}>${label}</button>`).join('')}</div>`;
+  }
+
+  let newsOpen = false, openMarket = null, standView = 'teams', lvTarget = 'c1';
+
+  // portrait with the helmet colour as a small badge
+  function face(d, size) {
+    return `<span class="face">${portrait(d.id || d.first + d.last, size, d.age)}<span class="helmet sm" style="background:${d.helmet}"></span></span>`;
+  }
+  function potStars(d) { return stars(Math.round(U.clamp((d.potential - G.cls().tier + 20) / 8, 1, 5)), 5); }
+  function statGrid(d) {
+    const t = G.cls().tier;
+    return `<div class="stats2">${statBar('Pace', d.pace, t)}${statBar('Consist.', d.consistency, t)}${statBar('Racecraft', d.racecraft, t)}${statBar('Tyres', d.tyres, t)}</div>`;
+  }
+
   SCREENS.hq = function () {
     const s = S(), c = G.cls();
     let html = '';
@@ -245,99 +311,99 @@ RCM.UI = (function () {
       const ev = s.calendar[s.raceIdx];
       const tr = RCM.Track.get(s.classIdx, ev.track);
       const ready = G.seatsFilled();
-      html += `<div class="card race-card has-bg" style="${bgStyle(s.classIdx)}">
+      const wx = c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Dry');
+      html += `<div class="card race-card hero has-bg" style="${bgStyle(s.classIdx)}">
         <div class="rc-head"><span>${T('ROUND {0}/{1}', s.raceIdx + 1, s.calendar.length)}</span><span>${c.name}</span></div>
         <div class="rc-body">
-          ${mapTag(s.classIdx, ev.track, 96, s.team.c1)}
+          ${mapTag(s.classIdx, ev.track, 80, s.team.c1)}
           <div class="rc-info">
             <div class="rc-track">${esc(tr.name)}</div>
             <div>${T(tr.character)} &middot; ${T('{0} laps', c.laps)}</div>
-            <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Dry')}${ev.night ? ' &middot; &#127769; ' + T('Night') : ''}</div>
-            <div class="muted">${ruleTags(c)}</div>
+            <div>${wx}${ev.night ? ' &middot; &#127769; ' + T('Night') : ''}</div>
+            <div class="muted xs">${ruleTags(c)}</div>
           </div>
         </div>
-        ${ready ? `<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>` : `<button class="btn big warn" data-act="tab" data-tab="team">${T('HIRE 2 DRIVERS FIRST')}</button>`}
+        ${ready ? `<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>` : `<button class="btn big warn" data-act="goSub" data-tab="team" data-k="market">${T('HIRE 2 DRIVERS FIRST')}</button>`}
       </div>`;
     }
     const teams = G.sortedTeams();
     const myPos = teams.findIndex((t) => t.isPlayer) + 1;
     const myPts = (s.standings.teams.player || { pts: 0 }).pts;
-    const costs = G.costsPerRace();
-    const inc = G.sponsorIncome();
-    html += `<div class="grid2">
-      <div class="card mini"><div class="k">${T('TEAM STANDING')}</div><div class="v">${ord(myPos)}</div><div class="muted">${T('{0} pts · top 3 = promotion', myPts)}</div></div>
-      <div class="card mini"><div class="k">${T('PER RACE')}</div><div class="v ${inc - costs.total < 0 ? 'neg' : 'pos'}">${money(inc - costs.total)}</div><div class="muted">${T('before prize money')}</div></div>
+    const net = G.sponsorIncome() - G.costsPerRace().total;
+    const slots = G.sponsorSlots();
+    html += `<div class="tiles">
+      <div class="tile" role="button" data-act="goSub" data-tab="season" data-k="standings">${icon('flag', 'tile-ico')}<span class="k">${T('TEAM STANDING')}</span><span class="v">${ord(myPos)}</span><span class="muted xs">${T('{0} pts · top 3 = promotion', myPts)}</span></div>
+      <div class="tile" role="button" data-act="goSub" data-tab="office" data-k="finances">${icon('money', 'tile-ico')}<span class="k">${T('PER RACE')}</span><span class="v ${net < 0 ? 'neg' : 'pos'}">${money(net)}</span><span class="muted xs">${T('before prize money')}</span></div>
+      <div class="tile" role="button" data-act="goSub" data-tab="season" data-k="ladder">${icon('upgrade', 'tile-ico')}<span class="k">${T('CAREER LADDER')}</span><span class="v">${s.classIdx + 1}<small>/${D.CLASSES.length}</small></span><span class="pbar"><span style="width:${Math.round((s.classIdx + 1) / D.CLASSES.length * 100)}%"></span></span></div>
+      <div class="tile" role="button" data-act="goSub" data-tab="office" data-k="sponsors">${icon('shield', 'tile-ico')}<span class="k">${T('SPONSORS')}</span><span class="v">${s.sponsors.length}<small>/${slots}</small></span><span class="muted xs">${plural(s.sponsorOffers.length, '{0} offer', '{0} offers')}</span></div>
     </div>`;
-    html += `<div class="card"><h3>${T('CAREER LADDER')}</h3><div class="ladder-mini">${D.CLASSES.map((k, i) => `<span class="lm ${i < s.classIdx ? 'done' : i === s.classIdx ? 'cur' : ''}" title="${k.name}">${i + 1}</span>`).join('')}</div>
-      <div class="muted">${T('Class {0} of {1}: {2}', s.classIdx + 1, D.CLASSES.length, c.name)}</div></div>`;
-    html += `<div class="card"><h3>${T('NEWS')}</h3><ul class="news">${s.news.slice(0, 8).map((n) => `<li>${esc(n.text)}</li>`).join('')}</ul></div>`;
+    const all = s.news.slice(0, 8);
+    const shown = newsOpen ? all : all.slice(0, 2);
+    html += `<div class="card news-card"><div class="card-head"><h3>${T('NEWS')}</h3>${all.length > 2 ? `<button class="link" data-act="newsToggle">${newsOpen ? T('Less') + ' &#9650;' : T('All ({0})', all.length) + ' &#9660;'}</button>` : ''}</div>
+      <ul class="news">${shown.map((n) => `<li>${esc(n.text)}</li>`).join('')}</ul></div>`;
     return html;
   };
 
   SCREENS.team = function () {
-    const s = S(), c = G.cls();
-    let html = `<h2 class="sec">${T('DRIVERS')}</h2>`;
-    [0, 1].forEach((seat) => {
-      const d = s.drivers[seat];
-      if (!d) {
-        html += `<div class="card empty-seat"><h3>${T('SEAT {0}: EMPTY', seat + 1)}</h3><p>${T('Hire a driver from the market below.')}</p></div>`;
-        return;
-      }
-      const pot = Math.round(U.clamp((d.potential - c.tier + 20) / 8, 1, 5));
-      html += `<div class="card driver">
-        <div class="dr-head">
-          ${portrait(d.id || d.first + d.last, 48, d.age)}<span class="helmet" style="background:${d.helmet}"></span>
-          <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted">${T('Age {0}', d.age)} &middot; ${T('{0} starts', d.starts)} &middot; ${T('{0} wins', d.wins)}${d.titles ? ' &middot; ' + T('{0} titles', d.titles) : ''}</span></div>
-          <div class="dr-rating">${G.rating(d)}</div>
-        </div>
-        ${statBar('Pace', d.pace, c.tier)}${statBar('Consist.', d.consistency, c.tier)}${statBar('Racecraft', d.racecraft, c.tier)}${statBar('Tyres', d.tyres, c.tier)}
-        <div class="dr-meta">
-          <span>${T('Potential')} ${stars(pot, 5)}</span>
-          <span>${T('Mood')} ${driverFace(d.morale)}</span>
-        </div>
-        <div class="dr-meta"><span>${T('Salary {0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
-        <div class="btn-row">
-          <button class="btn small" data-act="extend" data-seat="${seat}">${T('EXTEND +2 ({0})', money(Math.round(G.signingFee(d) * 0.6)))}</button>
-          <button class="btn small danger" data-act="release" data-seat="${seat}">${T('RELEASE ({0})', money(G.releaseFee(d)))}</button>
-        </div>
-      </div>`;
-    });
-    html += `<div class="muted center small">${T('The marker on each bar shows the class average.')}</div>`;
-
-    html += `<h2 class="sec">${T('STAFF')}</h2>`;
-    D.STAFF_ROLES.forEach((role) => {
-      const st = s.staff[role.id];
-      html += `<div class="card staff">
-        <div class="staff-row">${st ? portrait(st.id || st.name) : ''}<div style="flex:1"><b>${T(role.name)}</b><div class="muted">${T(role.desc)}</div></div>
-        <div class="right">${st ? esc(st.name) : '-'}<br>${st ? stars(st.rating, 10) : ''}</div></div>
-        <div class="staff-row"><span class="muted">${st ? T('{0}/race', money(G.staffSalary(st))) : ''}</span>
-        <button class="btn-mini" data-act="staffToggle" data-role="${role.id}">${openStaff === role.id ? T('CLOSE') : T('CANDIDATES')}</button></div>
-        ${openStaff === role.id ? (s.staffMarket[role.id] || []).map((x) => `
-          <div class="cand">${portrait(x.id || x.name)}<span style="flex:1;padding-left:8px">${esc(x.name)} ${stars(x.rating, 10)}<br><span class="muted">${T('{0}/race', money(G.staffSalary(x)))} &middot; ${T('fee {0}', money(G.staffSalary(x) * 3))}</span></span>
-          <button class="btn-mini" data-act="hireStaff" data-role="${role.id}" data-id="${x.id}">${T('HIRE')}</button></div>`).join('') : ''}
-      </div>`;
-    });
-
-    html += `<h2 class="sec">${T('DRIVER MARKET')}</h2>`;
-    s.market.forEach((d) => {
-      const pot = Math.round(U.clamp((d.potential - c.tier + 20) / 8, 1, 5));
-      html += `<div class="card market">
-        <div class="dr-head">
-          ${portrait(d.id || d.first + d.last, 48, d.age)}<span class="helmet" style="background:${d.helmet}"></span>
-          <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted">${T('Age {0}', d.age)} &middot; ${T('Pot')} ${stars(pot, 5)}</span></div>
-          <div class="dr-rating">${G.rating(d)}</div>
-        </div>
-        <div class="mk-stats">${T('PAC')} ${Math.round(d.pace)} &middot; ${T('CON')} ${Math.round(d.consistency)} &middot; ${T('RAC')} ${Math.round(d.racecraft)} &middot; ${T('TYR')} ${Math.round(d.tyres)}</div>
-        <div class="dr-meta"><span>${T('{0}/race', money(G.driverSalary(d)))}</span><span>${T('Fee {0}', money(G.signingFee(d)))}</span><span>${T('{0}y', d.contract)}</span></div>
-        <div class="btn-row">
-          <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="0">${T('HIRE → SEAT 1')}</button>
-          <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="1">${T('HIRE → SEAT 2')}</button>
-        </div>
-      </div>`;
-    });
+    const s = S();
+    const empty = !s.drivers[0] || !s.drivers[1];
+    let html = subBar('team', [['drivers', T('DRIVERS')], ['staff', T('STAFF')], ['market', T('MARKET'), empty ? '!' : '']]);
+    if (sub.team === 'drivers') {
+      [0, 1].forEach((seat) => {
+        const d = s.drivers[seat];
+        if (!d) {
+          html += `<div class="card empty-seat">${icon('warning', 'big')}<h3>${T('SEAT {0}: EMPTY', seat + 1)}</h3><button class="btn small" data-act="sub" data-s="team" data-k="market">${T('DRIVER MARKET')} &#9654;</button></div>`;
+          return;
+        }
+        html += `<div class="card driver">
+          <div class="dr-head">${face(d, 44)}
+            <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('{0} starts', d.starts)} &middot; ${T('{0} wins', d.wins)}${d.titles ? ' &middot; ' + T('{0} titles', d.titles) : ''}</span></div>
+            <div class="dr-rating">${G.rating(d)}</div>
+          </div>
+          ${statGrid(d)}
+          <div class="dr-tags"><span>${T('Potential')} ${potStars(d)}</span><span>${T('Mood')} ${driverFace(d.morale)}</span><span>${T('{0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
+          <div class="btn-row">
+            <button class="btn small" data-act="extend" data-seat="${seat}">${T('EXTEND +2 ({0})', money(Math.round(G.signingFee(d) * 0.6)))}</button>
+            <button class="btn small danger" data-act="release" data-seat="${seat}">${T('RELEASE ({0})', money(G.releaseFee(d)))}</button>
+          </div>
+        </div>`;
+      });
+      html += `<div class="muted center xs">${T('The marker on each bar shows the class average.')}</div>`;
+    } else if (sub.team === 'staff') {
+      D.STAFF_ROLES.forEach((role) => {
+        const st = s.staff[role.id], open = openStaff === role.id;
+        html += `<div class="card staff ${open ? 'open' : ''}">
+          <div class="staff-row">${st ? portrait(st.id || st.name, 40) : ''}
+            <div class="grow"><b>${T(role.name)}</b><div class="xs">${st ? esc(st.name) + ' ' + stars(st.rating, 10) : '-'}</div><div class="muted xs">${T(role.desc)}</div></div>
+            <div class="right"><div class="muted xs">${st ? T('{0}/race', money(G.staffSalary(st))) : ''}</div><button class="btn-mini" data-act="staffToggle" data-role="${role.id}">${open ? T('CLOSE') : T('CANDIDATES')}</button></div>
+          </div>
+          ${open ? (s.staffMarket[role.id] || []).map((x) => `
+            <div class="cand">${portrait(x.id || x.name, 36)}<span class="grow">${esc(x.name)} ${stars(x.rating, 10)}<br><span class="muted xs">${T('{0}/race', money(G.staffSalary(x)))} &middot; ${T('fee {0}', money(G.staffSalary(x) * 3))}</span></span>
+            <button class="btn-mini" data-act="hireStaff" data-role="${role.id}" data-id="${x.id}">${T('HIRE')}</button></div>`).join('') : ''}
+        </div>`;
+      });
+    } else {
+      html += `<div class="card list">` + s.market.map((d) => {
+        const open = openMarket === d.id;
+        return `<div class="mk ${open ? 'open' : ''}">
+          <div class="mk-row" role="button" aria-expanded="${open}" data-act="mkToggle" data-id="${d.id}">${face(d, 36)}
+            <span class="mk-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('Pot')} ${potStars(d)}</span></span>
+            <span class="mk-fee">${money(G.signingFee(d))}<span class="muted xs">${T('{0}/race', money(G.driverSalary(d)))}</span></span>
+            <span class="dr-rating sm">${G.rating(d)}</span><span class="chev">${open ? '&#9650;' : '&#9660;'}</span>
+          </div>
+          ${open ? `<div class="mk-detail">${statGrid(d)}
+            <div class="dr-tags"><span>${T('Fee {0}', money(G.signingFee(d)))}</span><span>${T('Salary {0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
+            <div class="btn-row">
+              <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="0">${T('HIRE → SEAT 1')}</button>
+              <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="1">${T('HIRE → SEAT 2')}</button>
+            </div></div>` : ''}
+        </div>`;
+      }).join('') + `</div><div class="muted center xs">${T('Tap a driver for stats and contract.')}</div>`;
+    }
     return html;
   };
 
+  const PART_ICON = { engine: 'bolt', chassis: 'gear', aero: 'upgrade', reliability: 'shield' };
   function carScore(car) { return car.engine + car.chassis + car.aero + car.reliability * 0.5; }
 
 
@@ -346,7 +412,7 @@ RCM.UI = (function () {
     '#8f1d1d', '#1d3f8f', '#1f6b3a', '#c9a227', '#111118', '#4a4f5c', '#a6e22e', '#ffb3c7', '#6fd3ff', '#5a2a8c', '#ff6b4a', '#c8b89a'];
   const STYLES = [['stripes', 'Stripes'], ['solid', 'Solid'], ['inverted', 'Inverted']];
   const PREVIEW_TYPES = ['kart', 'formula', 'gt', 'hover'];
-  let lvDraft = null;
+  let lvDraft = null, lvTries = 0, lvTimer = null;
   const LV = () => G.liveryColors(S().team);
   const lvGet = () => lvDraft || (lvDraft = { c1: S().team.c1, c2: S().team.c2, helmet: S().team.helmet || null, style: S().team.style || 'stripes' });
   const lvDirty = () => { const t = S().team, d = lvGet(); return d.c1 !== t.c1 || d.c2 !== t.c2 || (d.helmet || null) !== (t.helmet || null) || d.style !== (t.style || 'stripes'); };
@@ -363,20 +429,19 @@ RCM.UI = (function () {
 
   function liveryCard() {
     const d = lvGet();
+    const dot = (c) => `<i class="dot-c" style="background:${c || 'transparent'}"></i>`;
     return `<div class="card livery" id="livery">
-      <h3>${T('LIVERY')}</h3>
-      <div class="lv-prev"><canvas id="lvBig" class="spr"></canvas><div class="lv-strip" id="lvStrip"></div></div>
-      <label class="lbl">${T('Main colour')}</label>${liverySwatches('c1')}
-      <label class="lbl">${T('Accent colour')}</label>${liverySwatches('c2')}
-      <label class="lbl">${T('Accent style')}</label>
-      <div class="seg-row">${STYLES.map(([k, n]) => `<button class="btn small ${d.style === k ? '' : 'alt'}" data-act="lvStyle" data-style="${k}">${T(n)}</button>`).join('')}</div>
-      <label class="lbl">${T('Helmet colour')}</label>${liverySwatches('helmet')}
-      <div class="seg-row lv-btns">
+      <div class="lv-prev" style="background-image:linear-gradient(180deg,rgba(10,10,18,0.15),rgba(10,10,18,0.55)),url(${UI_ART.garage})"><canvas id="lvBig" class="spr"></canvas><div class="lv-strip" id="lvStrip"></div></div>
+      ${seg('lvTarget', lvTarget, [['c1', dot(d.c1) + T('Main')], ['c2', dot(d.c2) + T('Accent')], ['helmet', dot(d.helmet) + T('Helmet')]])}
+      ${liverySwatches(lvTarget)}
+      <div class="lbl">${T('Accent style')}</div>
+      ${seg('lvStyle', d.style, STYLES.map(([k, n]) => [k, T(n)]))}
+      <div class="btn-row lv-btns">
         <button class="btn small ${lvDirty() ? '' : 'disabled'}" data-act="lvSave">${T('Save')}</button>
         <button class="btn small alt" data-act="lvReset">${T('Reset')}</button>
         <button class="btn small alt" data-act="lvRandom">${T('Random')}</button>
       </div>
-      <div class="muted small" id="lvNote">${lvDirty() ? T('Unsaved changes') : T('Your colours carry through every class.')}</div>
+      <div class="muted xs center" id="lvNote">${lvDirty() ? T('Unsaved changes') : T('Your colours carry through every class.')}</div>
     </div>`;
   }
 
@@ -395,13 +460,28 @@ RCM.UI = (function () {
       const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
       g.drawImage(spr, 0, 0, cv.width, cv.height);
     };
-    draw(big, G.cls().vehicle, 6);
+    // Painted HD car on the garage floor when the race atlas is loaded; pixel sprite until then.
+    const hd = SP.vehicleSpriteHD && SP.vehicleSpriteHD(G.cls().vehicle, a, b, hel);
+    if (hd) {
+      const w = Math.min(280, (big.parentNode.clientWidth || 320) - 30), h = Math.round(w * hd.height / hd.width);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      big.width = Math.round(w * dpr); big.height = Math.round(h * dpr);
+      big.style.width = w + 'px'; big.style.height = h + 'px';
+      big.classList.add('hd');
+      const g = big.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(hd, 0, 0, big.width, big.height);
+    } else {
+      big.style.width = ''; big.style.height = ''; big.classList.remove('hd');
+      draw(big, G.cls().vehicle, 6);
+      if (lvTries++ < 12) { clearTimeout(lvTimer); lvTimer = setTimeout(drawLivery, 500); }
+    }
     if (!strip.children.length) strip.innerHTML = PREVIEW_TYPES.map(() => '<canvas class="spr"></canvas>').join('');
     PREVIEW_TYPES.forEach((t, i) => draw(strip.children[i], t, 2));
     const nt = document.getElementById('lvNote');
     if (nt) nt.textContent = lvDirty() ? T('Unsaved changes') : T('Your colours carry through every class.');
     const sv = document.querySelector('#livery [data-act="lvSave"]');
     if (sv) sv.classList.toggle('disabled', !lvDirty());
+    document.querySelectorAll('#livery [data-act="lvTarget"] .dot-c').forEach((el, i) => { el.style.background = [d.c1, d.c2, d.helmet][i] || 'transparent'; });
   }
 
   function lvRefreshCard() {
@@ -411,44 +491,41 @@ RCM.UI = (function () {
   }
 
   SCREENS.car = function () {
-    const s = S(), c = G.cls();
+    const s = S();
     const max = G.maxPartLevel();
-    let html = liveryCard();
-    html += `<div class="card car-show">
-      ${spriteTag(c.vehicle, LV().c1, LV().c2, 7, 'big')}
-      <div class="muted">${T('{0} machine', c.name)}</div></div>`;
-    html += `<h2 class="sec">${T('UPGRADES')}</h2>`;
-    D.PARTS.forEach((p) => {
-      const lvl = s.car[p.id];
-      let seg = '';
-      for (let i = 1; i <= 10; i++) seg += `<i class="${i <= lvl ? 'on' : i > max ? 'lock' : ''}"></i>`;
-      const cost = G.upgradeCost(p.id);
-      const atMax = lvl >= max;
-      html += `<div class="card part">
-        <div class="part-head"><b>${T(p.name)}</b><span class="muted">${T(p.desc)}</span></div>
-        <div class="segs">${seg}</div>
-        <div class="part-foot"><span>${T('Level {0}/{1}', lvl, max)}</span>
-        ${lvl >= 10 ? `<span class="pos">${T('MAXED')}</span>` : atMax ? `<span class="muted">${T('Upgrade Workshop')}</span>` :
-          `<button class="btn small ${s.money < cost ? 'disabled' : ''}" data-act="upgrade" data-id="${p.id}">${T('UPGRADE {0}', money(cost))}</button>`}</div>
-      </div>`;
-    });
-    const mine = carScore(s.car);
-    const rows = [{ n: s.team.name, v: mine, c: s.team.c1, me: true }].concat(s.ai.map((t) => ({ n: t.name, v: carScore(t.car), c: t.c1 })))
-      .sort((a, b) => b.v - a.v);
-    const top = Math.max(1, rows[0].v);
-    html += `<div class="card"><h3>${T('CAR PERFORMANCE VS FIELD')}</h3>${rows.map((r) => `
-      <div class="cmp ${r.me ? 'me' : ''}"><span class="cn">${esc(r.n)}</span><span class="cb"><span style="width:${Math.round(r.v / top * 100)}%;background:${r.c}"></span></span></div>`).join('')}
-      <div class="muted small">${T('Estimate from scouting reports. Drivers and setup matter too!')}</div></div>`;
-
-    html += `<h2 class="sec">${T('FACILITIES')}</h2><div class="muted small center">${T('Facilities stay with you in every class.')}</div>`;
+    let html = subBar('car', [['livery', T('LIVERY')], ['upgrades', T('UPGRADES')], ['facilities', T('FACILITIES')]]);
+    if (sub.car === 'livery') return html + liveryCard();
+    if (sub.car === 'upgrades') {
+      D.PARTS.forEach((p) => {
+        const lvl = s.car[p.id];
+        let segs = '';
+        for (let i = 1; i <= 10; i++) segs += `<i class="${i <= lvl ? 'on' : i > max ? 'lock' : ''}"></i>`;
+        const cost = G.upgradeCost(p.id);
+        html += `<div class="card part">
+          <div class="part-top">${icon(PART_ICON[p.id], 'p')}<b class="grow">${T(p.name)}</b><span class="muted xs">${T('Level {0}/{1}', lvl, max)}</span></div>
+          <div class="muted xs">${T(p.desc)}</div>
+          <div class="part-foot"><div class="segs">${segs}</div>
+          ${lvl >= 10 ? `<span class="pos xs">${T('MAXED')}</span>` : lvl >= max ? `<button class="btn-mini" data-act="sub" data-s="car" data-k="facilities">${T('Upgrade Workshop')}</button>` :
+            `<button class="btn small ${s.money < cost ? 'disabled' : ''}" data-act="upgrade" data-id="${p.id}">${T('UPGRADE {0}', money(cost))}</button>`}</div>
+        </div>`;
+      });
+      const rows = [{ n: s.team.name, v: carScore(s.car), c: s.team.c1, me: true }].concat(s.ai.map((t) => ({ n: t.name, v: carScore(t.car), c: t.c1 })))
+        .sort((a, b) => b.v - a.v);
+      const top = Math.max(1, rows[0].v);
+      html += `<div class="card"><h3>${icon('gear', 'h')}${T('CAR PERFORMANCE VS FIELD')}</h3>${rows.map((r, i) => `
+        <div class="cmp ${r.me ? 'me' : ''}"><span class="cp">${i + 1}</span><span class="cn">${esc(r.n)}</span><span class="cb"><span style="width:${Math.round(r.v / top * 100)}%;background:${r.c}"></span></span></div>`).join('')}
+        <div class="muted xs">${T('Estimate from scouting reports. Drivers and setup matter too!')}</div></div>`;
+      return html;
+    }
+    html += `<div class="muted xs center note-line">${T('Facilities stay with you in every class.')}</div>`;
     D.FACILITIES.forEach((f) => {
       const lvl = s.fac[f.id];
       const cost = G.facilityCost(f.id);
       html += `<div class="card part">
-        <div class="part-head"><b>${T(f.name)}</b><span class="muted">${T(f.desc)}</span></div>
-        <div class="segs fac">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="part-foot"><span>${T('Level {0}/{1}', lvl, D.FACILITY_MAX)}${facEffect(f.id, lvl)}</span>
-        ${lvl >= D.FACILITY_MAX ? `<span class="pos">${T('MAXED')}</span>` : `<button class="btn small ${s.money < cost ? 'disabled' : ''}" data-act="facility" data-id="${f.id}">${T('BUILD {0}', money(cost))}</button>`}</div>
+        <div class="part-top"><b>${T(f.name)}</b><span class="muted xs">${T('Level {0}/{1}', lvl, D.FACILITY_MAX)}</span></div>
+        <div class="muted xs">${T(f.desc)}</div>${lvl ? '<div class="fx xs">&#10148; ' + facEffect(f.id, lvl).replace(/^ · /, '') + '</div>' : ''}
+        <div class="part-foot"><div class="segs fac">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</div>
+        ${lvl >= D.FACILITY_MAX ? `<span class="pos xs">${T('MAXED')}</span>` : `<button class="btn small ${s.money < cost ? 'disabled' : ''}" data-act="facility" data-id="${f.id}">${T('BUILD {0}', money(cost))}</button>`}</div>
       </div>`;
     });
     return html;
@@ -465,84 +542,115 @@ RCM.UI = (function () {
     return '';
   }
 
+  function sponsorCard(sp, active) {
+    const goal = active
+      ? (sp.goal === 1 ? T('Bonus {0} for a win', money(sp.bonus)) : T('Bonus {0} for top {1}', money(sp.bonus), sp.goal))
+      : (sp.goal === 1 ? T('Bonus {0} if a car wins', money(sp.bonus)) : T('Bonus {0} if a car finishes top {1}', money(sp.bonus), sp.goal));
+    return `<div class="card sponsor ${active ? 'active' : ''}">
+      <div class="sp-top">${sponsorLogo(sp.name)}<div class="sp-name">${esc(sp.name)}</div><span class="pos sp-pay">+${T('{0}/race', money(sp.perRace))}</span></div>
+      <div class="xs">${goal}</div>
+      ${active
+        ? `<div class="sp-foot"><span class="muted xs">${T('{0} races left', sp.racesLeft)}</span><button class="btn-mini danger" data-act="dropSponsor" data-id="${sp.id}">${T('END DEAL')}</button></div>`
+        : `<div class="sp-foot"><span class="muted xs">${T('Signing bonus {0}', money(sp.signing))} &middot; ${plural(sp.seasons, '{0} season', '{0} seasons')}</span><button class="btn small" data-act="sign" data-id="${sp.id}">${T('SIGN DEAL')}</button></div>`}
+    </div>`;
+  }
+  function sponsorLogo(name) {
+    const f = UI_ART.sponsor[name];
+    if (f) return `<img class="sp-logo" src="${f}" alt="" draggable="false">`;
+    const ini = String(name).replace(/[^A-Za-z0-9 ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+    return `<span class="sp-logo txt">${esc(ini)}</span>`;
+  }
+
   SCREENS.office = function () {
     const s = S();
-    const costs = G.costsPerRace();
-    const inc = G.sponsorIncome();
-    let html = `<div class="card"><h3>${T('FINANCES PER RACE')}</h3>
-      <div class="fin"><span>${T('Sponsors')}</span><span class="pos">+${money(inc)}</span></div>
-      <div class="fin"><span>${T('Prize money (P1 → P12)')}</span><span class="pos">${money(G.prize(1))} &rarr; ${money(G.prize(12))}</span></div>
-      <div class="fin"><span>${T('Driver salaries')}</span><span class="neg">-${money(costs.drivers)}</span></div>
-      <div class="fin"><span>${T('Staff salaries')}</span><span class="neg">-${money(costs.staff)}</span></div>
-      <div class="fin"><span>${T('Upkeep & running costs')}</span><span class="neg">-${money(costs.upkeep)}</span></div>
-      <div class="fin total"><span>${T('Net before prizes')}</span><span class="${inc - costs.total < 0 ? 'neg' : 'pos'}">${money(inc - costs.total)}</span></div>
-    </div>
-    <div class="card"><h3>${T('REPUTATION')}</h3><div class="rep"><span style="width:${Math.round(s.rep)}%"></span></div>
-      <div class="muted small">${T('{0}/100 · Better results attract richer sponsors.', Math.round(s.rep))}</div></div>`;
-    html += `<h2 class="sec">${T('SPONSORS ({0}/{1})', s.sponsors.length, G.sponsorSlots())}</h2>`;
-    if (!s.sponsors.length) html += `<div class="card muted">${T('No sponsors yet. Sign one below!')}</div>`;
-    s.sponsors.forEach((sp) => {
-      html += `<div class="card sponsor active"><div class="sp-name">${esc(sp.name)}</div>
-        <div class="dr-meta"><span>+${T('{0}/race', money(sp.perRace))}</span><span>${sp.goal === 1 ? T('Bonus {0} for a win', money(sp.bonus)) : T('Bonus {0} for top {1}', money(sp.bonus), sp.goal)}</span></div>
-        <div class="dr-meta"><span class="muted">${T('{0} races left', sp.racesLeft)}</span><button class="btn-mini danger" data-act="dropSponsor" data-id="${sp.id}">${T('END DEAL')}</button></div></div>`;
-    });
-    html += `<h2 class="sec">${T('OFFERS')}</h2>`;
-    if (!s.sponsorOffers.length) html += `<div class="card muted">${T('No offers right now. New offers arrive every couple of races.')}</div>`;
-    s.sponsorOffers.forEach((o) => {
-      html += `<div class="card sponsor"><div class="sp-name">${esc(o.name)}</div>
-        <div class="dr-meta"><span>+${T('{0}/race', money(o.perRace))}</span><span>${o.goal === 1 ? T('Bonus {0} if a car wins', money(o.bonus)) : T('Bonus {0} if a car finishes top {1}', money(o.bonus), o.goal)}</span></div>
-        <div class="dr-meta"><span>${T('Signing bonus {0}', money(o.signing))}</span><span>${plural(o.seasons, '{0} season', '{0} seasons')}</span></div>
-        <button class="btn small" data-act="sign" data-id="${o.id}">${T('SIGN DEAL')}</button></div>`;
-    });
+    const slots = G.sponsorSlots();
+    const canSign = s.sponsors.length < slots && s.sponsorOffers.length;
+    let html = subBar('office', [['finances', T('FINANCES')], ['sponsors', T('SPONSORS') + ` <small>${s.sponsors.length}/${slots}</small>`, canSign ? '!' : '']]);
+    if (sub.office === 'finances') {
+      const costs = G.costsPerRace();
+      const inc = G.sponsorIncome();
+      html += `<div class="card"><h3>${icon('money', 'h')}${T('FINANCES PER RACE')}</h3>
+        <div class="fin"><span>${T('Sponsors')}</span><span class="pos">+${money(inc)}</span></div>
+        <div class="fin"><span>${T('Prize money (P1 → P12)')}</span><span class="pos">${money(G.prize(1))} &rarr; ${money(G.prize(12))}</span></div>
+        <div class="fin"><span>${T('Driver salaries')}</span><span class="neg">-${money(costs.drivers)}</span></div>
+        <div class="fin"><span>${T('Staff salaries')}</span><span class="neg">-${money(costs.staff)}</span></div>
+        <div class="fin"><span>${T('Upkeep & running costs')}</span><span class="neg">-${money(costs.upkeep)}</span></div>
+        <div class="fin total"><span>${T('Net before prizes')}</span><span class="${inc - costs.total < 0 ? 'neg' : 'pos'}">${money(inc - costs.total)}</span></div>
+      </div>
+      <div class="card"><h3>${icon('star', 'h')}${T('REPUTATION')}</h3><div class="rep"><span style="width:${Math.round(s.rep)}%"></span></div>
+        <div class="muted xs">${T('{0}/100 · Better results attract richer sponsors.', Math.round(s.rep))}</div></div>`;
+      return html;
+    }
+    html += `<h2 class="sec">${icon('shield', 'h')}${T('SPONSORS ({0}/{1})', s.sponsors.length, slots)}</h2>`;
+    if (!s.sponsors.length) html += `<div class="card muted xs">${T('No sponsors yet. Sign one below!')}</div>`;
+    s.sponsors.forEach((sp) => { html += sponsorCard(sp, true); });
+    html += `<h2 class="sec">${icon('money', 'h')}${T('OFFERS')}</h2>`;
+    if (!s.sponsorOffers.length) html += `<div class="card muted xs">${T('No offers right now. New offers arrive every couple of races.')}</div>`;
+    s.sponsorOffers.forEach((o) => { html += sponsorCard(o, false); });
     return html;
   };
 
   SCREENS.season = function () {
     const s = S();
-    const tabs = [['calendar', 'CALENDAR'], ['drivers', 'DRIVERS'], ['teams', 'TEAMS'], ['ladder', 'LADDER'], ['history', 'HISTORY']];
-    let html = `<div class="subtabs">${tabs.map(([k, n]) => `<button class="${seasonTab === k ? 'on' : ''}" data-act="seasonTab" data-t="${k}">${T(n)}</button>`).join('')}</div>`;
-    if (seasonTab === 'calendar') {
-      html += s.calendar.map((ev, i) => {
+    const tabs = [['standings', T('STANDINGS')], ['calendar', T('CALENDAR')], ['ladder', T('LADDER')], ['history', T('HISTORY')]];
+    let html = subBar('season', tabs);
+    const tab = sub.season;
+    if (tab === 'calendar') {
+      html += '<div class="card list">' + s.calendar.map((ev, i) => {
         const tr = RCM.Track.get(s.classIdx, ev.track);
         let res = '';
         if (ev.done && ev.result) {
           res = ev.result.filter((r) => r.isPlayer).map((r) => r.dnf ? T('DNF') : 'P' + r.pos).join(' / ');
-          res += `<div class="muted small">${T('Won by {0}', esc(ev.result[0].name))}</div>`;
+          res += `<div class="muted xs">${T('Won by {0}', esc(ev.result[0].name))}</div>`;
         } else if (i === s.raceIdx) res = `<b class="pos">${T('NEXT')}</b>`;
-        return `<div class="card cal ${i === s.raceIdx ? 'next' : ''} ${ev.done ? 'done' : ''}">
-          ${mapTag(s.classIdx, ev.track, 44, ev.done ? '#888' : '#fff')}
-          <div class="cal-info"><b>R${i + 1} ${esc(tr.name)}</b><div class="muted small">${T(tr.character)}${G.cls().rules.weather ? ' &middot; ' + weatherIcon(ev.weather.chance) + ' ' + ev.weather.chance + '%' : ''}${ev.night ? ' &middot; ' + T('night') : ''}</div></div>
+        return `<div class="cal ${i === s.raceIdx ? 'next' : ''} ${ev.done ? 'done' : ''}">
+          ${mapTag(s.classIdx, ev.track, 40, ev.done ? '#888' : '#fff')}
+          <div class="cal-info"><b>R${i + 1} ${esc(tr.name)}</b><div class="muted xs">${T(tr.character)}${G.cls().rules.weather ? ' &middot; ' + weatherIcon(ev.weather.chance) + ' ' + ev.weather.chance + '%' : ''}${ev.night ? ' &middot; ' + T('night') : ''}</div></div>
           <div class="cal-res">${res}</div></div>`;
-      }).join('');
-    } else if (seasonTab === 'drivers') {
-      const list = G.sortedDrivers();
-      html += '<div class="card table">' + list.map((d, i) => {
-        const t = G.teamById(d.teamId);
-        return `<div class="tr ${d.teamId === 'player' ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(d.name)}<span class="muted small"> ${esc(t.name)}</span></span><span class="w">${d.wins ? d.wins + 'W' : ''}</span><span class="pts">${d.pts}</span></div>`;
       }).join('') + '</div>';
-    } else if (seasonTab === 'teams') {
-      const list = G.sortedTeams();
-      html += '<div class="card table">' + list.map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''} ${i < 3 ? 'promo' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(t.name)}</span><span class="w">${t.wins ? t.wins + 'W' : ''}</span><span class="pts">${t.pts}</span></div>`).join('') +
-        `<div class="muted small">${T('Top 3 teams receive a promotion offer.')}</div></div>`;
-    } else if (seasonTab === 'ladder') {
-      html += D.CLASSES.map((k, i) => {
+    } else if (tab === 'standings') {
+      html += seg('standView', standView, [['teams', T('TEAMS')], ['drivers', T('DRIVERS')]]);
+      if (standView === 'drivers') {
+        html += '<div class="card table">' + G.sortedDrivers().map((d, i) => {
+          const t = G.teamById(d.teamId);
+          return `<div class="tr ${d.teamId === 'player' ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(d.name)}<span class="muted xs"> ${esc(t.name)}</span></span><span class="w">${d.wins ? d.wins + 'W' : ''}</span><span class="pts">${d.pts}</span></div>`;
+        }).join('') + '</div>';
+      } else {
+        html += '<div class="card table">' + G.sortedTeams().map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''} ${i < 3 ? 'promo' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(t.name)}</span><span class="w">${t.wins ? t.wins + 'W' : ''}</span><span class="pts">${t.pts}</span></div>`).join('') +
+          `<div class="muted xs tbl-note">${T('Top 3 teams receive a promotion offer.')}</div></div>`;
+      }
+    } else if (tab === 'ladder') {
+      html += classBanner(s.classIdx);
+      html += '<div class="card list ladder-list">' + D.CLASSES.map((k, i) => {
         const st = i < s.classIdx ? 'done' : i === s.classIdx ? 'cur' : 'locked';
-        return `<div class="card ladder ${st}">
-          <div class="lad-spr">${spriteTag(k.vehicle, i <= s.classIdx ? LV().c1 : '#333344', i <= s.classIdx ? LV().c2 : '#222233', 3)}</div>
-          <div class="lad-info"><b>${i + 1}. ${k.name}</b><div class="muted small">${i <= s.classIdx + 1 ? T(k.desc) : '???'}</div>
-          <div class="small">${ruleTags(k)}</div></div>
+        return `<div class="lad ${st}">
+          <div class="lad-spr">${spriteTag(k.vehicle, i <= s.classIdx ? LV().c1 : '#333344', i <= s.classIdx ? LV().c2 : '#222233', 2)}</div>
+          <div class="lad-info"><b>${i + 1}. ${k.name}</b>${i === s.classIdx + 1 ? `<div class="muted xs">${T(k.desc)}</div>` : ''}${i === s.classIdx + 1 ? `<div class="xs muted">${ruleTags(k)}</div>` : ''}</div>
           <div class="lad-st">${st === 'done' ? '&#10003;' : st === 'cur' ? '&#9654;' : '&#128274;'}</div></div>`;
-      }).join('');
+      }).join('') + '</div>';
     } else {
-      if (!s.history.length) html += `<div class="card muted">${T('No completed seasons yet.')}</div>`;
+      html += `<div class="card"><h3>${icon('flag', 'h')}${T('CAREER STATS')}</h3><div class="kv5">
+        <div><b>${s.stats.races}</b><span>${T('Races')}</span></div><div><b>${s.stats.wins}</b><span>${T('Wins')}</span></div>
+        <div><b>${s.stats.podiums}</b><span>${T('Podiums')}</span></div><div><b>${s.stats.titles}</b><span>${T('Team titles')}</span></div>
+        <div><b>${s.stats.promotions}</b><span>${T('Promotions')}</span></div></div></div>`;
+      html += trophyCabinet();
+      if (!s.history.length) html += `<div class="card muted xs">${T('No completed seasons yet.')}</div>`;
       html += s.history.slice().reverse().map((h) => `<div class="card hist"><b>${h.year}</b> ${D.CLASSES[h.classIdx].name}
-        <div>${T('Team: {0} ({1} pts)', ord(h.teamPos), h.pts)}${h.teamPos === 1 ? ' &#127942;' : ''} &middot; ${T('Driver champion: {0}', esc(h.champName))}${h.driverChamp ? ' &#11088;' : ''}</div></div>`).join('');
-      html += `<div class="card"><h3>${T('CAREER STATS')}</h3><div class="fin"><span>${T('Races')}</span><span>${s.stats.races}</span></div>
-        <div class="fin"><span>${T('Wins')}</span><span>${s.stats.wins}</span></div><div class="fin"><span>${T('Podiums')}</span><span>${s.stats.podiums}</span></div>
-        <div class="fin"><span>${T('Team titles')}</span><span>${s.stats.titles}</span></div><div class="fin"><span>${T('Promotions')}</span><span>${s.stats.promotions}</span></div></div>`;
+        <div class="xs">${T('Team: {0} ({1} pts)', ord(h.teamPos), h.pts)}${h.teamPos === 1 ? ' &#127942;' : ''} &middot; ${T('Driver champion: {0}', esc(h.champName))}${h.driverChamp ? ' &#11088;' : ''}</div></div>`).join('');
     }
     return html;
   };
+  // Filled in when the painted art is available (era banner / trophies).
+  function classBanner(ci) {
+    const c = D.CLASSES[ci];
+    return `<div class="card class-banner" style="background-image:linear-gradient(180deg,rgba(10,10,18,0) 30%,rgba(10,10,18,0.92)),url(${eraArt(ci)})"><div class="cb-text"><span class="xs">${T('Class {0} of {1}', ci + 1, D.CLASSES.length)}</span><b>${c.name}</b><span class="xs">${T(c.desc)}</span><span class="xs muted">${ruleTags(c)}</span></div></div>`;
+  }
+  function trophyCabinet() {
+    const won = S().history.filter((h) => h.teamPos <= 3);
+    return `<div class="card cabinet"><h3>${icon('season', 'h')}${T('TROPHY CABINET')}</h3>${won.length
+      ? `<div class="shelf">${won.map((h) => `<div class="tro">${trophyImg(trophyFor(h.teamPos, h.classIdx))}<span>${h.year}</span><span class="muted">${D.CLASSES[h.classIdx].short}</span></div>`).join('')}</div>`
+      : `<div class="shelf empty">${[0, 1, 2].map((k) => trophyImg(k, 'ghost')).join('')}</div><div class="muted xs center">${T('Finish in the top 3 of a season to win a trophy.')}</div>`}</div>`;
+  }
 
   // ---------- race weekend ----------
   SCREENS.prerace = function () {
@@ -554,10 +662,10 @@ RCM.UI = (function () {
     const W = veh === 'soapbox' ? { what: 'ballast and wheel setup', lo: 'LIGHT / LOW DRAG', hi: 'HEAVY / MORE GRIP' }
       : veh === 'kart' ? { what: 'gearing', lo: 'LONG GEARS', hi: 'SHORT GEARS' }
       : { what: 'downforce', lo: 'LOW DF', hi: 'HIGH DF' };
-    let html = `<div class="card race-card has-bg" style="${bgStyle(s.classIdx)}">
+    let html = `<div class="card race-card hero has-bg" style="${bgStyle(s.classIdx)}">
       <div class="rc-head"><span>${T('ROUND {0} · PRACTICE', s.raceIdx + 1)}</span><span>${c.short}</span></div>
-      <div class="rc-body">${mapTag(s.classIdx, ev.track, 120, s.team.c1)}
-      <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))}</div><div>${T('{0} laps', c.laps)}</div>
+      <div class="rc-body">${mapTag(s.classIdx, ev.track, 96, s.team.c1)}
+      <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))} &middot; ${T('{0} laps', c.laps)}</div>
       <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Always dry')}</div>${ev.night ? '<div>&#127769; ' + T('Race into the night') + '</div>' : ''}</div></div>
       <div class="engineer">&#128295; <b>${s.staff.engineer ? esc(s.staff.engineer.name.split(' ')[0]) : T('Engineer')}:</b> ${T('"I\'d run the {0} around <b>{1}–{2}</b>."', T(W.what), hint.lo, hint.hi)}</div>
     </div>`;
@@ -565,12 +673,12 @@ RCM.UI = (function () {
       const d = s.drivers[k];
       const p = weekend.prep[k];
       html += `<div class="card prep">
-        <h3><span class="helmet sm" style="background:${d.helmet}"></span> ${esc(d.name)}</h3>
-        <label class="lbl" for="setup${k}">${T('Setup: ')}<b id="setv${k}">${p.setup}</b> <span class="muted small">${T('(low = faster on straights, high = more grip)')}</span></label>
-        <input id="setup${k}" type="range" min="0" max="100" step="1" value="${p.setup}" class="slider" data-act-input="setup" data-k="${k}">
+        <div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span><span class="muted xs">${T('Setup: ')}</span><b class="setv" id="setv${k}">${p.setup}</b></div>
+        <input id="setup${k}" type="range" min="0" max="100" step="1" value="${p.setup}" class="slider" aria-label="${T('Setup: ')}${esc(d.name)}" data-act-input="setup" data-k="${k}">
         <div class="slider-lbl"><span>${T(W.lo)}</span><span>${T(W.hi)}</span></div>
       </div>`;
     });
+    html += `<div class="muted xs center">${T('(low = faster on straights, high = more grip)')}</div>`;
     html += `<button class="btn big" data-act="quali">${T('QUALIFYING')} &#9654;</button><button class="btn alt" data-act="tab" data-tab="hq">${T('BACK TO HQ')}</button>`;
     return html;
   };
@@ -582,18 +690,17 @@ RCM.UI = (function () {
       dry: '&#9728;&#65039; ' + T('Dry race expected.'), wet: '&#127783;&#65039; ' + T('WET race! Wet tyres recommended.'),
       rain: '&#127782;&#65039; ' + T('Dry start, but rain is coming...'), drying: '&#127780;&#65039; ' + T('Wet start, track will dry out.')
     }[w.type];
-    let html = `<div class="card"><h3>${T('QUALIFYING RESULT')}</h3><div class="weather-now">${c.rules.weather ? wtxt : '&#9728;&#65039; ' + T('Perfect conditions.')}</div>
-      <div class="grid-list">${weekend.grid.map((e, i) => `<div class="tr ${e.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${e.color}"></span><span class="n">${esc(e.name)}<span class="muted small"> ${esc(e.teamName)}</span></span></div>`).join('')}</div></div>`;
+    let html = `<div class="card"><h3>${icon('flag', 'h')}${T('QUALIFYING RESULT')}</h3><div class="weather-now">${c.rules.weather ? wtxt : '&#9728;&#65039; ' + T('Perfect conditions.')}</div>
+      <div class="grid-list cols2" style="grid-template-rows:repeat(${Math.ceil(weekend.grid.length / 2)},auto)">${weekend.grid.map((e, i) => `<div class="tr ${e.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${e.color}"></span><span class="n">${esc(e.name)}</span></div>`).join('')}</div></div>`;
     if (c.rules.tires) {
       [0, 1].forEach((k) => {
         const d = s.drivers[k];
         const p = weekend.prep[k];
         const comps = ['S', 'M', 'H'].concat(c.rules.weather ? ['W'] : []);
-        html += `<div class="card prep"><h3><span class="helmet sm" style="background:${d.helmet}"></span> ${esc(d.name)} &middot; P${weekend.grid.findIndex((e) => e.id === d.id) + 1}</h3>
-          <label class="lbl">${T('Starting tyres')}</label>
-          <div class="tyre-pick">${comps.map((t) => `<button class="tyre-btn ${p.tyre === t ? 'on' : ''}" data-act="tyre" data-k="${k}" data-t="${t}"><i style="background:${D.TYRES[t].color}"></i>${T(D.TYRES[t].name)}</button>`).join('')}</div>
-          <div class="muted small">${T(c.rules.pits ? 'Soft = fastest, wears quickly. Hard = slow but lasts. Wet = for rain. You can pit during the race.' : 'No pit stops in this class! Soft tyres may not last the race. Use SAVE mode to protect them.')}</div></div>`;
+        html += `<div class="card prep"><div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span><b class="pos">P${weekend.grid.findIndex((e) => e.id === d.id) + 1}</b></div>
+          <div class="tyre-pick">${comps.map((t) => `<button class="tyre-btn ${p.tyre === t ? 'on' : ''}" data-act="tyre" data-k="${k}" data-t="${t}"><i style="background:${D.TYRES[t].color}"></i>${T(D.TYRES[t].name)}</button>`).join('')}</div></div>`;
       });
+      html += `<div class="muted xs center">${T(c.rules.pits ? 'Soft = fastest, wears quickly. Hard = slow but lasts. Wet = for rain. You can pit during the race.' : 'No pit stops in this class! Soft tyres may not last the race. Use SAVE mode to protect them.')}</div>`;
     }
     html += `<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button>`;
     return html;
@@ -604,16 +711,16 @@ RCM.UI = (function () {
     const rep = s.lastResult;
     const res = weekend.results;
     const net = rep.prize + rep.sponsor + rep.bonus - rep.costs;
-    let html = `<div class="card"><h3>${T('RACE RESULT')}</h3><div class="grid-list">${res.map((r) => {
+    let html = `<div class="card"><h3>${icon('flag', 'h')}${T('RACE RESULT')}</h3><div class="grid-list">${res.map((r) => {
       const t = G.teamById(r.teamId);
       const gap = r.dnf ? '<span class="neg">' + T(r.dnf) + '</span>' : r.pos === 1 ? U.time(r.time * RCM.Sim.DISPLAY_FACTOR) : r.lapped ? T('+{0} LAP', 1) : U.gap(r.gap * RCM.Sim.DISPLAY_FACTOR);
       return `<div class="tr ${r.isPlayer ? 'me' : ''}"><span class="p">${r.dnf ? '-' : r.pos}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(r.name)}${r.fastest ? ' <b class="purple">&#9201;</b>' : ''}</span><span class="g">${gap}</span><span class="pts">${r.points ? '+' + r.points : ''}</span></div>`;
     }).join('')}</div></div>`;
-    html += `<div class="card"><h3>${T('PAYDAY')}</h3>
+    html += `<div class="card"><h3>${icon('money', 'h')}${T('PAYDAY')}</h3>
       <div class="fin"><span>${T('Prize money')}</span><span class="pos">+${money(rep.prize)}</span></div>
       <div class="fin"><span>${T('Sponsors')}</span><span class="pos">+${money(rep.sponsor)}</span></div>
       ${rep.bonus ? `<div class="fin"><span>${T('Sponsor bonuses')}</span><span class="pos">+${money(rep.bonus)}</span></div>` : ''}
-      ${rep.lines.map((l) => `<div class="muted small">${esc(l)}</div>`).join('')}
+      ${rep.lines.map((l) => `<div class="muted xs">${esc(l)}</div>`).join('')}
       <div class="fin"><span>${T('Salaries & upkeep')}</span><span class="neg">-${money(rep.costs)}</span></div>
       <div class="fin total"><span>${T('Net')}</span><span class="${net < 0 ? 'neg' : 'pos'}">${money(net)}</span></div>
       <div class="fin"><span>${T('Reputation')}</span><span>${rep.repDelta >= 0 ? '+' : ''}${rep.repDelta}</span></div>
@@ -646,7 +753,7 @@ RCM.UI = (function () {
     const s = S();
     const sum = G.seasonSummary();
     const c = G.cls();
-    let html = `<h2>${T('{0} SEASON REVIEW', s.year)}</h2><div class="center big-pos">${ord(sum.teamPos)}</div>
+    let html = `<h2>${T('{0} SEASON REVIEW', s.year)}</h2><div class="se-head">${trophyImg(sum.legend ? 4 : trophyFor(sum.teamPos, s.classIdx), 'se')}<div class="big-pos">${ord(sum.teamPos)}</div></div>
       <div class="center">${T('{0} team championship', c.name)}</div>
       <div class="table mt">${sum.teams.map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(t.name)}</span><span class="pts">${t.pts}</span></div>`).join('')}</div>
       <div class="fin mt"><span>${T('Driver champion')}</span><span>${esc(sum.champName)}${sum.driverChamp ? ' &#11088;' : ''}</span></div>
@@ -658,7 +765,7 @@ RCM.UI = (function () {
         <button class="btn alt" data-act="nextSeason" data-choice="stay">${T('KEEP PLAYING')}</button>`;
     } else if (sum.canPromote) {
       const can = s.money + sum.bonus >= sum.nextEntry;
-      html += `<div class="promo-box"><b>${T('PROMOTION OFFER!')}</b><br>${T('The <b>{0}</b> wants you.', sum.nextClass.name)}<br><span class="muted">${T(sum.nextClass.desc)}</span>
+      html += `<div class="promo-box"><div class="era-banner" style="background-image:url(${eraArt(s.classIdx + 1)})"></div><b>${T('PROMOTION OFFER!')}</b><br>${T('The <b>{0}</b> wants you.', sum.nextClass.name)}<br><span class="muted">${T(sum.nextClass.desc)}</span>
         <div class="promo-spr">${spriteTag(sum.nextClass.vehicle, LV().c1, LV().c2, 5)}</div>
         ${T('Entry fee: <b>{0}</b>', money(sum.nextEntry))}<br><span class="muted small">${T('Your car parts reset (R&D keeps some know-how). Sponsors end. Facilities, staff and drivers stay.')}</span></div>
         <button class="btn big go ${can ? '' : 'disabled'}" data-act="nextSeason" data-choice="promote">${can ? T('MOVE UP!') : T('NOT ENOUGH MONEY')}</button>
@@ -668,15 +775,23 @@ RCM.UI = (function () {
         <button class="btn big" data-act="nextSeason" data-choice="stay">${T('NEXT SEASON')}</button>`;
     }
     const expiring = s.drivers.filter((d) => d && d.contract <= 1);
-    if (expiring.length) html += `<div class="warnbox">&#9888; ${T('Contract ending: {0}. Extend in TEAM before continuing or they leave!', expiring.map((d) => esc(d.name)).join(', '))}</div><button class="btn small alt" data-act="closeToTeam">${T('GO TO TEAM')}</button>`;
+    if (expiring.length) html += `<div class="warnbox">${icon('warning', 'h')}${T('Contract ending: {0}. Extend in TEAM before continuing or they leave!', expiring.map((d) => esc(d.name)).join(', '))}</div><button class="btn small alt" data-act="closeToTeam">${T('GO TO TEAM')}</button>`;
     modal(html, 'season-end');
     if (sum.teamPos === 1) A.sfx('win');
   }
 
+  function hired(err) { if (!err) { openMarket = null; setSub('team', 'drivers'); } return result(err, 'Driver signed!'); }
+
   // ---------- actions ----------
   const ACTIONS = {
     lvColor: (el) => { A.sfx('click'); lvGet()[el.dataset.which] = el.dataset.c || null; lvRefreshCard(); },
-    lvStyle: (el) => { A.sfx('click'); lvGet().style = el.dataset.style; lvRefreshCard(); },
+    lvStyle: (el) => { A.sfx('click'); lvGet().style = el.dataset.k || el.dataset.style; lvRefreshCard(); },
+    lvTarget: (el) => { A.sfx('click'); lvTarget = el.dataset.k; lvRefreshCard(); },
+    sub: (el) => { A.sfx('click'); setSub(el.dataset.s, el.dataset.k); render(); screenEl.scrollTop = 0; },
+    goSub: (el) => { A.sfx('click'); closeModal(); lvDraft = null; setSub(el.dataset.tab, el.dataset.k); show(el.dataset.tab); },
+    newsToggle: () => { A.sfx('click'); newsOpen = !newsOpen; render(); },
+    mkToggle: (el) => { A.sfx('click'); openMarket = openMarket === el.dataset.id ? null : el.dataset.id; render(); },
+    standView: (el) => { A.sfx('click'); standView = el.dataset.k; render(); },
     lvSave: () => {
       const d = lvGet(), t = S().team;
       t.c1 = d.c1; t.c2 = d.c2; t.style = d.style; t.helmet = d.helmet || null;
@@ -761,8 +876,8 @@ RCM.UI = (function () {
       const seat = +el.dataset.seat;
       const cur = s.drivers[seat];
       const id = el.dataset.id;
-      if (cur) { ask(T('Replace {0}? A release fee of {1} will be paid.', esc(cur.name), money(G.releaseFee(cur))), 'REPLACE', () => result(G.hireDriver(id, seat), 'Driver signed!')); return; }
-      result(G.hireDriver(id, seat), 'Driver signed!');
+      if (cur) { ask(T('Replace {0}? A release fee of {1} will be paid.', esc(cur.name), money(G.releaseFee(cur))), 'REPLACE', () => hired(G.hireDriver(id, seat))); return; }
+      hired(G.hireDriver(id, seat));
     },
     release: (el) => {
       const seat = +el.dataset.seat;
@@ -779,7 +894,7 @@ RCM.UI = (function () {
     },
     askYes: () => { const a = pendingAsk; pendingAsk = null; closeModal(); A.sfx('click'); if (a && a.yes) a.yes(); },
     askNo: () => { const a = pendingAsk; pendingAsk = null; closeModal(); A.sfx('back'); if (a && a.no) a.no(); },
-    seasonTab: (el) => { A.sfx('click'); seasonTab = el.dataset.t; render(); },
+    seasonTab: (el) => { A.sfx('click'); setSub('season', el.dataset.t); render(); },
     weekend: () => {
       A.sfx('click');
       const s = S();
@@ -848,7 +963,7 @@ RCM.UI = (function () {
       closeModal();
       if (r.promoted) {
         A.sfx('promote');
-        modal(`<h2>${T('WELCOME TO THE')}</h2><div class="center big-title">${G.cls().name.toUpperCase()}</div>
+        modal(`<div class="era-banner wide" style="background-image:url(${eraArt(S().classIdx)})"></div><h2>${T('WELCOME TO THE')}</h2><div class="center big-title">${G.cls().name.toUpperCase()}</div>
           <div class="promo-spr">${spriteTag(G.cls().vehicle, LV().c1, LV().c2, 7)}</div>
           <p class="center">${T(G.cls().desc)}</p><p class="center muted">${ruleTags(G.cls())}</p>
           <p class="center small">${T('Your car starts from scratch. Upgrade it, sign new sponsors and check the driver market!')}</p>

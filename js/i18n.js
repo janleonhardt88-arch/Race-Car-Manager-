@@ -96,6 +96,13 @@ RCM.I18N = (function () {
     'Hire a driver from the market below.': 'Stell unten auf dem Fahrermarkt jemanden ein.',
     'Age {0}': 'Alter {0}', '{0} starts': '{0} Starts', '{0} wins': '{0} Siege', '{0} titles': '{0} Titel',
     'Pace': 'Tempo', 'Consist.': 'Konstanz', 'Racecraft': 'Zweikampf', 'Tyres': 'Reifen',
+    // ----- compact menu layout (sub-tabs) -----
+    'MARKET': 'MARKT', 'Tap a driver for stats and contract.': 'Tippe auf einen Fahrer für Werte und Vertrag.',
+    'Main': 'Haupt', 'Accent': 'Akzent', 'Helmet': 'Helm',
+    'FINANCES': 'FINANZEN', 'SPONSORS': 'SPONSOREN', 'STANDINGS': 'WERTUNG',
+    'Less': 'Weniger', 'All ({0})': 'Alle ({0})', '{0} offer': '{0} Angebot', '{0} offers': '{0} Angebote',
+    'Class {0} of {1}': 'Klasse {0} von {1}',
+    'TROPHY CABINET': 'POKALVITRINE', 'Finish in the top 3 of a season to win a trophy.': 'Beende eine Saison unter den Top 3, um einen Pokal zu gewinnen.',
     'Potential': 'Potenzial', 'Mood': 'Laune',
     'Salary {0}/race': 'Gehalt {0}/Rennen',
     'Contract: {0} season': 'Vertrag: {0} Saison', 'Contract: {0} seasons': 'Vertrag: {0} Saisons',
@@ -295,7 +302,7 @@ RCM.I18N = (function () {
     // ----- race view -----
     'LAP {0}/{1}': 'RUNDE {0}/{1}',
     'FINISH': 'ZIEL',
-    'MAP': 'KARTE', 'CAM': 'KAMERA',
+    'MAP': 'KARTE', 'CAM': 'KAMERA', 'CAM 3D': 'KAM 3D', 'CAM 2D': 'KAM 2D',
     'SKIP?': 'SPRUNG?',
     'Tap SKIP? again to jump to the finish. Your drivers keep their current orders.': 'Tippe nochmal auf SPRUNG?, um zum Ziel zu springen. Deine Fahrer behalten ihre Befehle.',
     'Drivers, start your engines!': 'Fahrer, startet eure Motoren!',

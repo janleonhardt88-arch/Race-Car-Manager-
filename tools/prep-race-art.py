@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 """One-off prep for the race art: slices the Gemini sheets in art/src/race/ into
 small game-ready PNG atlases in art/race/.   Usage:  python tools/prep-race-art.py
+(pixel atlases from art/src/race)   or   python tools/prep-race-art.py hd   (HD painted art from art/src/hd, see main_hd).
 Needs only Pillow.  Re-run after replacing a source sheet.
 
 Outputs (all consumed by js/sprites.js, which must agree on the order below):
@@ -235,5 +236,172 @@ def main():
     print('total', total, 'bytes')
 
 
+# ---------------------------------------------------------------------------
+# HD painted art (art/src/hd/*.jpg -> art/race/*-hd.*), used by the race view.
+#   cars-hd.png        8 cols x 2 rows of HD_CAR_W x HD_CAR_H cells, vehicles pointing UP,
+#                      order = CAR_ORDER (magenta body / green accents kept for recolouring)
+#   ground-hd.jpg      4 x 4 seamless 256 px tiles = HD_GROUND_ORDER
+#   props-hd.webp      8 cols of 128 px cells = HD_PROPS order (square objects)
+#   trackside-hd.webp  1 col of 384 x 128 cells = HD_SIDE order (long objects, e.g. grandstand)
+# js/sprites.js must agree with these orders and cell sizes.
+# ---------------------------------------------------------------------------
+HD = os.path.join(ROOT, 'art', 'src', 'hd')
+HD_CAR_W, HD_CAR_H = 72, 144
+# sheet, column, rotate (degrees) so the vehicle points UP. Most sources face down.
+HD_CARS = {
+    'soapbox': ('cars-a', 0, 180), 'kart': ('cars-a', 1, 180), 'superkart': ('cars-a', 2, 180), 'bike': ('cars-a', 3, 180),
+    'formula': ('cars-a', 4, 180), 'touring': ('cars-a', 5, 180), 'rally': ('cars-a', 6, 180), 'gt': ('cars-a', 7, 180),
+    'proto': ('cars-b', 0, 180), 'apex': ('cars-b', 1, 180), 'eformula': ('cars-b', 2, 180), 'hover': ('cars-b', 3, 0),
+    'antigrav': ('cars-b', 4, 0), 'orbital': ('cars-b', 5, 0), 'ultimate': ('cars-b', 6, 0),
+}
+HD_GROUND_ORDER = ['grass', 'kartgrass', 'sand', 'forest', 'paving', 'desert', 'snow', 'nightgrass', 'neon', 'space',
+                   'asphalt', 'gravel', 'wetasphalt', 'runoff', 'concrete', 'mud']
+HD_GROUND_ROWS = [0, 442, 887, 1352, 2048]   # grid lines in ground.jpg (found by projection)
+HD_GROUND_COLS = [0, 516, 1022, 1530, 2048]
+# name: (sheet, cell index in the 4x4 grid). props-b is the label-free copy of trackside.jpg.
+HD_PROPS = [
+    ('tree', 'props-a', 0), ('pine', 'props-a', 1), ('bush', 'props-a', 2), ('house', 'props-a', 3), ('house2', 'props-a', 4),
+    ('tyres', 'props-a', 5), ('palm', 'props-a', 6), ('rock', 'props-a', 7), ('umbrella', 'props-a', 8), ('cactus', 'props-a', 9),
+    ('snowman', 'props-a', 10), ('tent', 'props-a', 11), ('hay', 'props-a', 12), ('flowers', 'props-a', 14), ('water', 'props-a', 15),
+    ('kerbred', 'props-b', 3), ('gravelpatch', 'props-b', 7), ('satellite', 'props-b', 9), ('medcar', 'props-b', 10),
+    ('fueltanks', 'props-b', 11), ('marshal', 'props-b', 12), ('puddle', 'props-b', 13), ('oil', 'props-b', 14), ('skid', 'props-b', 15),
+]
+# Mostly-grey objects: only cut the flat background (keeps their painted shadow).
+HD_TIGHT = {'house2', 'tent', 'satellite', 'marshal', 'puddle', 'oil', 'skid'}
+TIGHT = {'chroma': 10, 'lo': 118, 'hi': 140}
+HD_SIDE = [('grandstand', 'props-b', 0), ('pitroof', 'props-b', 1), ('tyrewall', 'props-b', 5), ('armco', 'props-b', 6),
+]
+
+
+def hd_cutout(img, chroma=16, lo=58, hi=150):
+    """Remove the flat grey background (and the soft grey drop shadows painted on it)
+    by flood filling from the border through low-saturation mid-grey pixels."""
+    rgb = img.convert('RGB')
+    w, h = rgb.size
+    mask = Image.new('L', (w, h), 0)
+    src = list(rgb.get_flattened_data()) if hasattr(rgb, 'get_flattened_data') else list(rgb.getdata())
+    mdat = []
+    for (r, g, b) in src:
+        mx, mn = max(r, g, b), min(r, g, b)
+        mdat.append(255 if mx - mn <= chroma and lo * 3 <= r + g + b <= hi * 3 else 0)
+    mask.putdata(mdat)
+    seeds = [(x, y) for x in range(0, w, 6) for y in (0, h - 1)] + [(x, y) for y in range(0, h, 6) for x in (0, w - 1)]
+    for s in seeds:
+        if mask.getpixel(s) == 255:
+            ImageDraw.floodfill(mask, s, 128)
+    alpha = mask.point(lambda v: 0 if v == 128 else 255)
+    alpha = alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1.2))
+    out = rgb.convert('RGBA')
+    out.putalpha(alpha)
+    return out
+
+
+def hd_fit(sprite, max_w, max_h):
+    sprite = sprite.crop(sprite.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
+    k = min(max_w / sprite.width, max_h / sprite.height)
+    return sprite.resize((max(1, round(sprite.width * k)), max(1, round(sprite.height * k))), Image.LANCZOS)
+
+
+def main_object(spr):
+    """Keep the widest run of columns holding opaque pixels (drops slivers of the
+    neighbouring vehicles that leak into an evenly split cell)."""
+    a = spr.getchannel('A').point(lambda v: 255 if v > 60 else 0)
+    w, h = a.size
+    cols = [a.crop((x, 0, x + 1, h)).getbbox() is not None for x in range(w)]
+    best, run, start = (0, 0), 0, 0
+    for x, v in enumerate(cols + [False]):
+        if v:
+            if run == 0:
+                start = x
+            run += 1
+        else:
+            if run > best[1] - best[0]:
+                best = (start, start + run)
+            run = 0
+    out = Image.new('RGBA', spr.size, (0, 0, 0, 0))
+    out.paste(spr.crop((best[0], 0, best[1], h)), (best[0], 0))
+    return out
+
+
+def hd_cars():
+    sheets = {n: Image.open(os.path.join(HD, n + '.jpg')) for n in ('cars-a', 'cars-b')}
+    atlas = Image.new('RGBA', (8 * HD_CAR_W, 2 * HD_CAR_H), (0, 0, 0, 0))
+    for i, name in enumerate(CAR_ORDER):
+        sheet, col, rot = HD_CARS[name]
+        s = sheets[sheet]
+        cw = s.width // 8
+        cell = s.crop((col * cw, 0, (col + 1) * cw, s.height))
+        cell = cell.resize((cell.width // 2, cell.height // 2), Image.LANCZOS)
+        spr = main_object(hd_cutout(cell))
+        if rot:
+            spr = spr.rotate(rot, expand=True)
+        spr = hd_fit(spr, HD_CAR_W - 4, HD_CAR_H - 4)
+        cx, cy = (i % 8) * HD_CAR_W, (i // 8) * HD_CAR_H
+        atlas.alpha_composite(spr, (cx + (HD_CAR_W - spr.width) // 2, cy + (HD_CAR_H - spr.height) // 2))
+        print('  hd car', name, spr.size)
+    return atlas
+
+
+def hd_ground():
+    sheet = Image.open(os.path.join(HD, 'ground.jpg')).convert('RGB')
+    T = 256
+    atlas = Image.new('RGB', (4 * T, 4 * T))
+    for i, name in enumerate(HD_GROUND_ORDER):
+        r, c = i // 4, i % 4
+        x0, x1 = HD_GROUND_COLS[c] + 24, HD_GROUND_COLS[c + 1] - 24
+        y0, y1 = HD_GROUND_ROWS[r] + 24, HD_GROUND_ROWS[r + 1] - 24
+        side = min(x1 - x0, y1 - y0)
+        cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+        cell = sheet.crop((cx - side // 2, cy - side // 2, cx + side // 2, cy + side // 2)).resize((T, T), Image.LANCZOS)
+        atlas.paste(make_seamless(cell), (c * T, r * T))
+    return atlas
+
+
+def hd_cell(s, k):
+    cs = s.width // 4
+    cell = s.crop(((k % 4) * cs + 6, (k // 4) * cs + 6, (k % 4 + 1) * cs - 6, (k // 4 + 1) * cs - 6))
+    return cell.resize((cell.width // 2, cell.height // 2), Image.LANCZOS)
+
+
+def hd_props():
+    sheets = {n: Image.open(os.path.join(HD, n + '.jpg')) for n in ('props-a', 'props-b')}
+    C = 128
+    rows = (len(HD_PROPS) + 7) // 8
+    atlas = Image.new('RGBA', (8 * C, rows * C), (0, 0, 0, 0))
+    for i, (name, sheet, k) in enumerate(HD_PROPS):
+        cut = hd_cutout(hd_cell(sheets[sheet], k), **(TIGHT if name in HD_TIGHT else {}))
+        spr = hd_fit(cut, C - 4, C - 4)
+        atlas.alpha_composite(spr, ((i % 8) * C + (C - spr.width) // 2, (i // 8) * C + (C - spr.height) // 2))
+    side = Image.new('RGBA', (384, len(HD_SIDE) * 128), (0, 0, 0, 0))
+    for i, (name, sheet, k) in enumerate(HD_SIDE):
+        spr = hd_cutout(hd_cell(sheets[sheet], k), **TIGHT)
+        spr = spr.crop(spr.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
+        spr = spr.resize((380, max(8, min(124, round(spr.height * 380 / spr.width)))), Image.LANCZOS)
+        side.alpha_composite(spr, (2, i * 128 + (128 - spr.height) // 2))
+    return atlas, side
+
+
+def main_hd():
+    os.makedirs(OUT, exist_ok=True)
+    print('hd cars'); cars = hd_cars()
+    cars.save(os.path.join(OUT, 'cars-hd.png'), optimize=True)
+    print('hd ground'); hd_ground().save(os.path.join(OUT, 'ground-hd.jpg'), quality=80, optimize=True, progressive=True)
+    print('hd props'); props, side = hd_props()
+    props.save(os.path.join(OUT, 'props-hd.webp'), quality=85, method=6)
+    side.save(os.path.join(OUT, 'trackside-hd.webp'), quality=85, method=6)
+    if DEBUG:
+        os.makedirs(DEBUG, exist_ok=True)
+        for n, im in (('cars', cars), ('props', props), ('side', side)):
+            bg = Image.new('RGBA', im.size, (40, 120, 40, 255))
+            bg.alpha_composite(im)
+            bg.convert('RGB').save(os.path.join(DEBUG, 'hd-' + n + '.png'))
+    total = 0
+    for f in sorted(os.listdir(OUT)):
+        sz = os.path.getsize(os.path.join(OUT, f))
+        total += sz
+        print(f, sz, 'bytes')
+    print('total', total, 'bytes')
+
+
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main_hd() if 'hd' in sys.argv[1:] else main())
