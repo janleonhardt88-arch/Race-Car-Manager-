@@ -363,7 +363,7 @@ RCM.UI = (function () {
           ${statGrid(d)}
           <div class="dr-tags"><span>${T('Potential')} ${potStars(d)}</span><span>${T('Mood')} ${driverFace(d.morale)}</span><span>${T('{0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
           <div class="btn-row">
-            <button class="btn small" data-act="extend" data-seat="${seat}">${T('EXTEND +2 ({0})', money(Math.round(G.signingFee(d) * 0.6)))}</button>
+            <button class="btn small" data-act="extend" data-seat="${seat}">${T('EXTEND +2 ({0})', money(Math.round(G.driverSalary(d) * 4)))}</button>
             <button class="btn small danger" data-act="release" data-seat="${seat}">${T('RELEASE ({0})', money(G.releaseFee(d)))}</button>
           </div>
         </div>`;
@@ -388,11 +388,11 @@ RCM.UI = (function () {
         return `<div class="mk ${open ? 'open' : ''}">
           <div class="mk-row" role="button" aria-expanded="${open}" data-act="mkToggle" data-id="${d.id}">${face(d, 36)}
             <span class="mk-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('Pot')} ${potStars(d)}</span></span>
-            <span class="mk-fee">${money(G.signingFee(d))}<span class="muted xs">${T('{0}/race', money(G.driverSalary(d)))}</span></span>
+            <span class="mk-fee">${d.free ? '<b class="free-tag">' + (d.formerTeam ? T('EX-TEAM') : T('FREE')) + '</b>' : money(G.signingFee(d))}<span class="muted xs">${T('{0}/race', money(G.driverSalary(d)))}</span></span>
             <span class="dr-rating sm">${G.rating(d)}</span><span class="chev">${open ? '&#9650;' : '&#9660;'}</span>
           </div>
           ${open ? `<div class="mk-detail">${statGrid(d)}
-            <div class="dr-tags"><span>${T('Fee {0}', money(G.signingFee(d)))}</span><span>${T('Salary {0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
+            <div class="dr-tags"><span>${d.free ? T('No transfer fee') : T('Fee {0}', money(G.signingFee(d)))}</span><span>${T('Salary {0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
             <div class="btn-row">
               <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="0">${T('HIRE → SEAT 1')}</button>
               <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="1">${T('HIRE → SEAT 2')}</button>

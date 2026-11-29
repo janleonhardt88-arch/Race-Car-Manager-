@@ -346,6 +346,8 @@ RCM.I18N = (function () {
     '{0} {1}: {2} in the team championship.': '{0} {1}: {2} in der Teamwertung.',
     ' CHAMPIONS!': ' MEISTER!',
     '{0}\'s contract has expired. They leave the team.': 'Der Vertrag von {0} ist ausgelaufen. Abschied aus dem Team.',
+    '{0}\'s contract has expired. Re-sign them on the market without a transfer fee.': 'Der Vertrag von {0} ist ausgelaufen. Auf dem Fahrermarkt kannst du {0} ohne Ablöse neu verpflichten.',
+    'EX-TEAM': 'EX-TEAM', 'FREE': 'FREI', 'No transfer fee': 'Keine Ablöse',
     '{0} retires at {1}. Thanks for the memories!': '{0} beendet mit {1} die Karriere. Danke für alles!',
     'PROMOTED to the {0}! {1}': 'AUFGESTIEGEN in die {0}! {1}',
     'Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.': 'Willkommen bei {0}! Erste Station: das {1}. Mama sagt, zum Abendessen sind wir zu Hause.',

@@ -117,6 +117,9 @@ RCM.Game = (function () {
       var age = i === 0 ? r.int(16, 19) : undefined;
       var d = genDriver(r, c.tier, { bias: off + bias + scout * 2.5, age: age, spread: 2.5 });
       d.contract = r.int(2, 4);
+      // The two weakest are rookies without a transfer fee, so a team that
+      // is short of money can always fill both seats and keep racing.
+      if (i < 2) { d.free = true; d.contract = r.int(1, 2); }
       list.push(d);
     }
     // A wildcard: young talent with huge potential.
@@ -376,7 +379,14 @@ RCM.Game = (function () {
   }
 
   // ---------- drivers / staff / sponsors ----------
-  function signingFee(d) { return driverValue(d); }
+  function signingFee(d) { return d.free ? 0 : driverValue(d); }
+  // Keep at least two fee-free drivers on the market.
+  function ensureFreeAgents(r) {
+    var have = S.market.filter(function (m) { return m.free; }).length;
+    if (have >= 2) return;
+    var extra = genMarket(r).filter(function (m) { return m.free; }).slice(0, 2 - have);
+    S.market = S.market.concat(extra).sort(function (a, b) { return rating(b) - rating(a); });
+  }
   function releaseFee(d) { return driverSalary(d) * 2; }
 
   function hireDriver(id, seat) {
@@ -391,6 +401,7 @@ RCM.Game = (function () {
     S.market.splice(idx, 1);
     if (cur) { cur.contract = 1; S.market.push(cur); news(t('{0} has been released.', cur.name)); }
     d.morale = 70;
+    delete d.free; delete d.formerTeam;
     S.drivers[seat] = d;
     news(t('{0} signs for {1}!', d.first + ' ' + d.last, S.team.name));
     save(); return null;
@@ -530,7 +541,11 @@ RCM.Game = (function () {
       // (not "keep the best, add the best", which ratcheted quality upward).
       var keep = r.shuffle(S.market.slice()).slice(0, 5);
       var fresh = r.shuffle(genMarket(r)).slice(0, 3);
-      S.market = keep.concat(fresh).sort(function (a, b) { return rating(b) - rating(a); });
+      // Fee-free drivers (rookies, your own expired drivers) never rotate out.
+      var keepFree = S.market.filter(function (m) { return m.free; });
+      keep = keep.filter(function (m) { return !m.free; });
+      S.market = keepFree.concat(keep, fresh.filter(function (m) { return !m.free; })).sort(function (a, b) { return rating(b) - rating(a); });
+      ensureFreeAgents(r);
     }
 
     S.raceIdx++;
@@ -631,6 +646,7 @@ RCM.Game = (function () {
     news(t('{0} {1}: {2} in the team championship.', S.year, cls().name, RCM.I18N.ordinal(sum.teamPos)) + (sum.teamPos === 1 ? t(' CHAMPIONS!') : ''));
 
     // Ageing, retirement, contracts.
+    var expired = [];
     S.drivers.forEach(function (d, i) {
       if (!d) return;
       d.age++;
@@ -638,8 +654,10 @@ RCM.Game = (function () {
       roundDriver(d);
       d.contract--;
       if (d.contract <= 0) {
-        news(t('{0}\'s contract has expired. They leave the team.', d.first + ' ' + d.last));
+        news(t('{0}\'s contract has expired. Re-sign them on the market without a transfer fee.', d.first + ' ' + d.last));
         S.drivers[i] = null;
+        d.contract = r.int(2, 3); d.free = true; d.formerTeam = true;
+        expired.push(d);
       } else if (d.age >= 40) {
         news(t('{0} retires at {1}. Thanks for the memories!', d.first + ' ' + d.last, d.age));
         S.drivers[i] = null;
@@ -695,6 +713,9 @@ RCM.Game = (function () {
       S.standings = { drivers: {}, teams: {} };
     }
     S.sponsors.forEach(function (sp) { if (sp.racesLeft <= 0) sp.racesLeft = 0; });
+    // Drivers whose contract ran out stay available to re-sign without a fee.
+    if (expired.length) S.market = expired.concat(S.market.filter(function (m) { return expired.indexOf(m) < 0; }));
+    ensureFreeAgents(r);
     S.pending = null;
     save();
     return { promoted: promoted };
@@ -754,6 +775,8 @@ RCM.Game = (function () {
       S = JSON.parse(raw);
       S.legacy = loadLegacy();
       if (S.team) { if (!S.team.style) S.team.style = 'stripes'; if (S.team.helmet === undefined) S.team.helmet = null; }
+      // Older saves: guarantee fee-free drivers so empty seats can always be filled.
+      if (S.market) ensureFreeAgents(U.rng());
       return S;
     } catch (e) { return null; }
   }
