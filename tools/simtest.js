@@ -77,7 +77,7 @@ function regenerate() {
 console.log('\n== Bot career ==');
 store = {};
 G.newGame({ name: 'Bot Racing' });
-var totalRaces = 0;
+var totalRaces = 0, ws10 = 0, ws20 = 0;
 for (var season = 0; season < 70; season++) {
   var S = G.state;
   // Bot: fill seats, sign sponsors, buy upgrades with spare money keeping a buffer.
@@ -102,9 +102,9 @@ for (var season = 0; season < 70; season++) {
       var p = parts[0];
       if (S.car[p] >= G.maxPartLevel()) {
         var fc = G.facilityCost('workshop');
-        if (S.fac.workshop < 5 && S.money - fc > buffer) { G.buyFacility('workshop'); continue; }
+        if (G.maxPartLevel() < 10 && S.money - fc > buffer) { G.buyFacility('workshop'); continue; }
         var others = ['rnd', 'marketing', 'simulator', 'pitlane'].sort(function (a, b) { return S.fac[a] - S.fac[b]; });
-        if (S.fac[others[0]] < 5 && S.money - G.facilityCost(others[0]) > buffer * 3) { G.buyFacility(others[0]); continue; }
+        if (S.fac[others[0]] < D.FACILITY_MAX && S.money - G.facilityCost(others[0]) > buffer * 3) { G.buyFacility(others[0]); continue; }
         break;
       }
       if (S.money - G.upgradeCost(p) > buffer) G.buyUpgrade(p); else break;
@@ -113,9 +113,11 @@ for (var season = 0; season < 70; season++) {
     runRace({ 0: { setup: G.engineerHint(RCM.Track.get(S.classIdx, S.calendar[S.raceIdx].track)).center }, 1: { setup: G.engineerHint(RCM.Track.get(S.classIdx, S.calendar[S.raceIdx].track)).center } }, true);
     totalRaces++;
   }
+  if (!ws10 && G.state.fac.workshop >= 10) ws10 = season + 1;
+  if (!ws20 && G.state.fac.workshop >= 20) ws20 = season + 1;
   var sum = G.seasonSummary();
   console.log('S' + (season + 1) + ' ' + G.cls().short + ' teamPos=' + sum.teamPos + ' money=' + U.money(S.money) + ' car=' +
-    JSON.stringify(S.car) + ' ws=' + S.fac.workshop + ' entry=' + U.money(sum.nextEntry) + ' drivers=' + S.drivers.map(function (d) { return d ? G.rating(d) : '-'; }).join('/') + ' tier=' + G.cls().tier);
-  if (sum.legend) { console.log('LEGEND after ' + (season + 1) + ' seasons, ' + totalRaces + ' races'); break; }
+    JSON.stringify(S.car) + ' fac=' + ['workshop', 'rnd', 'simulator', 'marketing', 'pitlane'].map(function (k) { return S.fac[k]; }).join('/') + ' entry=' + U.money(sum.nextEntry) + ' drivers=' + S.drivers.map(function (d) { return d ? G.rating(d) : '-'; }).join('/') + ' tier=' + G.cls().tier);
+  if (sum.legend) { console.log('LEGEND after ' + (season + 1) + ' seasons, ' + totalRaces + ' races; workshop 10 at season ' + (ws10 || '-') + ', 20 at season ' + (ws20 || '-')); break; }
   G.finishSeason(sum.canPromote && S.money > sum.nextEntry + G.costsPerRace().total * 4 ? 'promote' : 'stay');
 }

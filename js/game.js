@@ -139,11 +139,33 @@ RCM.Game = (function () {
     return m;
   }
 
-  function sponsorSlots() { return 1 + Math.floor(S.fac.marketing / 2); }
+  // ---------- facility effects (levels 1..FACILITY_MAX, smooth curves) ----------
+  // Level 1 equals the old level 1; level 20 is ~15% better than the old level 5.
+  function facCurve(l, smax, k) {
+    return 1 + (smax - 1) * (1 - Math.exp(-(l - 1) / k)) / (1 - Math.exp(-(D.FACILITY_MAX - 1) / k));
+  }
+  function wsCap(l) { return Math.min(10, 5 + Math.ceil((l - 1) * 5 / (D.FACILITY_MAX - 1))); }
+  function rndDisc(l) { return 0.33 * (1 - Math.exp(-0.1643 * l)); }          // upgrade discount, 5% at 1, ~32% at 20
+  var KEEP_AT = [4, 10, 17];
+  function rndKeep(l) { return KEEP_AT.filter(function (x) { return l >= x; }).length; }
+  function simGrowth(l) { return facCurve(l, 6.1, 8); }                      // old: level 1..5
+  function mktDeal(l) { return facCurve(l, 5.75, 8); }
+  function pitEff(l) { return facCurve(l, 5.85, 8); }
+  var SLOTS_AT = [5, 10, 16];
+  function slotsAt(l) { return 1 + SLOTS_AT.filter(function (x) { return l >= x; }).length; }
+  function sponsorSlots() { return slotsAt(S.fac.marketing); }
+  // Next level (> l) where f(level) changes, or 0 if never.
+  function nextChange(f, l) { var v = f(l); for (var i = l + 1; i <= D.FACILITY_MAX; i++) if (f(i) !== v) return i; return 0; }
+  // Migration helper: old (pre-v2, levels 1..5) -> new level.
+  function migrateFac(id, L) {
+    var n = Math.round(1 + (L - 1) * (D.FACILITY_MAX - 1) / 4);
+    if (id === 'workshop') { var oldCap = Math.min(10, 3 + L * 2); while (wsCap(n) < oldCap && n < D.FACILITY_MAX) n++; }
+    return Math.max(1, Math.min(D.FACILITY_MAX, n));
+  }
 
   // Each additional sponsor pays less than the previous one (title sponsor,
   // then secondary, then minor partners), so slots do not multiply income.
-  var SLOT_F = [1, 0.85, 0.4], BONUS_F = 1.4;
+  var SLOT_F = [1, 0.85, 0.4, 0.3], BONUS_F = 1.4;
   function slotFactor() { return SLOT_F[Math.min(S.sponsors.length, SLOT_F.length - 1)]; }
   function rescaleOffers() {
     var f = slotFactor();
@@ -164,7 +186,7 @@ RCM.Game = (function () {
     for (var i = 0; i < 3; i++) {
       var goalPos = r.pick([1, 3, 5, 8]);
       var risk = goalPos <= 3 ? 1.6 : goalPos <= 5 ? 1.0 : 0.6;
-      var base = e * 60 * (0.6 + S.rep / 90) * (1 + S.fac.marketing * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2) * sf;
+      var base = e * 60 * (0.6 + S.rep / 90) * (1 + mktDeal(S.fac.marketing) * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2) * sf;
       offers.push({
         id: 'sp' + U.uid(), name: r.pick(names), perRace: Math.round(base * (1.25 - risk * 0.25)),
         goal: goalPos, bonus: Math.round(base * BONUS_F * risk), seasons: r.int(1, 2), signing: Math.round(base * r.range(1, 3)), k: sf
@@ -202,14 +224,14 @@ RCM.Game = (function () {
       rep: 10 + (perks.fame || 0) * 10,
       classIdx: 0, seasonNo: 1, year: 2027, raceIdx: 0, classSeasons: 1,
       car: { engine: 0, chassis: 0, aero: 0, reliability: 0 },
-      fac: { workshop: 1, rnd: 1, simulator: 1, marketing: 1, pitlane: 1 },
+      fac: { workshop: 1, rnd: 1, simulator: 1, marketing: 1, pitlane: 1 }, facVersion: 2,
       drivers: [], market: [], staff: {}, staffMarket: {}, sponsors: [], sponsorOffers: [],
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
       legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0
     };
     var hf = perks.facility || 0;
-    for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf);
+    for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf * 4);
     var kh = perks.knowhow || 0;
     for (k in S.car) S.car[k] = 1 + kh;
     var sb = perks.staff || 0;
@@ -280,7 +302,7 @@ RCM.Game = (function () {
           e.setup = p.setup == null ? 50 : p.setup;
           e.tyre = p.tyre || 'M';
           e.crew = S.staff.crew ? S.staff.crew.rating : 3;
-          e.pitFac = S.fac.pitlane;
+          e.pitFac = pitEff(S.fac.pitlane);
           e.crewRel = 1 - (S.staff.crew ? S.staff.crew.rating : 3) * 0.035;
           e.autoPit = p.autoPit !== false;
         } else {
@@ -335,7 +357,8 @@ RCM.Game = (function () {
     S.drivers.forEach(function (d) { if (d) drivers += driverSalary(d); });
     for (var k in S.staff) if (S.staff[k]) staff += staffSalary(S.staff[k]);
     // Facilities: big buildings cost more than proportionally to run.
-    for (k in S.fac) fac += Math.round(econ() * (FAC_UP_A * S.fac[k] + FAC_UP_B * S.fac[k] * S.fac[k]));
+    // Scaled so level 1 and level 20 match the old level 1 and level 5.
+    for (k in S.fac) { var u = 1 + (S.fac[k] - 1) * 4 / (D.FACILITY_MAX - 1); fac += Math.round(econ() * (FAC_UP_A * u + FAC_UP_B * u * u)); }
     // Running the car: free up to level 8, small at 9, steep for level-10 parts.
     for (k in S.car) car += Math.round(econ() * CAR_UP * Math.pow(S.car[k] / 10, CAR_UP_EXP));
     var upkeep = fac + car; // 'upkeep' = facilities + car running costs
@@ -344,21 +367,21 @@ RCM.Game = (function () {
 
   function sponsorIncome() { return S.sponsors.reduce(function (a, s) { return a + s.perRace; }, 0); }
 
-  function maxPartLevel() { return Math.min(10, 3 + S.fac.workshop * 2); }
+  function maxPartLevel() { return wsCap(S.fac.workshop); }
 
   function upgradeCost(part) {
     var lvl = S.car[part];
     var eng = S.staff.engineer ? S.staff.engineer.rating : 1;
     // 62 (was 70): slightly cheaper parts offset the pricier driver market.
-    return Math.round(62 * econ() * Math.pow(lvl + 1, 1.45) * (1 - S.fac.rnd * 0.05) * (1 - eng * 0.015));
+    return Math.round(62 * econ() * Math.pow(lvl + 1, 1.45) * (1 - rndDisc(S.fac.rnd)) * (1 - eng * 0.015));
   }
 
-  var FAC_ECON_DIV = 10;
+  var FAC_ECON_DIV = 10, FAC_GROWTH = 1.3;
   function facilityCost(id) {
     var lvl = S.fac[id];
     // Building costs partly follow the class economy, so facilities stay
     // a real purchase in later classes instead of becoming pocket change.
-    return Math.round(1500 * Math.pow(3.3, lvl - 1) * (id === 'workshop' ? 1.2 : 1) * (1 + econ() / FAC_ECON_DIV));
+    return Math.round(600 * Math.pow(FAC_GROWTH, lvl - 1) * (id === 'workshop' ? 1.2 : 1) * (1 + econ() / FAC_ECON_DIV));
   }
 
   function buyUpgrade(part) {
@@ -556,7 +579,7 @@ RCM.Game = (function () {
   }
 
   function develop(d, mult) {
-    var sim = S.fac.simulator;
+    var sim = simGrowth(S.fac.simulator);
     var r = U.R;
     var room = d.potential - rating(d);
     var ageF = d.age < 22 ? 1.2 : d.age < 27 ? 0.9 : d.age < 31 ? 0.3 : 0;
@@ -671,7 +694,7 @@ RCM.Game = (function () {
       promoted = true;
       S.stats.promotions++;
       S.classSeasons = 1;
-      var kh = Math.floor(S.fac.rnd / 2) + (S.legacy.perks.knowhow || 0);
+      var kh = rndKeep(S.fac.rnd) + (S.legacy.perks.knowhow || 0);
       for (var k in S.car) S.car[k] = Math.min(kh, maxPartLevel());
       S.sponsors = [];
       S.rep = Math.max(5, S.rep * 0.7);
@@ -774,6 +797,7 @@ RCM.Game = (function () {
       if (!raw) return null;
       S = JSON.parse(raw);
       S.legacy = loadLegacy();
+      if (S.fac && !S.facVersion) { for (var fk in S.fac) S.fac[fk] = migrateFac(fk, S.fac[fk]); S.facVersion = 2; }
       if (S.team) { if (!S.team.style) S.team.style = 'stripes'; if (S.team.helmet === undefined) S.team.helmet = null; }
       // Older saves: guarantee fee-free drivers so empty seats can always be filled.
       if (S.market) ensureFreeAgents(U.rng());
@@ -800,7 +824,7 @@ RCM.Game = (function () {
     cls: cls, econ: econ, era: era, rating: rating, driverSalary: driverSalary, staffSalary: staffSalary,
     newGame: newGame, load: load, save: save, hasSave: hasSave, deleteSave: deleteSave,
     allTeams: allTeams, liveryColors: liveryColors, teamById: teamById, buildEntries: buildEntries, engineerHint: engineerHint, rollWeather: rollWeather,
-    prize: prize, costsPerRace: costsPerRace, sponsorIncome: sponsorIncome, maxPartLevel: maxPartLevel, upgradeCost: upgradeCost,
+    prize: prize, wsCap: wsCap, rndDisc: rndDisc, rndKeep: rndKeep, simGrowth: simGrowth, mktDeal: mktDeal, pitEff: pitEff, slotsAt: slotsAt, nextChange: nextChange, migrateFac: migrateFac, costsPerRace: costsPerRace, sponsorIncome: sponsorIncome, maxPartLevel: maxPartLevel, upgradeCost: upgradeCost,
     facilityCost: facilityCost, buyUpgrade: buyUpgrade, buyFacility: buyFacility, signingFee: signingFee, releaseFee: releaseFee,
     hireDriver: hireDriver, releaseDriver: releaseDriver, extendDriver: extendDriver, hireStaff: hireStaff,
     signSponsor: signSponsor, dropSponsor: dropSponsor, sponsorSlots: sponsorSlots, applyResult: applyResult,

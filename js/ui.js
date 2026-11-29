@@ -523,21 +523,34 @@ RCM.UI = (function () {
       const cost = G.facilityCost(f.id);
       html += `<div class="card part">
         <div class="part-top"><b>${T(f.name)}</b><span class="muted xs">${T('Level {0}/{1}', lvl, D.FACILITY_MAX)}</span></div>
-        <div class="muted xs">${T(f.desc)}</div>${lvl ? '<div class="fx xs">&#10148; ' + facEffect(f.id, lvl).replace(/^ · /, '') + '</div>' : ''}
-        <div class="part-foot"><div class="segs fac">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="fx xs">&#10148; ${facEffect(f.id, lvl)}</div>${facNext(f.id, lvl) ? `<div class="muted xs">${facNext(f.id, lvl)}</div>` : ''}
+        <div class="part-foot"><div class="segs fac">${Array.from({ length: D.FACILITY_MAX }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
         ${lvl >= D.FACILITY_MAX ? `<span class="pos xs">${T('MAXED')}</span>` : `<button class="btn small ${s.money < cost ? 'disabled' : ''}" data-act="facility" data-id="${f.id}">${T('BUILD {0}', money(cost))}</button>`}</div>
       </div>`;
     });
     return html;
   };
 
-  function facEffect(id, lvl) {
+  // Effect text for a facility level (null when level is out of range).
+  function facEffect(id, l) {
+    const F = D.FACILITY_MAX;
     switch (id) {
-      case 'workshop': return T(' · parts up to {0}', Math.min(10, 3 + lvl * 2));
-      case 'rnd': return T(' · -{0}% cost, keep {1} lvl', lvl * 5, Math.floor(lvl / 2));
-      case 'simulator': return T(' · +{0}% growth', Math.round(lvl * 36));
-      case 'marketing': return T(' · {0} sponsor slots', 1 + Math.floor(lvl / 2));
-      case 'pitlane': return T(' · -{0}% stop time', (lvl * 3.5).toFixed(0));
+      case 'workshop': return T('Parts up to {0}', G.wsCap(l));
+      case 'rnd': return T('-{0}% upgrade cost, keep {1} lvl', Math.round(G.rndDisc(l) * 100), G.rndKeep(l));
+      case 'simulator': return T('+{0}% driver growth', Math.round(G.simGrowth(l) * 36));
+      case 'marketing': return T('{0} sponsor slots, deals +{1}%', G.slotsAt(l), Math.round((G.mktDeal(l) - 1) * 9));
+      case 'pitlane': return T('-{0}% stop time', (G.pitEff(l) * 3.5).toFixed(1));
+    }
+    return '';
+  }
+  function facNext(id, l) {
+    if (l >= D.FACILITY_MAX) return '';
+    switch (id) {
+      case 'workshop': { const c = G.wsCap(l); if (c >= 10) return ''; const n = G.nextChange(G.wsCap, l); return n === l + 1 ? T('Parts up to {0} at next level', G.wsCap(n)) : T('Parts up to {0} at level {1}', G.wsCap(n), n); }
+      case 'marketing': { const n = G.nextChange(G.slotsAt, l); const deal = T('deals +{0}% at next level', Math.round((G.mktDeal(l + 1) - 1) * 9)); return n ? T('Slots {0} at level {1}', G.slotsAt(n), n) + ' · ' + deal : deal; }
+      case 'rnd': { const n = G.nextChange(G.rndKeep, l); return T('-{0}% cost at next level', Math.round(G.rndDisc(l + 1) * 100)) + (n ? ' · ' + T('keep {0} lvl at level {1}', G.rndKeep(n), n) : ''); }
+      case 'simulator': return T('+{0}% growth at next level', Math.round(G.simGrowth(l + 1) * 36));
+      case 'pitlane': return T('-{0}% stop time at next level', (G.pitEff(l + 1) * 3.5).toFixed(1));
     }
     return '';
   }

@@ -207,7 +207,7 @@ RCM.D = (function () {
     { id: 'marketing', name: 'Marketing Office', desc: 'More sponsor slots and better deals.' },
     { id: 'pitlane', name: 'Pit Garage', desc: 'Faster pit stops and better race-day repairs.' }
   ];
-  var FACILITY_MAX = 5;
+  var FACILITY_MAX = 20;
 
   var STAFF_ROLES = [
     { id: 'engineer', name: 'Chief Engineer', desc: 'Better setups and cheaper upgrades' },
@@ -221,7 +221,7 @@ RCM.D = (function () {
     { id: 'staff', name: 'Old Friends', desc: 'Start with better staff (+1 rating per level).', max: 4 },
     { id: 'fame', name: 'Famous Name', desc: '+10 starting reputation per level. Better sponsors.', max: 4 },
     { id: 'scout', name: 'Talent Scout', desc: 'Better drivers appear on the market.', max: 4 },
-    { id: 'facility', name: 'Head Start', desc: 'All facilities start one level higher per level.', max: 2 }
+    { id: 'facility', name: 'Head Start', desc: 'All facilities start four levels higher per level.', max: 2 }
   ];
 
   var POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
