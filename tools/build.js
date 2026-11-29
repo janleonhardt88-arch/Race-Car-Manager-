@@ -12,3 +12,10 @@ html = html.replace('<link rel="manifest" href="manifest.webmanifest">\n', '');
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/race-car-manager.html'), html);
 console.log('dist/race-car-manager.html', (html.length / 1024).toFixed(0) + ' KB');
+
+// Artifact variant (claude.ai page): the host adds doctype/html/head/body itself.
+let art = html.replace(/<!doctype html>\s*/i, '').replace(/<\/?html[^>]*>\s*/g, '').replace(/<\/?head>\s*/g, '').replace(/<\/?body>\s*/g, '');
+art = art.replace(/\s*<title>[^<]*<\/title>/, '');
+art = '<title>Race Car Manager</title>\n' + art;
+fs.writeFileSync(path.join(root, 'dist/artifact.html'), art);
+console.log('dist/artifact.html', (art.length / 1024).toFixed(0) + ' KB');

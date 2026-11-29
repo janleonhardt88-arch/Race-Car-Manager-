@@ -47,7 +47,13 @@ RCM.RaceView = (function () {
     skipBtn.title = 'Skip to end';
     skipBtn.onclick = function () {
       if (phase !== 'race') return;
-      if (!confirm('Skip to the end of the race? Your drivers will follow their current orders.')) return;
+      // Two taps to skip: first tap arms the button.
+      if (!skipBtn.classList.contains('armed')) {
+        skipBtn.classList.add('armed'); skipBtn.innerHTML = 'SKIP?';
+        ticker.textContent = 'Tap SKIP? again to jump to the finish. Your drivers keep their current orders.';
+        setTimeout(function () { skipBtn.classList.remove('armed'); skipBtn.innerHTML = '&#9654;&#9654;|'; }, 2500);
+        return;
+      }
       var guard = 0;
       while (!race.done && guard++ < 60 * 300) { race.step(1 / 60); autoRadio(true); }
       processEvents(true);

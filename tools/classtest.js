@@ -25,7 +25,7 @@ const { chromium, devices } = require('playwright');
     await p.click('.race-speed [data-s="4"]');
     await p.waitForTimeout(5000);
     await p.screenshot({ path: `${out}/class-${ci}.png` });
-    await p.click('.race-speed button:last-child');
+    await p.click('.race-speed button:last-child'); await p.click('.race-speed button:last-child');
     await p.waitForTimeout(400);
     await p.click('.race-results-btn');
     await p.click('[data-act=afterResults]');

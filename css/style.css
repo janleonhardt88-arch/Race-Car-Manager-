@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #14141f;
   --bg2: #1d1d2c;
   --card: #25253a;
@@ -285,3 +286,4 @@ canvas.spr { image-rendering: pixelated; }
 @media (min-height: 760px) {
   .race-board .row { padding: 3px 6px; }
 }
+.race-speed .btn-mini.armed { background: var(--bad); border-color: #ff8a7a; }

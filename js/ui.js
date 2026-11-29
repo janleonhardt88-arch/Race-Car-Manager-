@@ -42,6 +42,14 @@ RCM.UI = (function () {
     modalEl.classList.add('open');
     postRender(modalEl);
   }
+  // In-page confirmation (browser confirm() is unavailable in some app views).
+  let pendingAsk = null;
+  function ask(text, yesLabel, onYes, onNo) {
+    pendingAsk = { yes: onYes, no: onNo };
+    modal(`<h2>ARE YOU SURE?</h2><p class="center">${text}</p>
+      <div class="btn-row"><button class="btn alt" data-act="askNo">CANCEL</button><button class="btn" data-act="askYes">${yesLabel}</button></div>`, 'ask');
+  }
+
   function closeModal() { modalEl.classList.remove('open'); modalEl.innerHTML = ''; }
 
   function stars(v, max) {
@@ -559,7 +567,7 @@ RCM.UI = (function () {
     continue: () => { A.sfx('click'); if (G.load()) { A.playMusic('garage'); show('hq'); } },
     goNew: () => {
       A.sfx('click');
-      if (G.hasSave() && current === 'title' && !confirm('Start a new career? Your current save will be overwritten.')) return;
+      if (G.hasSave() && current === 'title') { ask('Start a new career? Your current save will be overwritten.', 'NEW CAREER', () => show('newgame')); return; }
       show('newgame');
     },
     goTitle: () => { A.sfx('back'); show('title'); },
@@ -601,8 +609,7 @@ RCM.UI = (function () {
     toggleSound: () => { const st = getSettings(); st.sound = !st.sound; applySettings(st); ACTIONS.settings(); },
     toggleMusic: () => { const st = getSettings(); st.music = !st.music; applySettings(st); ACTIONS.settings(); },
     wipe: () => {
-      if (!confirm('Delete your career save? Legacy points are kept.')) return;
-      G.deleteSave(); closeModal(); show('title');
+      ask('Delete your career save? Legacy points are kept.', 'DELETE', () => { G.deleteSave(); show('title'); });
     },
     help: () => {
       A.sfx('click');
@@ -622,19 +629,22 @@ RCM.UI = (function () {
       const s = S();
       const seat = +el.dataset.seat;
       const cur = s.drivers[seat];
-      if (cur && !confirm('Replace ' + cur.name + '? Release fee ' + money(G.releaseFee(cur)) + ' will be paid.')) return;
-      result(G.hireDriver(el.dataset.id, seat), 'Driver signed!');
+      const id = el.dataset.id;
+      if (cur) { ask('Replace ' + esc(cur.name) + '? A release fee of ' + money(G.releaseFee(cur)) + ' will be paid.', 'REPLACE', () => result(G.hireDriver(id, seat), 'Driver signed!')); return; }
+      result(G.hireDriver(id, seat), 'Driver signed!');
     },
     release: (el) => {
       const d = S().drivers[+el.dataset.seat];
-      if (!confirm('Release ' + d.name + ' for ' + money(G.releaseFee(d)) + '?')) return;
-      result(G.releaseDriver(+el.dataset.seat), 'Driver released.');
+      const seat = +el.dataset.seat;
+      ask('Release ' + esc(d.name) + ' for ' + money(G.releaseFee(d)) + '?', 'RELEASE', () => result(G.releaseDriver(seat), 'Driver released.'));
     },
     extend: (el) => result(G.extendDriver(+el.dataset.seat), 'Contract extended!'),
     staffToggle: (el) => { A.sfx('click'); openStaff = openStaff === el.dataset.role ? null : el.dataset.role; render(); },
     hireStaff: (el) => { if (result(G.hireStaff(el.dataset.role, el.dataset.id), 'Welcome aboard!')) { openStaff = null; render(); } },
     sign: (el) => result(G.signSponsor(el.dataset.id), 'Deal signed!'),
-    dropSponsor: (el) => { if (confirm('End this sponsor deal?')) { G.dropSponsor(el.dataset.id); A.sfx('back'); render(); } },
+    dropSponsor: (el) => { const id = el.dataset.id; ask('End this sponsor deal? No more payments from them.', 'END DEAL', () => { G.dropSponsor(id); A.sfx('back'); render(); }); },
+    askYes: () => { const a = pendingAsk; pendingAsk = null; closeModal(); A.sfx('click'); if (a && a.yes) a.yes(); },
+    askNo: () => { const a = pendingAsk; pendingAsk = null; closeModal(); A.sfx('back'); if (a && a.no) a.no(); },
     seasonTab: (el) => { A.sfx('click'); seasonTab = el.dataset.t; render(); },
     weekend: () => {
       A.sfx('click');
@@ -713,11 +723,11 @@ RCM.UI = (function () {
       show('hq');
     },
     legend: () => {
-      if (!confirm('Become a Legend? This career ends and you start fresh with legacy points.')) return;
-      G.becomeLegend();
-      closeModal();
-      A.sfx('promote');
-      show('legacy');
+      ask('Become a Legend? This career ends and you start fresh with legacy points.', 'BECOME LEGEND', () => {
+        G.becomeLegend();
+        A.sfx('promote');
+        show('legacy');
+      }, () => seasonEndModal());
     },
     perk: (el) => result(G.buyPerk(el.dataset.id), 'Perk unlocked!')
   };
@@ -782,7 +792,7 @@ RCM.UI = (function () {
       if (!A._started) { A._started = true; A.playMusic(current === 'title' ? 'menu' : 'garage'); }
       const t = e.target.closest('[data-act]');
       if (!t) {
-        if (e.target === modalEl && !modalEl.querySelector('.season-end')) closeModal();
+        if (e.target === modalEl && !modalEl.querySelector('.season-end, .ask')) closeModal();
         return;
       }
       if (t.classList.contains('disabled') && t.dataset.act !== 'nextSeason') { A.sfx('error'); toast('Not enough money.', true); return; }

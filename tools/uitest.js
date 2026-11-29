@@ -28,8 +28,14 @@ const { chromium, devices } = require('playwright');
   await p.waitForTimeout(6000); await shot('06-race');
   await p.click('.race-view-btn'); await p.waitForTimeout(500); await shot('07-race-map');
   await p.click('.race-view-btn');
-  await p.click('.race-speed button:last-child');
+  await p.click('.race-speed button:last-child'); await p.click('.race-speed button:last-child');
   await p.waitForTimeout(1500); await shot('08-race-done');
+  // in-page confirm dialog check
+  await p.click('.race-results-btn'); await p.click('[data-act=afterResults]');
+  await p.click('#tabs [data-tab=team]'); await p.click('[data-act=hire][data-seat="0"]'); await p.waitForTimeout(200); await shot('08b-ask');
+  await p.click('[data-act=askYes]'); await p.waitForTimeout(200);
+  await p.click('#tabs [data-tab=hq]'); await p.click('[data-act=weekend]'); await p.click('[data-act=quali]'); await p.click('[data-act=startRace]');
+  await p.waitForTimeout(4000); await p.click('.race-speed button:last-child'); await p.click('.race-speed button:last-child'); await p.waitForTimeout(800);
   await p.click('.race-results-btn'); await p.waitForTimeout(300); await shot('09-results');
   await p.click('[data-act=afterResults]'); await p.waitForTimeout(300); await shot('10-hq2');
   console.log(errors.length ? errors.join('\n') : 'NO ERRORS');
