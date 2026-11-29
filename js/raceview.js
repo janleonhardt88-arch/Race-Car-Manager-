@@ -243,7 +243,7 @@ RCM.RaceView = (function () {
         } else if (ev.type === 'pit' && ev.mine) { A.sfx('pit'); A.voice && A.voice('box'); }
         else if (ev.type === 'win') A.sfx('flag');
         else if (ev.type === 'sc') A.sfx('light');
-        if (ev.type === 'info' && race.lastLapAnnounced && !race._voicedLast) { race._voicedLast = true; A.voice && A.voice('lastlap'); }
+        if (ev.lastLap && !race._voicedLast) { race._voicedLast = true; A.voice && A.voice('lastlap'); }
       }
       if (silent && race.events.length) ticker.textContent = race.events[race.events.length - 1].text;
     }

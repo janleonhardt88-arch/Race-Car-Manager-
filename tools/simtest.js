@@ -17,7 +17,21 @@ function runRace(prep, quiet) {
   var grid = RCM.Sim.gridOrder(b.entries, b.track, S.classIdx, seed);
   var race = RCM.Sim.create({ classIdx: S.classIdx, track: b.track, laps: G.cls().laps, entries: grid, seed: seed, weather: weather });
   var steps = 0;
-  while (!race.done && steps < 60 * 400) { race.step(1 / 60); steps++; }
+  // Bot "player" presses the buttons: every 0.25s, on straights, fire turbo/boost/attack when available.
+  var trk = b.track, TN = trk.curv.length;
+  function botButtons() {
+    race.cars.forEach(function (c) {
+      if (!c.e.isPlayer || c.status !== 'run') return;
+      var i = Math.floor((((c.d % trk.length) + trk.length) % trk.length) / trk.spacing) % TN;
+      var straight = Math.abs(trk.curv[i]) < 0.003 && Math.abs(trk.curv[(i + 20) % TN]) < 0.004;
+      if (!straight) return;
+      var lastLap = c.lap >= race.laps - 1;
+      if (c.turbo > 0 && (lastLap || c.turbo > race.raceLeft(c) * 3.2 || c.draft > 0.35 || Math.random() < 0.15)) race.command(c.id, 'turbo');
+      if (race.rules.energy === 'boost' && c.energy >= 30) race.command(c.id, 'boost');
+      else if (race.rules.energy === 'battery' && c.energy > race.raceLeft(c) * 100 + 12 && Math.random() < 0.3) race.command(c.id, 'boost');
+    });
+  }
+  while (!race.done && steps < 60 * 400) { race.step(1 / 60); steps++; if (steps % 15 === 0) botButtons(); }
   var res = race.results();
   if (!quiet) {
     console.log('  ' + b.track.name + ' (' + b.track.character + ', ' + weather.type + ') t=' + race.time.toFixed(1) + 's leaderFinish=' + race.leaderFinishT.toFixed(1) +

@@ -167,10 +167,20 @@ RCM.UI = (function () {
     const f = ci <= 3 ? 'art/bg-grassroots.jpg' : ci <= 11 ? 'art/bg-circuit.jpg' : ci <= 13 ? 'art/bg-neon.jpg' : 'art/bg-space.jpg';
     return `background-image:linear-gradient(rgba(10,10,18,0.55),rgba(10,10,18,0.82)),url(${f})`;
   }
-  function portrait(key, size) {
+  // Face strip: 0 kid, 1 old mechanic, 2 engineer, 3 young woman, 4 helmeted driver, 5 sci-fi helmet, 6-15 adults (7/11/15 old).
+  // Pick is deterministic per person and age-aware: kids and teens get kid/helmet faces, old faces only for older people.
+  function portrait(key, size, age) {
     let h = 2166136261; key = String(key);
     for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
-    const idx = (h >>> 0) % 16;
+    let pool;
+    if (age == null) pool = [1, 2, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+    else if (age < 15) pool = [0, 4];
+    else if (age < 18) pool = [0, 4, 3, 12, 13, 6];
+    else if (age < 30) pool = [3, 4, 6, 9, 12, 13];
+    else if (age < 45) pool = [6, 8, 9, 10, 12, 13, 14];
+    else pool = [1, 7, 11, 14, 15];
+    if (age != null && age >= 18 && age < 45 && G.state && G.state.classIdx >= 12) pool = pool.concat([5]);
+    const idx = pool[(h >>> 0) % pool.length];
     return `<span class="portrait" style="--ps:${size || 48}px;background-image:url(art/portraits.jpg);background-position:${-idx * (size || 48)}px 0"></span>`;
   }
 
@@ -276,7 +286,7 @@ RCM.UI = (function () {
       const pot = Math.round(U.clamp((d.potential - c.tier + 20) / 8, 1, 5));
       html += `<div class="card driver">
         <div class="dr-head">
-          ${portrait(d.id || d.first + d.last)}<span class="helmet" style="background:${d.helmet}"></span>
+          ${portrait(d.id || d.first + d.last, 48, d.age)}<span class="helmet" style="background:${d.helmet}"></span>
           <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted">${T('Age {0}', d.age)} &middot; ${T('{0} starts', d.starts)} &middot; ${T('{0} wins', d.wins)}${d.titles ? ' &middot; ' + T('{0} titles', d.titles) : ''}</span></div>
           <div class="dr-rating">${G.rating(d)}</div>
         </div>
@@ -313,7 +323,7 @@ RCM.UI = (function () {
       const pot = Math.round(U.clamp((d.potential - c.tier + 20) / 8, 1, 5));
       html += `<div class="card market">
         <div class="dr-head">
-          ${portrait(d.id || d.first + d.last)}<span class="helmet" style="background:${d.helmet}"></span>
+          ${portrait(d.id || d.first + d.last, 48, d.age)}<span class="helmet" style="background:${d.helmet}"></span>
           <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted">${T('Age {0}', d.age)} &middot; ${T('Pot')} ${stars(pot, 5)}</span></div>
           <div class="dr-rating">${G.rating(d)}</div>
         </div>
@@ -473,14 +483,14 @@ RCM.UI = (function () {
     if (!s.sponsors.length) html += `<div class="card muted">${T('No sponsors yet. Sign one below!')}</div>`;
     s.sponsors.forEach((sp) => {
       html += `<div class="card sponsor active"><div class="sp-name">${esc(sp.name)}</div>
-        <div class="dr-meta"><span>+${T('{0}/race', money(sp.perRace))}</span><span>${T('Bonus {0} for top {1}', money(sp.bonus), sp.goal)}</span></div>
+        <div class="dr-meta"><span>+${T('{0}/race', money(sp.perRace))}</span><span>${sp.goal === 1 ? T('Bonus {0} for a win', money(sp.bonus)) : T('Bonus {0} for top {1}', money(sp.bonus), sp.goal)}</span></div>
         <div class="dr-meta"><span class="muted">${T('{0} races left', sp.racesLeft)}</span><button class="btn-mini danger" data-act="dropSponsor" data-id="${sp.id}">${T('END DEAL')}</button></div></div>`;
     });
     html += `<h2 class="sec">${T('OFFERS')}</h2>`;
     if (!s.sponsorOffers.length) html += `<div class="card muted">${T('No offers right now. New offers arrive every couple of races.')}</div>`;
     s.sponsorOffers.forEach((o) => {
       html += `<div class="card sponsor"><div class="sp-name">${esc(o.name)}</div>
-        <div class="dr-meta"><span>+${T('{0}/race', money(o.perRace))}</span><span>${T('Bonus {0} if a car finishes top {1}', money(o.bonus), o.goal)}</span></div>
+        <div class="dr-meta"><span>+${T('{0}/race', money(o.perRace))}</span><span>${o.goal === 1 ? T('Bonus {0} if a car wins', money(o.bonus)) : T('Bonus {0} if a car finishes top {1}', money(o.bonus), o.goal)}</span></div>
         <div class="dr-meta"><span>${T('Signing bonus {0}', money(o.signing))}</span><span>${plural(o.seasons, '{0} season', '{0} seasons')}</span></div>
         <button class="btn small" data-act="sign" data-id="${o.id}">${T('SIGN DEAL')}</button></div>`;
     });
@@ -913,7 +923,7 @@ RCM.UI = (function () {
 
     document.body.addEventListener('click', (e) => {
       A.init();
-      if (!A._started) { A._started = true; A.playMusic(current === 'title' ? 'menu' : 'garage'); }
+      if (!A._started && !introActive) { A._started = true; A.playMusic(current === 'title' ? 'menu' : 'garage'); }
       const t = e.target.closest('[data-act]');
       if (!t) {
         if (e.target === modalEl && !modalEl.querySelector('.season-end, .ask')) closeModal();
@@ -946,29 +956,52 @@ RCM.UI = (function () {
   // Intro video over the title screen: once per app start, muted (mobile
   // autoplay rule), tap to skip. The single-file build blanks INTRO_SRC.
   const INTRO_SRC = 'art/intro.mp4';
+  let introActive = false;
+  function startMenuMusic() {
+    try { A.init(); if (!A._started && !introActive) { A._started = true; A.playMusic(current === 'title' ? 'menu' : 'garage'); } } catch (e) { /* ignore */ }
+  }
   function playIntro() {
     let seen = false;
     try { seen = sessionStorage.getItem('rcm_intro') === '1'; sessionStorage.setItem('rcm_intro', '1'); } catch (e) { /* ignore */ }
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!INTRO_SRC || seen || reduce) return;
+    // With sound on, a start splash provides the tap (user gesture) that lets the video play unmuted.
+    const withSound = loadSettings().sound !== false;
+    introActive = true;
     const box = document.createElement('div');
     box.className = 'intro';
-    box.innerHTML = `<video src="${INTRO_SRC}" muted playsinline autoplay preload="auto"></video><div class="intro-skip">${T('Tap to skip')} &#9654;&#9654;</div>`;
+    box.innerHTML = `<video src="${INTRO_SRC}" poster="art/intro-poster.jpg" ${withSound ? '' : 'muted autoplay'} playsinline preload="auto"></video>` +
+      (withSound ? `<div class="intro-splash"><div class="intro-tap">${T('Tap to start')}</div></div>` : '') +
+      `<div class="intro-skip" ${withSound ? 'style="display:none"' : ''}>${T('Tap to skip')} &#9654;&#9654;</div>`;
     document.body.appendChild(box);
     const v = box.querySelector('video');
-    let done = false;
+    let done = false, started = !withSound;
     const finish = () => {
       if (done) return; done = true;
+      introActive = false;
       box.classList.add('out');
       setTimeout(() => box.remove(), 600);
+      startMenuMusic();
     };
-    box.addEventListener('click', (e) => { e.stopPropagation(); finish(); });
+    const begin = () => {
+      started = true;
+      const sp = box.querySelector('.intro-splash'); if (sp) sp.remove();
+      box.querySelector('.intro-skip').style.display = '';
+      try { A.init(); } catch (e) { /* ignore */ }
+      v.muted = false; v.volume = 0.9;
+      const pr = v.play();
+      if (pr && pr.catch) pr.catch(() => { v.muted = true; const p2 = v.play(); if (p2 && p2.catch) p2.catch(finish); });
+      setTimeout(() => { if (v.currentTime === 0) finish(); }, 4000);
+    };
+    box.addEventListener('click', (e) => { e.stopPropagation(); if (!started) begin(); else finish(); });
     v.addEventListener('ended', finish);
     v.addEventListener('error', finish);
     v.addEventListener('timeupdate', () => { if (v.duration && v.duration - v.currentTime < 0.7) box.classList.add('fade'); });
-    const p = v.play();
-    if (p && p.catch) p.catch(finish);
-    setTimeout(() => { if (v.currentTime === 0) finish(); }, 4000);
+    if (!withSound) {
+      const p = v.play();
+      if (p && p.catch) p.catch(finish);
+      setTimeout(() => { if (v.currentTime === 0) finish(); }, 4000);
+    }
   }
 
   return { init: init, show: show, render: render, toast: toast };

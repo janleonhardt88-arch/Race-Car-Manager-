@@ -346,7 +346,7 @@ RCM.Sim = (function () {
 
       var leader = order[0];
       if (!state.lastLapAnnounced && leader.lap === state.laps - 1 && state.laps > 1) {
-        state.lastLapAnnounced = true; log(line(r, 'lastLap'), 'info');
+        state.lastLapAnnounced = true; log(line(r, 'lastLap'), 'info'); state.events[state.events.length - 1].lastLap = true;
       }
 
       for (q = 0; q < order.length; q++) {

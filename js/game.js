@@ -485,7 +485,7 @@ RCM.Game = (function () {
     var best = Math.min.apply(null, report.positions.length ? report.positions : [99]);
     S.sponsors.forEach(function (sp) {
       report.sponsor += sp.perRace;
-      if (best <= sp.goal) { report.bonus += sp.bonus; report.lines.push(t('{0} bonus (top {1}): +{2}', sp.name, sp.goal, U.money(sp.bonus))); }
+      if (best <= sp.goal) { report.bonus += sp.bonus; report.lines.push(sp.goal === 1 ? t('{0} bonus (win): +{1}', sp.name, U.money(sp.bonus)) : t('{0} bonus (top {1}): +{2}', sp.name, sp.goal, U.money(sp.bonus))); }
       sp.racesLeft--;
     });
     var expired = S.sponsors.filter(function (s) { return s.racesLeft <= 0; });

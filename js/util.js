@@ -58,7 +58,7 @@ RCM.U = (function () {
     return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3);
   }
 
-  function gap(sec) { return '+' + sec.toFixed(sec < 10 ? 3 : 1); }
+  function gap(sec) { sec = Math.max(0, sec); return '+' + sec.toFixed(sec < 10 ? 3 : 1); }
 
   function ordinal(n) {
     var s = ['th', 'st', 'nd', 'rd'], v = n % 100;
