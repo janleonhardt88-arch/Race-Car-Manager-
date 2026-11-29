@@ -7,6 +7,9 @@ RCM.Sim = (function () {
   var A_LAT = 0.004;       // lateral grip constant (normalised)
   var CAR_GAP = 13;         // following distance in world units
   var DISPLAY_FACTOR = 6.2; // sim seconds -> displayed lap-time seconds
+  var START_T = 4;          // seconds of start scramble (cars hold grid lanes)
+  var DRAFT_RANGE = CAR_GAP * 5; // slipstream reach behind a car
+  var OVER_T = 2.6;         // length of a committed overtake attempt
 
   var LINES = {
     overtake: ['{a} dives past {b}!', '{a} makes it stick on {b}.', 'Lovely move by {a} on {b}.', '{a} sends it! {b} is demoted.',
@@ -93,8 +96,23 @@ RCM.Sim = (function () {
         shield: 100, mode: 1, pitReq: null, boostT: 0, overT: 0, overTarget: null, attemptT: r.range(0, 0.6),
         slowT: 0, spinT: 0, power: 1, pitPhase: 0, pitT: 0, finishT: 0, pos: idx + 1, grid: idx + 1,
         noise: 0, noiseT: 0, dnf: null, pits: 0, mistakes: 0, overtakes: 0, offT: 0, wobble: 0, sparks: 0, flame: 0,
-        lastPad: -1, pitTime: 0
+        lastPad: -1, pitTime: 0,
+        draft: 0, form: 0, formT: r.range(0, 5), overAdv: 0, overPress: 0, pressT: 0, pressK: 0, attempts: 0,
+        gridLat: (idx % 2 ? 0.45 : -0.45), yieldTo: null, yieldT: 0, launchT: 0, launchMul: 1, rk: idx, wasRun: false
       };
+    });
+
+    // Slipstream strength and start variance: strongest in the low-tier classes,
+    // which have no tyres/pits/weather to shuffle the order.
+    var lowK = U.clamp(1 - (cfg.classIdx || 0) / 4, 0, 1);
+    var DRAFT_K = 0.035 + 0.03 * lowK;
+    var ADV_K = 0.075 + 0.02 * lowK;
+    cars.forEach(function (c) {
+      var dr = c.e.driver;
+      // Reaction time, with the odd bogged-down start.
+      c.launchT = 0.04 + r.next() * 0.2 + (100 - dr.consistency) * 0.0012;
+      if (r.chance(0.05 + (100 - dr.consistency) * 0.0007)) c.launchT += 0.25 + r.next() * 0.35;
+      c.launchMul = U.clamp(1 + r.gauss() * (0.08 + 0.04 * lowK) + (dr.racecraft - cls.tier) * 0.003, 0.72, 1.28);
     });
 
     // Reference speed scale: mean car laps the track in the target time.
@@ -291,6 +309,23 @@ RCM.Sim = (function () {
       for (var q = 0; q < order.length; q++) order[q].pos = q + 1;
       state.order = order;
 
+      // Real overtakes: two cars that were both racing last step and have now
+      // swapped places on track. This is the only place passes are counted.
+      if (t > START_T) {
+        for (q = 0; q < order.length; q++) {
+          var pa = order[q];
+          if (pa.status !== 'run' || !pa.wasRun) continue;
+          for (var q2 = q + 1; q2 < order.length; q2++) {
+            var pb = order[q2];
+            if (pb.status !== 'run' || !pb.wasRun || pa.rk < pb.rk) continue;
+            pa.overtakes++;
+            var involves = pa.e.isPlayer || pb.e.isPlayer;
+            if (pb.spinT <= 0 && r.chance(involves ? 0.95 : 0.35)) log(line(r, 'overtake', pa.e.name, pb.e.name), 'pass', involves ? (pa.e.isPlayer ? pa : pb) : null);
+          }
+        }
+      }
+      for (q = 0; q < order.length; q++) { order[q].rk = q; order[q].wasRun = order[q].status === 'run'; }
+
       var leader = order[0];
       if (!state.lastLapAnnounced && leader.lap === state.laps - 1 && state.laps > 1) {
         state.lastLapAnnounced = true; log(line(r, 'lastLap'), 'info');
@@ -314,10 +349,65 @@ RCM.Sim = (function () {
           var sig = 0.003 + (100 - car.e.driver.consistency) * 0.00012;
           car.noise = r.gauss() * sig;
         }
+        // Slower rhythm swings: a driver finds or loses a few tenths for a while.
+        car.formT -= dt;
+        if (car.formT <= 0) {
+          car.formT = 3.5 + r.next() * 3;
+          car.form = r.gauss() * (0.003 + (100 - car.e.driver.consistency) * 0.00008);
+        }
+
+        // Traffic: nearest car ahead on track (blocker when close, tow when further).
+        var blocker = null, gapAhead = 1e9, towGap = 1e9;
+        var startPhase = t < START_T;
+        if (car.status === 'run' && car.spinT <= 0) {
+          for (var o = 0; o < cars.length; o++) {
+            var other = cars[o];
+            if (other === car || other.status === 'dnf' || other.status === 'pit') continue;
+            // Account for lapping: compare modulo track length.
+            var gm2 = (((other.d - car.d) % L) + L) % L;
+            if (gm2 <= 0 || gm2 >= DRAFT_RANGE) continue;
+            if (gm2 < towGap) towGap = gm2;
+            // Off the line cars stay in their grid lane and only queue behind that lane.
+            if (startPhase && other.status === 'run' && Math.abs(other.lat - car.lat) > 0.5) continue;
+            if (gm2 < CAR_GAP * 1.6 && gm2 < gapAhead) { gapAhead = gm2; blocker = other; }
+          }
+        }
+
+        // Slipstream: a close follower gets a tow, mostly on the straights.
+        var tow = 0;
+        if (towGap < DRAFT_RANGE && state.sc <= 0 && car.status === 'run') {
+          tow = U.clamp((DRAFT_RANGE - towGap) / (DRAFT_RANGE - CAR_GAP), 0, 1);
+          tow *= curvAbs < 0.004 ? 1 : curvAbs > 0.014 ? 0.35 : 1 - 0.65 * (curvAbs - 0.004) / 0.01;
+        }
+        car.draft += (tow - car.draft) * Math.min(1, dt * 3);
+
+        // Committed overtake in progress: has it worked, or is it off?
+        var alongside = false;
+        if (car.overTarget) {
+          var tg = car.overTarget;
+          var rel = (((tg.d - car.d) % L) + L) % L;
+          if (car.status !== 'run' || car.spinT > 0 || tg.status === 'dnf' || tg.status === 'pit' || state.sc > 0 || (rel > CAR_GAP * 2.5 && rel <= L / 2)) {
+            car.overTarget = null; car.overT = Math.min(car.overT, 0.3);
+          } else if (rel > L / 2) {
+            // Through! The passed car needs a moment to regroup.
+            car.overTarget = null; car.overT = Math.min(car.overT, 0.45);
+            tg.attemptT = Math.max(tg.attemptT, 3.5); tg.yieldTo = car; tg.yieldT = t + 12;
+          } else alongside = rel < CAR_GAP * 0.8;
+        }
 
         var f = car.f;
-        var fx = { top: f.top * mm * (1 + car.noise) * car.power, grip: f.grip * mm * (1 + car.noise), acc: f.acc * car.power, brk: f.brk };
+        var fm = 1 + car.form;
+        var fx = { top: f.top * mm * (1 + car.noise) * fm * car.power, grip: f.grip * mm * (1 + car.noise) * fm * fm, acc: f.acc * car.power, brk: f.brk };
         var accMul = 1;
+        if (car.draft > 0.01) { fx.top *= 1 + 0.6 * DRAFT_K * car.draft; accMul *= 1 + 2 * DRAFT_K * car.draft; }
+        if (car.overTarget) {
+          // Side-by-side phase: the attacker carries extra speed, the defender is
+          // squeezed off the ideal line (how much depends on the racecraft duel).
+          var adv = car.overAdv;
+          fx.top *= 1 + adv * 0.3; fx.grip *= (1 + adv * 0.9) * (1 + adv * 0.9); fx.brk *= 1 + adv; accMul *= 1 + 3 * adv;
+          if (alongside && car.overPress > 0) { car.overTarget.pressT = Math.max(0.12, dt * 3); car.overTarget.pressK = car.overPress; }
+        }
+        if (startPhase && car.status === 'run') accMul *= car.launchMul;
         if (car.boostT > 0) {
           car.boostT -= dt;
           if (rules.energy === 'boost') { fx.top *= 1.2; accMul = 1.8; }
@@ -327,6 +417,8 @@ RCM.Sim = (function () {
         if (rules.shield && car.shield < 30) fx.top *= 0.97;
 
         var target = allowed(fx, K, car.d, car.v, gm);
+        if (car.pressT > 0) { car.pressT -= dt; target *= 1 - car.pressK; }
+        if (t < car.launchT) target = 0;
 
         // Finished: cool-down lap.
         if (car.status === 'fin') target = Math.min(target, K * 0.45);
@@ -361,37 +453,30 @@ RCM.Sim = (function () {
         if (car.spinT > 0) { car.spinT -= dt; target = Math.min(target, K * 0.08); }
         if (car.slowT > 0) { car.slowT -= dt; target = Math.min(target, K * 0.5); }
 
-        // Traffic: find car directly ahead on track.
-        var blocker = null, gapAhead = 1e9;
-        if (car.status === 'run' && car.spinT <= 0) {
-          for (var o = 0; o < cars.length; o++) {
-            var other = cars[o];
-            if (other === car || other.status === 'dnf' || other.status === 'pit') continue;
-            var g = other.d - car.d;
-            // Account for lapping: compare modulo track length.
-            var gm2 = ((g % L) + L) % L;
-            if (gm2 > 0 && gm2 < CAR_GAP * 1.6 && gm2 < gapAhead) { gapAhead = gm2; blocker = other; }
-          }
-        }
         if (blocker && blocker !== car.overTarget && blocker.v < target && state.sc <= 0) {
           // Try to overtake.
           car.attemptT -= dt;
-          if (car.attemptT <= 0) {
+          if (car.attemptT <= 0 && !car.overTarget) {
             car.attemptT = 0.55;
             var lapping = car.d - blocker.d > L * 0.5;
+            var easy = lapping || blocker.status === 'fin' || blocker.spinT > 0 || blocker.slowT > 0;
+            var rcD = car.e.driver.racecraft - blocker.e.driver.racecraft;
             var dv = (target - blocker.v) / K;
-            var p = 0.16 + (car.e.driver.racecraft - blocker.e.driver.racecraft) * 0.006 + dv * 3.5;
-            if (curvAbs < 0.004) p += 0.18; else if (curvAbs > 0.012) p -= 0.08;
+            var p = 0.05 + rcD * 0.005 + dv * 3.5;
+            if (blocker === car.yieldTo && t < car.yieldT) p *= 0.1; // just lost out to this car: no instant ping-pong
+            if (curvAbs < 0.004) p += 0.06; else if (curvAbs > 0.012) p -= 0.03;
             if (car.boostT > 0) p += 0.35;
             if (car.mode === 2) p += 0.05;
-            if (blocker.status === 'fin' || lapping) p = 0.95;
+            if (startPhase) p += 0.25;
+            if (easy) p = 0.95;
             p = U.clamp(p, 0.03, 0.95);
             if (r.chance(p)) {
-              car.overTarget = blocker; car.overT = 1.4;
+              // Commit: pull out and go side by side. Counted only if it sticks.
+              var qual = easy ? 1 : U.clamp(0.5 + rcD * 0.012 + r.gauss() * 0.28, 0, 1);
+              car.overTarget = blocker; car.overT = OVER_T; car.attempts++;
+              car.overAdv = easy ? 0.1 : ADV_K * (0.25 + 0.75 * qual) + (car.boostT > 0 ? 0.02 : 0);
+              car.overPress = easy ? 0 : 0.055 * qual;
               car.latT = blocker.lat > 0 ? -0.75 : 0.75;
-              var involves = car.e.isPlayer || blocker.e.isPlayer;
-              if (!lapping && blocker.status === 'run' && r.chance(involves ? 0.9 : 0.25)) log(line(r, 'overtake', car.e.name, blocker.e.name), 'pass', involves ? (car.e.isPlayer ? car : blocker) : null);
-              if (!lapping) car.overtakes++;
             } else if (cls.contact && r.chance(0.12)) {
               car.v *= 0.86; blocker.v *= 0.9; car.sparks = 0.5; blocker.sparks = 0.5;
               if (rules.shield) { car.shield -= 8; blocker.shield -= 10; }
@@ -400,11 +485,17 @@ RCM.Sim = (function () {
           }
           if (car.overTarget !== blocker) {
             // Stuck behind: match speed, keep a gap.
-            var follow = blocker.v + (gapAhead - CAR_GAP) * 2;
+            var follow = blocker.v + (gapAhead - CAR_GAP) * (gapAhead < CAR_GAP ? 1.4 : 2);
             target = Math.min(target, Math.max(0, follow));
           }
         }
-        if (car.overT > 0) { car.overT -= dt; if (car.overT <= 0) car.overTarget = null; }
+        if (car.overT > 0) {
+          car.overT -= dt;
+          if (car.overT <= 0 && car.overTarget) {
+            // Move did not stick: back out of it, lose momentum, regroup.
+            car.overTarget = null; car.v *= 0.96; car.attemptT = 2.5 + r.next() * 2;
+          }
+        }
 
         car.v = integrate(fx, K, car.v, target, dt, accMul);
         if (car.status === 'pit' && car.pitPhase === 2) car.v = 0;
@@ -413,7 +504,7 @@ RCM.Sim = (function () {
 
         // Lateral: racing line toward the inside of corners, overtakes and pits.
         var lineT = U.clamp(track.curv[(idx + 5) % N] * 70, -0.65, 0.65);
-        var latTarget = car.overT > 0 ? car.latT : lineT;
+        var latTarget = car.overT > 0 ? car.latT : startPhase ? car.gridLat : lineT;
         if (car.status === 'pit') latTarget = inside * 1.85;
         if (car.offT > 0) { car.offT -= dt; latTarget = car.wobble; }
         car.lat += (latTarget - car.lat) * Math.min(1, dt * (car.status === 'pit' ? 2.5 : 3));
@@ -604,7 +695,7 @@ RCM.Sim = (function () {
     var r = U.rng(seed);
     return entries.map(function (e) {
       var f = factors(e, track, cls);
-      var score = f.top * 0.45 + f.grip * 0.55 + r.gauss() * (0.006 + (100 - e.driver.consistency) * 0.0002);
+      var score = f.top * 0.45 + f.grip * 0.55 + r.gauss() * (0.035 + (100 - e.driver.consistency) * 0.0003);
       return { e: e, score: score };
     }).sort(function (a, b) { return b.score - a.score; }).map(function (x) { return x.e; });
   }

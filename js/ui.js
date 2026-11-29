@@ -180,13 +180,14 @@ RCM.UI = (function () {
           <button class="btn alt" data-act="help">${T('HOW TO PLAY')}</button>
           <button class="btn alt" data-act="settings">${T('SETTINGS')}</button>
         </div>
-        <div class="title-foot">${T('17 classes · Go-Karts to Galactic Racers')}</div>
+        <div class="title-foot">${T('17 classes · Soapboxes to Galactic Racers')}</div>
       </div>`;
   };
 
   let newC1 = '#e8443a', newC2 = '#f0f0f0', newName = '';
   SCREENS.newgame = function () {
-    const sw = (sel, attr) => D.TEAM_COLORS.map((c) => `<button class="swatch ${sel === c ? 'on' : ''}" style="background:${c}" data-act="pickColor" data-which="${attr}" data-c="${c}" aria-label="${c}"></button>`).join('');
+    const CNAMES = ['Red', 'Blue', 'Yellow', 'Green', 'Purple', 'Orange', 'Cyan', 'Pink', 'Grey', 'Brown', 'White', 'Indigo'];
+    const sw = (sel, attr) => D.TEAM_COLORS.map((c, ci) => { const cn = CNAMES[ci] ? T(CNAMES[ci]) : c; return `<button class="swatch ${sel === c ? 'on' : ''}" style="background:${c}" aria-label="${cn}" title="${cn}" aria-pressed="${sel === c}" data-act="pickColor" data-which="${attr}" data-c="${c}"></button>`; }).join('');
     const leg = G.loadLegacy();
     const perks = Object.keys(leg.perks || {}).filter((k) => leg.perks[k] > 0);
     return `
@@ -454,12 +455,16 @@ RCM.UI = (function () {
     const ev = s.calendar[s.raceIdx];
     const tr = RCM.Track.get(s.classIdx, ev.track);
     const hint = G.engineerHint(tr);
+    const veh = c.vehicle || c.id;
+    const W = veh === 'soapbox' ? { what: 'ballast and wheel setup', lo: 'LIGHT / LOW DRAG', hi: 'HEAVY / MORE GRIP' }
+      : veh === 'kart' ? { what: 'gearing', lo: 'LONG GEARS', hi: 'SHORT GEARS' }
+      : { what: 'downforce', lo: 'LOW DF', hi: 'HIGH DF' };
     let html = `<div class="card race-card">
       <div class="rc-head"><span>${T('ROUND {0} · PRACTICE', s.raceIdx + 1)}</span><span>${c.short}</span></div>
       <div class="rc-body">${mapTag(s.classIdx, ev.track, 120, s.team.c1)}
       <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))}</div><div>${T('{0} laps', c.laps)}</div>
       <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Always dry')}</div>${ev.night ? '<div>&#127769; ' + T('Race into the night') + '</div>' : ''}</div></div>
-      <div class="engineer">&#128295; <b>${s.staff.engineer ? esc(s.staff.engineer.name.split(' ')[0]) : T('Engineer')}:</b> ${T('"I\'d run the downforce around <b>{0}–{1}</b>."', hint.lo, hint.hi)}</div>
+      <div class="engineer">&#128295; <b>${s.staff.engineer ? esc(s.staff.engineer.name.split(' ')[0]) : T('Engineer')}:</b> ${T('"I\'d run the {0} around <b>{1}–{2}</b>."', T(W.what), hint.lo, hint.hi)}</div>
     </div>`;
     [0, 1].forEach((k) => {
       const d = s.drivers[k];
@@ -468,7 +473,7 @@ RCM.UI = (function () {
         <h3><span class="helmet sm" style="background:${d.helmet}"></span> ${esc(d.name)}</h3>
         <label class="lbl" for="setup${k}">${T('Setup: ')}<b id="setv${k}">${p.setup}</b> <span class="muted small">${T('(low = faster on straights, high = more grip)')}</span></label>
         <input id="setup${k}" type="range" min="0" max="100" step="1" value="${p.setup}" class="slider" data-act-input="setup" data-k="${k}">
-        <div class="slider-lbl"><span>${T('LOW DF')}</span><span>${T('HIGH DF')}</span></div>
+        <div class="slider-lbl"><span>${T(W.lo)}</span><span>${T(W.hi)}</span></div>
       </div>`;
     });
     html += `<button class="btn big" data-act="quali">${T('QUALIFYING')} &#9654;</button><button class="btn alt" data-act="tab" data-tab="hq">${T('BACK TO HQ')}</button>`;
@@ -670,7 +675,7 @@ RCM.UI = (function () {
       const tr = RCM.Track.get(s.classIdx, s.calendar[s.raceIdx].track);
       const hint = G.engineerHint(tr);
       const prev = s.lastPrep || {};
-      weekend = { prep: [0, 1].map((k) => ({ setup: hint.center, tyre: (prev[k] && prev[k].tyre) || 'M' })) };
+      weekend = { prep: [0, 1].map((k) => ({ setup: 50, tyre: (prev[k] && prev[k].tyre) || 'M' })) };
       show('prerace');
     },
     quali: () => {
