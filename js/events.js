@@ -1,0 +1,237 @@
+// Random events between races: a short story with two or three choices.
+// Texts are kept here in both languages; {d}/{d2} are driver names, {m}/{m2}
+// money amounts, {e} the chief engineer, {s} a sponsor.
+RCM.Events = (function () {
+  var U = RCM.U;
+  var G = function () { return RCM.Game; };
+  var S = function () { return RCM.Game.state; };
+  function L(o) { return (RCM.I18N.lang === 'de' && o.de) ? o.de : o.en; }
+
+  function drivers() { return S().drivers.filter(function (d) { return d; }); }
+  function addMorale(d, v) { if (d) d.morale = U.clamp(d.morale + v, 5, 100); }
+  function addRep(v) { S().rep = U.clamp(S().rep + v, 0, 100); }
+  function addMoney(v) { S().money += Math.round(v); }
+  function addRP(v) { var s = S(); if (!s.rd) s.rd = { rp: 0, tree: {}, projects: [] }; s.rd.rp = Math.round((s.rd.rp + v) * 10) / 10; }
+  function eco(x) { return Math.round(G().econ() * x); }
+
+  // Each event: when(ctx) -> bool, setup(ctx) fills ctx, text, choices.
+  // A choice: label, cost (money needed, optional), apply(ctx) -> result text.
+  var EVENTS = [
+    {
+      id: 'interview', title: { en: 'TV interview', de: 'TV-Interview' },
+      text: { en: 'A TV crew wants {d} for a live interview after the race. The reporter is known for nasty questions.', de: 'Ein TV-Team will {d} nach dem Rennen live interviewen. Der Reporter ist für fiese Fragen bekannt.' },
+      choices: [
+        { l: { en: 'Stay humble', de: 'Bescheiden bleiben' }, a: function (c) { addRep(2); return { en: 'Polite, boring, safe. Reputation +2.', de: 'Höflich, langweilig, sicher. Ruf +2.' }; } },
+        { l: { en: 'Trash-talk the rivals', de: 'Gegen die Konkurrenz sticheln' }, a: function (c) {
+          if (U.R.chance(0.6)) { addRep(5); addMorale(c.d, 10); return { en: 'The clip goes viral! Reputation +5, {d} is fired up.', de: 'Der Clip geht viral! Ruf +5, {d} ist heiß.' }; }
+          addRep(-3); return { en: 'It backfires. The fans think {d} is arrogant. Reputation -3.', de: 'Das geht nach hinten los. Die Fans finden {d} arrogant. Ruf -3.' };
+        } },
+        { l: { en: 'Decline politely', de: 'Höflich absagen' }, a: function () { return { en: 'Nothing happens. The reporter sulks.', de: 'Nichts passiert. Der Reporter schmollt.' }; } }
+      ]
+    },
+    {
+      id: 'promo', title: { en: 'Sponsor appearance', de: 'Sponsorenauftritt' }, when: function () { return S().sponsors.length > 0; },
+      setup: function (c) { c.s = U.R.pick(S().sponsors).name; c.m = eco(90); },
+      text: { en: '{s} wants {d} to hand out flyers in a shopping centre all weekend. They pay {m} extra.', de: '{s} möchte, dass {d} das ganze Wochenende im Einkaufszentrum Flyer verteilt. Dafür gibt es {m} extra.' },
+      choices: [
+        { l: { en: 'Send {d}', de: '{d} hinschicken' }, a: function (c) { addMoney(c.mv); addMorale(c.d, -10); return { en: '+{m}. {d} is not amused.', de: '+{m}. {d} ist nicht begeistert.' }; } },
+        { l: { en: 'Say no', de: 'Absagen' }, a: function () { addRep(-1); return { en: 'The sponsor is a bit grumpy. Reputation -1.', de: 'Der Sponsor ist etwas verstimmt. Ruf -1.' }; } }
+      ]
+    },
+    {
+      id: 'feud', title: { en: 'Team feud', de: 'Krach im Team' }, when: function () { return drivers().length === 2; },
+      setup: function (c) { c.m = eco(60); },
+      text: { en: '{d} and {d2} are shouting at each other in the garage. Both want to be the number one driver.', de: '{d} und {d2} schreien sich in der Box an. Beide wollen die Nummer eins sein.' },
+      choices: [
+        { l: { en: 'Back {d}', de: '{d} unterstützen' }, a: function (c) { addMorale(c.d, 15); addMorale(c.d2, -15); return { en: '{d} is happy. {d2} slams the door.', de: '{d} ist glücklich. {d2} knallt die Tür zu.' }; } },
+        { l: { en: 'Back {d2}', de: '{d2} unterstützen' }, a: function (c) { addMorale(c.d2, 15); addMorale(c.d, -15); return { en: '{d2} is happy. {d} sulks.', de: '{d2} ist glücklich. {d} schmollt.' }; } },
+        { l: { en: 'Team dinner ({m})', de: 'Teamessen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addMorale(c.d, 6); addMorale(c.d2, 6); return { en: 'Pizza solves everything. Both drivers are happier.', de: 'Pizza löst alles. Beide Fahrer sind zufriedener.' }; } }
+      ]
+    },
+    {
+      id: 'poach', title: { en: 'Poaching attempt', de: 'Abwerbeversuch' }, when: function () { return S().staff.engineer && S().staff.engineer.rating >= 3; },
+      setup: function (c) { c.e = S().staff.engineer.name; c.m = eco(140); },
+      text: { en: 'A rival team offers {e}, your chief engineer, a much better contract.', de: 'Ein Rivale bietet deinem Chefingenieur {e} einen deutlich besseren Vertrag an.' },
+      choices: [
+        { l: { en: 'Match it ({m})', de: 'Mitziehen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); return { en: '{e} stays. Loyalty has a price.', de: '{e} bleibt. Loyalität hat ihren Preis.' }; } },
+        { l: { en: 'Let them go', de: 'Gehen lassen' }, a: function () { var st = S().staff.engineer; st.rating = Math.max(1, st.rating - 2); st.name = U.R.pick(RCM.D.FIRST) + ' ' + U.R.pick(RCM.D.LAST); return { en: '{e} leaves. The assistant {n} takes over (rating -2).', de: '{e} geht. Assistent {n} übernimmt (Wertung -2).' }; } }
+      ]
+    },
+    {
+      id: 'tryout', title: { en: 'Young talent', de: 'Junges Talent' },
+      setup: function (c) { c.m = eco(50); },
+      text: { en: 'A teenager keeps hanging around the garage and claims to be "the next big thing". A test day costs {m}.', de: 'Ein Teenager hängt ständig an der Box herum und behauptet, „das nächste große Ding“ zu sein. Ein Testtag kostet {m}.' },
+      choices: [
+        { l: { en: 'Give them a test ({m})', de: 'Testen lassen ({m})' }, cost: true, a: function (c) {
+          addMoney(-c.mv);
+          var cl = G().cls();
+          var d = G().genDriver(U.R, cl.tier, { bias: -2, age: U.R.int(15, 17), spread: 3 });
+          d.potential = Math.min(99, G().rating(d) + U.R.int(22, 38)); d.contract = 3;
+          S().market.unshift(d);
+          c.n = d.first + ' ' + d.last;
+          return { en: '{n} is quick! They are now on your driver market.', de: '{n} ist schnell! Jetzt auf deinem Fahrermarkt.' };
+        } },
+        { l: { en: 'Shoo them away', de: 'Wegscheuchen' }, a: function () { return { en: 'The kid wanders off. Maybe to a rival team...', de: 'Das Kind trottet davon. Vielleicht zu einem Rivalen...' }; } }
+      ]
+    },
+    {
+      id: 'fanfest', title: { en: 'Fan festival', de: 'Fanfest' },
+      setup: function (c) { c.m = eco(110); },
+      text: { en: 'The fan club wants a festival at your garage: bouncy castle, sausages, autographs. It costs {m}.', de: 'Der Fanclub wünscht sich ein Fest an deiner Garage: Hüpfburg, Würstchen, Autogramme. Kostet {m}.' },
+      choices: [
+        { l: { en: 'Throw a party ({m})', de: 'Party schmeißen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRep(5); drivers().forEach(function (d) { addMorale(d, 5); }); return { en: 'Legendary party! Reputation +5, drivers happy.', de: 'Legendäre Party! Ruf +5, Fahrer glücklich.' }; } },
+        { l: { en: 'Not this time', de: 'Diesmal nicht' }, a: function () { addRep(-1); return { en: 'The fans are a bit disappointed. Reputation -1.', de: 'Die Fans sind etwas enttäuscht. Ruf -1.' }; } }
+      ]
+    },
+    {
+      id: 'supplier', title: { en: 'Bargain parts', de: 'Teile-Schnäppchen' },
+      when: function () { var s = S(); return ['engine', 'chassis', 'aero', 'reliability'].some(function (p) { return s.car[p] < G().maxPartLevel(); }); },
+      setup: function (c) {
+        var s = S(); var parts = ['engine', 'chassis', 'aero', 'reliability'].filter(function (p) { return s.car[p] < G().maxPartLevel(); });
+        c.part = U.R.pick(parts); c.mv = Math.round(G().upgradeCost(c.part) * 0.5); c.m = U.money(c.mv);
+        c.p = RCM.t(RCM.D.PARTS.filter(function (x) { return x.id === c.part; })[0].name);
+      },
+      text: { en: 'A shady dealer offers a {p} upgrade at half price ({m}). "Fell off a lorry," he says.', de: 'Ein zwielichtiger Händler bietet ein {p}-Upgrade zum halben Preis an ({m}). „Vom Laster gefallen“, sagt er.' },
+      choices: [
+        { l: { en: 'Buy it ({m})', de: 'Kaufen ({m})' }, cost: true, a: function (c) {
+          addMoney(-c.mv);
+          if (U.R.chance(0.8)) { S().car[c.part]++; return { en: 'It works! {p} +1 level.', de: 'Es funktioniert! {p} +1 Stufe.' }; }
+          return { en: 'It was a box of bricks. Money gone.', de: 'Es war eine Kiste Ziegelsteine. Geld weg.' };
+        } },
+        { l: { en: 'No thanks', de: 'Nein danke' }, a: function () { return { en: 'You keep your money and your conscience.', de: 'Du behältst dein Geld und dein Gewissen.' }; } }
+      ]
+    },
+    {
+      id: 'investor', title: { en: 'Mystery investor', de: 'Geheimnisvoller Investor' },
+      setup: function (c) { c.m = eco(260); },
+      text: { en: 'A man in sunglasses offers {m} in cash. He does not want to say where it comes from.', de: 'Ein Mann mit Sonnenbrille bietet {m} in bar. Woher das Geld kommt, will er nicht sagen.' },
+      choices: [
+        { l: { en: 'Take the money', de: 'Geld nehmen' }, a: function (c) { addMoney(c.mv); addRep(-4); return { en: '+{m}. The press starts asking questions. Reputation -4.', de: '+{m}. Die Presse stellt Fragen. Ruf -4.' }; } },
+        { l: { en: 'Refuse', de: 'Ablehnen' }, a: function () { addRep(1); return { en: 'Clean hands. Reputation +1.', de: 'Saubere Hände. Ruf +1.' }; } }
+      ]
+    },
+    {
+      id: 'raise', title: { en: 'Pay rise', de: 'Gehaltswunsch' },
+      setup: function (c) { c.m = eco(70); },
+      text: { en: '{d} wants a bonus of {m}, or the mood in the cockpit will suffer.', de: '{d} will einen Bonus von {m}, sonst leidet die Stimmung im Cockpit.' },
+      choices: [
+        { l: { en: 'Pay the bonus ({m})', de: 'Bonus zahlen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addMorale(c.d, 15); return { en: '{d} is delighted.', de: '{d} ist begeistert.' }; } },
+        { l: { en: 'Refuse', de: 'Ablehnen' }, a: function (c) { addMorale(c.d, -15); return { en: '{d} is sulking.', de: '{d} ist beleidigt.' }; } }
+      ]
+    },
+    {
+      id: 'tunnel', title: { en: 'Wind tunnel slot', de: 'Windkanal-Termin' },
+      setup: function (c) { c.m = eco(120); },
+      text: { en: 'A university offers a free slot in their wind tunnel tonight. Staff overtime costs {m}.', de: 'Eine Uni bietet heute Nacht einen freien Termin im Windkanal. Die Überstunden kosten {m}.' },
+      choices: [
+        { l: { en: 'Book it ({m})', de: 'Buchen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRP(3); return { en: 'Great data! +3 research points.', de: 'Tolle Daten! +3 Forschungspunkte.' }; } },
+        { l: { en: 'Everyone needs sleep', de: 'Alle brauchen Schlaf' }, a: function () { drivers().forEach(function (d) { addMorale(d, 3); }); return { en: 'A rested team is a happy team.', de: 'Ein ausgeschlafenes Team ist ein glückliches Team.' }; } }
+      ]
+    },
+    {
+      id: 'documentary', title: { en: 'Documentary', de: 'Dokumentation' },
+      setup: function (c) { c.m = eco(150); },
+      text: { en: 'A streaming service wants to film a documentary about your team. They pay {m}, but the cameras get everywhere.', de: 'Ein Streamingdienst will eine Doku über dein Team drehen. Er zahlt {m}, aber die Kameras sind überall.' },
+      choices: [
+        { l: { en: 'Lights, camera, action!', de: 'Licht, Kamera, Action!' }, a: function (c) { addMoney(c.mv); addRep(3); drivers().forEach(function (d) { addMorale(d, -6); }); return { en: '+{m}, reputation +3. The drivers hate the cameras.', de: '+{m}, Ruf +3. Die Fahrer hassen die Kameras.' }; } },
+        { l: { en: 'Keep it private', de: 'Privat bleiben' }, a: function () { return { en: 'The garage stays a camera-free zone.', de: 'Die Garage bleibt kamerafrei.' }; } }
+      ]
+    },
+    {
+      id: 'charity', title: { en: 'Charity kart race', de: 'Benefiz-Kartrennen' },
+      setup: function (c) { c.m = eco(80); },
+      text: { en: 'The local hospital organises a charity kart race. Your drivers could take part. Entry donation: {m}.', de: 'Das Krankenhaus veranstaltet ein Benefiz-Kartrennen. Deine Fahrer könnten mitmachen. Spende: {m}.' },
+      choices: [
+        { l: { en: 'Join in ({m})', de: 'Mitmachen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRep(4); drivers().forEach(function (d) { addMorale(d, 4); }); return { en: 'Good cause, great fun. Reputation +4.', de: 'Guter Zweck, viel Spaß. Ruf +4.' }; } },
+        { l: { en: 'Too busy', de: 'Keine Zeit' }, a: function () { return { en: 'Maybe next year.', de: 'Vielleicht nächstes Jahr.' }; } }
+      ]
+    },
+    {
+      id: 'oldparts', title: { en: 'Garage clean-up', de: 'Garage ausmisten' },
+      setup: function (c) { c.m = eco(60); },
+      text: { en: 'The garage is full of old parts. A collector offers {m} for the lot.', de: 'Die Garage ist voller alter Teile. Ein Sammler bietet {m} für alles.' },
+      choices: [
+        { l: { en: 'Sell everything', de: 'Alles verkaufen' }, a: function (c) { addMoney(c.mv); return { en: '+{m} and finally some space.', de: '+{m} und endlich Platz.' }; } },
+        { l: { en: 'Build a team museum', de: 'Teammuseum bauen' }, a: function () { addRep(2); return { en: 'Fans love the museum. Reputation +2.', de: 'Die Fans lieben das Museum. Ruf +2.' }; } }
+      ]
+    },
+    {
+      id: 'coach', title: { en: 'Driver coach', de: 'Fahrercoach' },
+      setup: function (c) { c.m = eco(100); },
+      text: { en: 'A retired champion offers a one-day masterclass for {d}. Fee: {m}.', de: 'Ein ehemaliger Champion bietet {d} einen Tag Meisterkurs an. Honorar: {m}.' },
+      choices: [
+        { l: { en: 'Book the class ({m})', de: 'Kurs buchen ({m})' }, cost: true, a: function (c) {
+          addMoney(-c.mv);
+          ['pace', 'racecraft', 'consistency'].forEach(function (k) { c.d[k] = Math.min(99, Math.round((c.d[k] + U.R.range(0.8, 2)) * 10) / 10); });
+          return { en: '{d} learned a lot. Pace, racecraft and consistency up.', de: '{d} hat viel gelernt. Tempo, Zweikampf und Konstanz steigen.' };
+        } },
+        { l: { en: 'Not needed', de: 'Nicht nötig' }, a: function () { return { en: 'The champion goes fishing instead.', de: 'Der Champion geht stattdessen angeln.' }; } }
+      ]
+    },
+    {
+      id: 'prank', title: { en: 'Garage prank', de: 'Streich in der Box' }, when: function () { return drivers().length === 2; },
+      text: { en: '{d} filled {d2}\'s helmet with jelly. The mechanics are laughing. {d2} is not.', de: '{d} hat den Helm von {d2} mit Wackelpudding gefüllt. Die Mechaniker lachen. {d2} nicht.' },
+      choices: [
+        { l: { en: 'Laugh along', de: 'Mitlachen' }, a: function (c) { addMorale(c.d, 8); addMorale(c.d2, -5); return { en: 'Team spirit! Mostly.', de: 'Teamgeist! Größtenteils.' }; } },
+        { l: { en: 'Strict talk', de: 'Ernstes Gespräch' }, a: function (c) { addMorale(c.d, -6); addMorale(c.d2, 6); return { en: 'Order is restored. {d} rolls their eyes.', de: 'Die Ordnung ist wiederhergestellt. {d} verdreht die Augen.' }; } }
+      ]
+    }
+  ];
+
+  var current = null;
+
+  function fill(str, c) {
+    return String(str).replace(/\{(\w+)\}/g, function (m, k) {
+      if (k === 'd') return c.d ? c.d.name : '';
+      if (k === 'd2') return c.d2 ? c.d2.name : '';
+      return c[k] != null ? c[k] : m;
+    });
+  }
+
+  // Roll for an event after a race. Returns true if one is waiting.
+  function roll() {
+    var s = S();
+    if (!s || s.pending || s.stats.races < 2) return false;
+    s.evLast = s.evLast || {};
+    if (!U.R.chance(0.42)) return false;
+    var ds = drivers();
+    if (!ds.length) return false;
+    var pool = EVENTS.filter(function (e) { return (!e.when || e.when()) && (s.stats.races - (s.evLast[e.id] || -99)) > 8; });
+    if (!pool.length) return false;
+    var e = U.R.pick(pool);
+    var c = { d: U.R.pick(ds) };
+    c.d2 = ds.filter(function (x) { return x !== c.d; })[0] || null;
+    if (e.setup) e.setup(c);
+    if (c.m != null && typeof c.m === 'number') { c.mv = c.m; c.m = U.money(c.m); }
+    if (c.mv == null && c.m != null) c.mv = 0;
+    s.evLast[e.id] = s.stats.races;
+    current = { e: e, c: c };
+    return true;
+  }
+
+  function view() {
+    if (!current) return null;
+    var e = current.e, c = current.c;
+    return {
+      title: L(e.title), text: fill(L(e.text), c),
+      choices: e.choices.map(function (ch) { return { label: fill(L(ch.l), c), disabled: !!ch.cost && S().money < c.mv }; })
+    };
+  }
+
+  function choose(i) {
+    if (!current) return null;
+    var e = current.e, c = current.c, ch = e.choices[i];
+    if (!ch) return null;
+    if (ch.cost && S().money < c.mv) return { error: RCM.t('Not enough money.') };
+    if (e.id === 'poach') c.e = S().staff.engineer.name;
+    var res = ch.a(c);
+    if (e.id === 'poach' && i === 1) c.n = S().staff.engineer.name;
+    var text = fill(L(res), c);
+    RCM.Game.news(e.title ? L(e.title) + ': ' + text : text);
+    current = null;
+    RCM.Game.save();
+    return { text: text };
+  }
+
+  return { roll: roll, view: view, choose: choose, get pending() { return !!current; }, EVENTS: EVENTS };
+})();

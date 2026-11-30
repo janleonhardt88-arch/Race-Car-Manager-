@@ -493,3 +493,17 @@ canvas.spr { image-rendering: pixelated; }
 .radio-prompt .rp-btns button { flex: 1; font-size: 8px; padding: 9px 4px; background: var(--card2); border: 2px solid var(--line); color: var(--text); }
 .radio-prompt .rp-btns button.def { border-color: #8fd4ff; }
 .radio-prompt .rp-bar { height: 3px; background: #8fd4ff; margin-top: 6px; transform-origin: left; }
+
+/* Special events */
+.special-banner { display: flex; gap: 10px; align-items: center; margin: 8px 0; padding: 8px 10px; background: linear-gradient(90deg, rgba(242,201,76,0.22), rgba(242,201,76,0.05)); border: 2px solid var(--accent); }
+.special-banner b { color: var(--accent); }
+.special-banner .sp-ico { font-size: 26px; line-height: 1; }
+.special-banner.big { margin: 0 0 10px; }
+.special-banner .trophy { font-size: 34px; line-height: 1; }
+.special-banner .trophy.t2 { filter: grayscale(1) brightness(1.3); }
+.special-banner .trophy.t3 { filter: sepia(1) hue-rotate(-20deg) saturate(2) brightness(0.8); }
+.sp-tag { color: var(--accent); }
+
+/* Save backup */
+.inp.code { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; resize: vertical; -webkit-user-select: text; user-select: text; }
+.file-btn { text-align: center; cursor: pointer; }

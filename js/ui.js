@@ -55,6 +55,14 @@ RCM.UI = (function () {
       <div class="btn-row"><button class="btn alt" data-act="askNo">${T('CANCEL')}</button><button class="btn" data-act="askYes">${T(yesLabel)}</button></div>`, 'ask');
   }
 
+  function showEvent() {
+    const v = RCM.Events.view();
+    if (!v) return;
+    A.sfx('radio');
+    modal(`<h2>${esc(v.title)}</h2><p class="center">${esc(v.text)}</p>
+      ${v.choices.map((c, i) => `<button class="btn ${i ? 'alt' : ''} ${c.disabled ? 'disabled' : ''}" data-act="evChoice" data-i="${i}">${esc(c.label)}</button>`).join('')}`, 'event');
+  }
+
   function closeModal() { modalEl.classList.remove('open'); modalEl.innerHTML = ''; }
 
   function stars(v, max) {
@@ -140,6 +148,14 @@ RCM.UI = (function () {
     screenEl.innerHTML = fn();
     postRender(screenEl);
     if (current === 'title') titleAnim();
+  }
+
+  // Banner for special events (no points, bigger prizes, trophies).
+  function specialBanner(ev) {
+    const sp = G.specialOf(ev);
+    if (!sp) return '';
+    return `<div class="special-banner"><span class="sp-ico">${sp.icon}</span><div><b>${T('SPECIAL EVENT')}: ${T(sp.name)}</b>
+      <div class="xs">${T(sp.desc)} ${T('No championship points · prize money x{0} · trophy for the podium.', sp.prize)}</div></div></div>`;
   }
 
   function ruleTags(c) {
@@ -318,12 +334,13 @@ RCM.UI = (function () {
           ${mapTag(s.classIdx, ev.track, 80, s.team.c1)}
           <div class="rc-info">
             <div class="rc-track">${esc(tr.name)}</div>
-            <div>${T(tr.character)} &middot; ${T('{0} laps', c.laps)}</div>
+            <div>${T(tr.character)} &middot; ${T('{0} laps', G.raceLaps(ev))}</div>
             <div>${wx}${ev.night ? ' &middot; &#127769; ' + T('Night') : ''}</div>
             <div class="xs" role="button" data-act="goSub" data-tab="car" data-k="research">${suitLine(ev)}</div>
             <div class="muted xs">${ruleTags(c)}</div>
           </div>
         </div>
+        ${specialBanner(ev)}
         ${ready ? `<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>` : `<button class="btn big warn" data-act="goSub" data-tab="team" data-k="market">${T('HIRE 2 DRIVERS FIRST')}</button>`}
       </div>`;
     }
@@ -683,7 +700,7 @@ RCM.UI = (function () {
         } else if (i === s.raceIdx) res = `<b class="pos">${T('NEXT')}</b>`;
         return `<div class="cal ${i === s.raceIdx ? 'next' : ''} ${ev.done ? 'done' : ''}">
           ${mapTag(s.classIdx, ev.track, 40, ev.done ? '#888' : '#fff')}
-          <div class="cal-info"><b>R${i + 1} ${esc(tr.name)}</b><div class="muted xs">${T(tr.character)}${G.cls().rules.weather ? ' &middot; ' + weatherIcon(ev.weather.chance) + ' ' + ev.weather.chance + '%' : ''}${ev.night ? ' &middot; ' + T('night') : ''}</div></div>
+          <div class="cal-info"><b>R${i + 1} ${ev.special ? '<span class="sp-tag">' + G.specialOf(ev).icon + ' ' + T(G.specialOf(ev).name) + '</span> ' : ''}${esc(tr.name)}</b><div class="muted xs">${T(tr.character)}${G.cls().rules.weather ? ' &middot; ' + weatherIcon(ev.weather.chance) + ' ' + ev.weather.chance + '%' : ''}${ev.night ? ' &middot; ' + T('night') : ''}</div></div>
           <div class="cal-res">${res}</div></div>`;
       }).join('') + '</div>';
     } else if (tab === 'standings') {
@@ -766,8 +783,9 @@ RCM.UI = (function () {
     const eng = s.staff.engineer ? esc(s.staff.engineer.name.split(' ')[0]) : T('Engineer');
     let html = `<div class="card race-card hero has-bg" style="${bgStyle(s.classIdx)}">
       <div class="rc-head"><span>${T('ROUND {0} · PRACTICE', s.raceIdx + 1)}</span><span>${c.short}</span></div>
+      ${specialBanner(ev)}
       <div class="rc-body">${mapTag(s.classIdx, ev.track, 96, s.team.c1)}
-      <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))} &middot; ${T('{0} laps', c.laps)}</div>
+      <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))} &middot; ${T('{0} laps', G.raceLaps(ev))}</div>
       <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Always dry')}</div>${ev.night ? '<div>&#127769; ' + T('Race into the night') + '</div>' : ''}
       <div class="xs">${suitLine(ev)}</div></div></div>
       <div class="engineer">&#128295; <b>${eng}:</b> ${T('"The green band is my best guess. Every practice run narrows it."')}
@@ -836,7 +854,7 @@ RCM.UI = (function () {
   };
 
   SCREENS.strategy = function () {
-    const s = S(), c = G.cls(), r = c.rules;
+    const s = S(), c = G.evCls(), r = c.rules;
     let html = `<div class="card"><h3>${icon('tyre', 'h')}${T('RACE STRATEGY')}</h3><div class="weather-now">${weatherLine(c, weekend.weather)}</div>
       <div class="muted xs">${T('Auto settings are fine. Tweak them to gain an edge.')}</div></div>`;
     [0, 1].forEach((k) => {
@@ -936,6 +954,11 @@ RCM.UI = (function () {
       const gap = r.dnf ? '<span class="neg">' + T(r.dnf) + '</span>' : r.pos === 1 ? U.time(r.time * RCM.Sim.DISPLAY_FACTOR) : r.lapped ? T('+{0} LAP', 1) : U.gap(r.gap * RCM.Sim.DISPLAY_FACTOR);
       return `<div class="tr ${r.isPlayer ? 'me' : ''}"><span class="p">${r.dnf ? '-' : r.pos}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(r.name)}${r.fastest ? ' <b class="purple">&#9201;</b>' : ''}</span><span class="g">${gap}</span><span class="pts">${r.points ? '+' + r.points : ''}</span></div>`;
     }).join('')}</div></div>`;
+    if (rep.special) {
+      const sp = D.SPECIALS.find((x) => x.id === rep.special);
+      html = `<div class="special-banner big">${rep.trophy ? `<span class="trophy t${rep.trophy}">&#127942;</span>` : `<span class="sp-ico">${sp.icon}</span>`}<div><b>${T(sp.name)}</b>
+        <div class="xs">${rep.trophy ? T('Trophy won: {0} place!', ord(rep.trophy)) : T('No trophy this time. Prize money x{0} all the same.', sp.prize)}</div></div></div>` + html;
+    }
     html += debriefCard();
     html += `<div class="card"><h3>${icon('money', 'h')}${T('PAYDAY')}</h3>
       <div class="fin"><span>${T('Prize money')}</span><span class="pos">+${money(rep.prize)}</span></div>
@@ -1070,10 +1093,75 @@ RCM.UI = (function () {
         <button class="btn" data-act="toggleLang">${I.lang === 'de' ? 'SPRACHE: DEUTSCH' : 'LANGUAGE: ENGLISH'}</button>
         <button class="btn ${st.sound ? '' : 'alt'}" data-act="toggleSound">${T(st.sound ? 'SOUND: ON' : 'SOUND: OFF')}</button>
         <button class="btn ${st.music ? '' : 'alt'}" data-act="toggleMusic">${T(st.music ? 'MUSIC: ON' : 'MUSIC: OFF')}</button>
+        <button class="btn alt" data-act="exportSave">${T('BACK UP SAVE')}</button>
+        <button class="btn alt" data-act="importSave">${T('RESTORE SAVE')}</button>
         <button class="btn danger" data-act="wipe">${T('DELETE SAVE')}</button>
         <p class="muted small center">${T('Your progress is saved automatically on this device.')}</p>
         <button class="btn alt" data-act="closeModal">${T('CLOSE')}</button>`);
     },
+    exportSave: () => {
+      A.sfx('click');
+      const code = G.exportSave();
+      modal(`<h2>${T('BACK UP SAVE')}</h2>
+        <p class="small">${T('Copy this code and keep it somewhere safe (notes app, e-mail to yourself). Paste it under RESTORE SAVE on any device to continue.')}</p>
+        <textarea id="saveCode" class="inp code" readonly rows="6">${code}</textarea>
+        <div class="muted xs center">${T('{0} characters', code.length)}</div>
+        <button class="btn" data-act="copySave">${T('COPY CODE')}</button>
+        <button class="btn alt" data-act="downloadSave">${T('SAVE AS FILE')}</button>
+        <button class="btn alt" data-act="settings">${T('BACK')}</button>`, 'ask');
+    },
+    copySave: () => {
+      const ta = document.getElementById('saveCode');
+      const ok = () => { A.sfx('buy'); toast(T('Code copied!')); };
+      const fallback = () => { ta.focus(); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast(T('Select the text and copy it by hand.'), true); } };
+      try { navigator.clipboard.writeText(ta.value).then(ok, fallback); } catch (e) { fallback(); }
+    },
+    downloadSave: () => {
+      try {
+        const blob = new Blob([G.exportSave()], { type: 'text/plain' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'race-car-manager-' + new Date().toISOString().slice(0, 10) + '.txt';
+        document.body.appendChild(a); a.click(); a.remove();
+        toast(T('File saved (if your browser allows downloads here).'));
+      } catch (e) { toast(T('Downloads are blocked here. Use COPY CODE instead.'), true); }
+    },
+    importSave: () => {
+      A.sfx('click');
+      modal(`<h2>${T('RESTORE SAVE')}</h2>
+        <p class="small">${T('Paste a backup code, or pick a saved file. This replaces your current career.')}</p>
+        <textarea id="importCode" class="inp code" rows="6" placeholder="RCM1:..."></textarea>
+        <label class="btn alt file-btn">${T('PICK FILE')}<input id="importFile" type="file" accept=".txt,.json,text/plain,application/json" hidden></label>
+        <button class="btn" data-act="doImport">${T('RESTORE')}</button>
+        <button class="btn alt" data-act="settings">${T('BACK')}</button>`, 'ask');
+      const f = document.getElementById('importFile');
+      f.addEventListener('change', () => {
+        const file = f.files && f.files[0];
+        if (!file) return;
+        const rd = new FileReader();
+        rd.onload = () => { document.getElementById('importCode').value = String(rd.result || ''); };
+        rd.readAsText(file);
+      });
+    },
+    doImport: () => {
+      const code = document.getElementById('importCode').value;
+      if (!code.trim()) { A.sfx('error'); toast(T('Paste a code first.'), true); return; }
+      ask(T('Replace your current career with this backup?'), 'RESTORE', () => {
+        const err = G.importSave(code);
+        if (err) { A.sfx('error'); toast(err, true); return; }
+        A.sfx('promote'); toast(T('Save restored!'));
+        A.playMusic('garage'); show('hq');
+      });
+    },
+    evChoice: (el) => {
+      const r = RCM.Events.choose(+el.dataset.i);
+      if (!r) { closeModal(); return; }
+      if (r.error) { A.sfx('error'); toast(r.error, true); return; }
+      A.sfx('coin');
+      const title = modalEl.querySelector('h2') ? modalEl.querySelector('h2').innerHTML : '';
+      modal(`<h2>${title}</h2><p class="center">${esc(r.text)}</p><button class="btn" data-act="evDone">OK</button>`, 'event');
+    },
+    evDone: () => { A.sfx('click'); closeModal(); render(); },
     toggleLang: () => { I.setLang(I.lang === 'de' ? 'en' : 'de'); render(); ACTIONS.settings(); },
     toggleSound: () => { const st = loadSettings(); st.sound = !st.sound; applySettings(st); ACTIONS.settings(); },
     toggleMusic: () => { const st = loadSettings(); st.music = !st.music; applySettings(st); ACTIONS.settings(); },
@@ -1171,6 +1259,7 @@ RCM.UI = (function () {
       const b = G.buildEntries({ 0: weekend.prep[0], 1: weekend.prep[1], wetStart: wetStart }, weekend.seed);
       weekend.track = b.track;
       weekend.grid = RCM.Sim.gridOrder(b.entries, b.track, s.classIdx, weekend.seed);
+      if (s.calendar[s.raceIdx].special === 'reverse') weekend.grid.reverse();
       render(); screenEl.scrollTop = 0;
     },
     toStrategy: () => { A.sfx('click'); show('strategy'); },
@@ -1183,7 +1272,7 @@ RCM.UI = (function () {
     },
     stopLap: (el) => {
       A.sfx('click');
-      const c = G.cls(), p = weekend.prep[+el.dataset.k].plan;
+      const c = G.evCls(), p = weekend.prep[+el.dataset.k].plan;
       const cur = (G.planLaps(p.stops, p.lap, c.laps) || [1])[0];
       p.lap = U.clamp(cur + +el.dataset.d, 1, c.laps - (p.stops === 2 ? 2 : 1));
       G.save(); render();
@@ -1196,11 +1285,11 @@ RCM.UI = (function () {
       weekend.grid.forEach((e) => {
         if (e.isPlayer) {
           const k = s.drivers.findIndex((d) => d && d.id === e.id), p = weekend.prep[k];
-          e.tyre = p.tyre; e.setup = RCM.Sim.normSetup(p.setup); e.plan = G.makePlan(p.plan, G.cls());
+          e.tyre = p.tyre; e.setup = RCM.Sim.normSetup(p.setup); e.plan = G.makePlan(p.plan, G.evCls());
         }
       });
       s.lastPrep = weekend.prep.map((p) => ({ tyre: p.tyre }));
-      const race = RCM.Sim.create({ classIdx: s.classIdx, track: weekend.track, laps: G.cls().laps, entries: weekend.grid, seed: weekend.seed, weather: weekend.weather });
+      const race = RCM.Sim.create({ classIdx: s.classIdx, track: weekend.track, laps: G.raceLaps(ev), raceSeconds: G.raceSeconds(ev), elimination: ev.special === 'elimination', entries: weekend.grid, seed: weekend.seed, weather: weekend.weather });
       current = 'race';
       renderTop();
       screenEl.className = 'screen screen-race';
@@ -1222,6 +1311,7 @@ RCM.UI = (function () {
       A.playMusic('garage');
       show('hq');
       if (s.pending && s.pending.type === 'seasonEnd') seasonEndModal();
+      else if (RCM.Events.roll()) showEvent();
     },
     seasonEnd: () => { A.sfx('click'); seasonEndModal(); },
     closeToTeam: () => { closeModal(); show('team'); },
@@ -1314,7 +1404,7 @@ RCM.UI = (function () {
       if (!A._started && !introActive) { A._started = true; A.playMusic(current === 'title' ? 'menu' : 'garage'); }
       const t = e.target.closest('[data-act]');
       if (!t) {
-        if (e.target === modalEl && !modalEl.querySelector('.season-end, .ask')) closeModal();
+        if (e.target === modalEl && !modalEl.querySelector('.season-end, .ask, .event')) closeModal();
         return;
       }
       if (t.classList.contains('disabled') && t.dataset.act !== 'nextSeason') { A.sfx('error'); toast(T('Not enough money.'), true); return; }
@@ -1393,5 +1483,5 @@ RCM.UI = (function () {
     }
   }
 
-  return { init: init, show: show, render: render, toast: toast };
+  return { init: init, show: show, render: render, toast: toast, showEvent: showEvent };
 })();

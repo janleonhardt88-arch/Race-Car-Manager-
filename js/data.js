@@ -14,119 +14,119 @@ RCM.D = (function () {
       desc: 'Wooden crates, pram wheels and zero horsepower. Gravity is your engine.',
       laps: 3, races: 5, tier: 22, econ: 1, kmh: [18, 42], themes: ['suburb'],
       rules: { tires: false, pits: false, weather: false, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.6, width: 22, entry: 0
+      risk: 0.6, width: 33, entry: 0
     },
     {
       id: 'kart', name: 'Go-Kart Cup', short: 'KART', vehicle: 'kart',
       desc: 'Lawnmower engines and tyre walls. Where every legend starts.',
       laps: 4, races: 6, tier: 28, econ: 2.2, kmh: [40, 90], themes: ['kartpark', 'suburb'],
       rules: { tires: true, pits: false, weather: false, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.7, width: 22, entry: 2500
+      risk: 0.7, width: 33, entry: 2500
     },
     {
       id: 'superkart', name: 'Superkart Series', short: 'SKRT', vehicle: 'superkart',
       desc: 'Karts with gearboxes and fairings. Terrifyingly low to the ground.',
       laps: 4, races: 6, tier: 33, econ: 4.2, kmh: [60, 150], themes: ['kartpark', 'coast'],
       rules: { tires: true, pits: false, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.8, width: 24, entry: 9000
+      risk: 0.8, width: 36, entry: 9000
     },
     {
       id: 'moto', name: 'Moto 250', short: 'M250', vehicle: 'bike',
       desc: 'Two wheels, lots of lean. Crashes are frequent and spectacular.',
       laps: 4, races: 7, tier: 38, econ: 7.5, kmh: [80, 210], themes: ['coast', 'forest'],
       rules: { tires: true, pits: false, weather: true, night: false, energy: 'none', shield: false, pads: false, bike: true },
-      risk: 1.5, width: 24, entry: 22000
+      risk: 1.5, width: 36, entry: 22000
     },
     {
       id: 'fjunior', name: 'Formula Junior', short: 'FJR', vehicle: 'formula',
       desc: 'First real single-seaters. Pit stops! Strategy! Tears!',
       laps: 5, races: 7, tier: 43, econ: 13, kmh: [90, 230], themes: ['forest', 'city'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.9, width: 26, entry: 50000
+      risk: 0.9, width: 39, entry: 50000
     },
     {
       id: 'touring', name: 'Touring Car Clash', short: 'TCC', vehicle: 'touring',
       desc: 'Family saloons with roll cages. Rubbing is racing.',
       laps: 5, races: 7, tier: 48, econ: 22, kmh: [90, 240], themes: ['city', 'suburb'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.8, width: 26, entry: 110000, contact: true
+      risk: 0.8, width: 39, entry: 110000, contact: true
     },
     {
       id: 'rally', name: 'Rallycross', short: 'RX', vehicle: 'rally',
       desc: 'Gravel, jumps and mud. Grip is a rumour.',
       laps: 5, races: 7, tier: 52, econ: 36, kmh: [80, 200], themes: ['desert', 'snow', 'forest'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false, gravel: true },
-      risk: 1.2, width: 26, entry: 220000
+      risk: 1.2, width: 39, entry: 220000
     },
     {
       id: 'superbike', name: 'Superbike World', short: 'SBK', vehicle: 'bike',
       desc: '200 horsepower strapped to a bicycle. What could go wrong?',
       laps: 5, races: 8, tier: 56, econ: 58, kmh: [120, 310], themes: ['coast', 'city', 'forest'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false, bike: true },
-      risk: 1.6, width: 26, entry: 400000
+      risk: 1.6, width: 39, entry: 400000
     },
     {
       id: 'gt', name: 'GT Masters', short: 'GT', vehicle: 'gt',
       desc: 'Shiny supercars, rich sponsors, even richer egos.',
       laps: 5, races: 8, tier: 60, econ: 95, kmh: [120, 300], themes: ['city', 'coast', 'forest'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.8, width: 28, entry: 750000, contact: true
+      risk: 0.8, width: 42, entry: 750000, contact: true
     },
     {
       id: 'fpro', name: 'Formula Pro', short: 'FPRO', vehicle: 'formula',
       desc: 'The final step before the big league. Everyone is fast. Everyone.',
       laps: 6, races: 8, tier: 65, econ: 150, kmh: [140, 330], themes: ['forest', 'city', 'desert'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.9, width: 28, entry: 1300000
+      risk: 0.9, width: 42, entry: 1300000
     },
     {
       id: 'endurance', name: 'Endurance Prototypes', short: 'ENDU', vehicle: 'proto',
       desc: 'Day turns to night. Machines and nerves are pushed to the limit.',
       laps: 6, races: 6, tier: 69, econ: 230, kmh: [150, 340], themes: ['forest', 'night'],
       rules: { tires: true, pits: true, weather: true, night: true, energy: 'none', shield: false, pads: false },
-      risk: 0.9, width: 28, entry: 2200000, reliabilityStress: 1.8
+      risk: 0.9, width: 42, entry: 2200000, reliabilityStress: 1.8
     },
     {
       id: 'fapex', name: 'Formula Apex', short: 'APEX', vehicle: 'apex',
       desc: 'The pinnacle of motorsport. Supposedly.',
       laps: 6, races: 10, tier: 74, econ: 360, kmh: [160, 360], themes: ['city', 'desert', 'forest', 'night'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.9, width: 28, entry: 4000000
+      risk: 0.9, width: 42, entry: 4000000
     },
     {
       id: 'eformula', name: 'E-Formula', short: 'E-F', vehicle: 'eformula',
       desc: 'Silent but violent. Manage the battery or coast home in shame.',
       laps: 6, races: 8, tier: 78, econ: 520, kmh: [160, 340], themes: ['city', 'neon'],
       rules: { tires: true, pits: false, weather: true, night: false, energy: 'battery', shield: false, pads: false },
-      risk: 0.9, width: 28, entry: 6500000
+      risk: 0.9, width: 42, entry: 6500000
     },
     {
       id: 'hover', name: 'Hover Series', short: 'HOVR', vehicle: 'hover',
       desc: 'Wheels are so last century. Skim the track on a cushion of air.',
       laps: 6, races: 8, tier: 82, econ: 760, kmh: [250, 520], themes: ['neon', 'desert'],
       rules: { tires: false, pits: true, weather: false, night: false, energy: 'boost', shield: true, pads: true },
-      risk: 1.0, width: 30, entry: 10000000
+      risk: 1.0, width: 45, entry: 10000000
     },
     {
       id: 'antigrav', name: 'Anti-Grav League', short: 'AGL', vehicle: 'antigrav',
       desc: 'Magnetic tracks, boost pads and pilots with questionable life choices.',
       laps: 6, races: 9, tier: 86, econ: 1100, kmh: [400, 900], themes: ['neon', 'space'],
       rules: { tires: false, pits: true, weather: false, night: false, energy: 'boost', shield: true, pads: true },
-      risk: 1.1, width: 30, entry: 16000000, contact: true
+      risk: 1.1, width: 45, entry: 16000000, contact: true
     },
     {
       id: 'orbital', name: 'Orbital Grand Prix', short: 'ORBT', vehicle: 'orbital',
       desc: 'Racing on rings around Saturn. Solar flares included at no extra cost.',
       laps: 6, races: 9, tier: 90, econ: 1600, kmh: [700, 1500], themes: ['space'],
       rules: { tires: false, pits: true, weather: false, night: false, energy: 'boost', shield: true, pads: true, flares: true },
-      risk: 1.1, width: 32, entry: 26000000
+      risk: 1.1, width: 48, entry: 26000000
     },
     {
       id: 'ultimate', name: 'The Ultimate League', short: 'ULT', vehicle: 'ultimate',
       desc: 'The best teams in the galaxy. Win this and you are a legend forever.',
       laps: 7, races: 10, tier: 94, econ: 2400, kmh: [900, 2400], themes: ['space', 'neon'],
       rules: { tires: false, pits: true, weather: false, night: false, energy: 'boost', shield: true, pads: true, flares: true },
-      risk: 1.2, width: 32, entry: 42000000, contact: true
+      risk: 1.2, width: 48, entry: 42000000, contact: true
     }
   ];
 
@@ -243,12 +243,22 @@ RCM.D = (function () {
     { id: 'facility', name: 'Head Start', desc: 'All facilities start four levels higher per level.', max: 2 }
   ];
 
+  // Special events: no championship points, bigger prizes and a trophy.
+  var SPECIALS = [
+    { id: 'night', name: 'Night Gala', desc: 'A glamorous race under the floodlights.', prize: 2.2, icon: '&#127769;' },
+    { id: 'rain', name: 'Rain Masters', desc: 'Guaranteed downpour. Only the brave survive.', prize: 2.4, icon: '&#127783;&#65039;', needs: 'weather' },
+    { id: 'reverse', name: 'Reverse Grid Challenge', desc: 'The fastest start at the back. Chaos guaranteed.', prize: 2.4, icon: '&#128260;' },
+    { id: 'endurance', name: 'Endurance Classic', desc: 'Twice the laps. Tyres, fuel and nerves are tested.', prize: 2.8, icon: '&#9201;&#65039;' },
+    { id: 'elimination', name: 'Elimination Race', desc: 'Last place at the end of every lap is out!', prize: 2.6, icon: '&#9876;&#65039;' },
+    { id: 'allstar', name: 'All-Star Shootout', desc: 'The rivals bring their best drivers. Beat the stars!', prize: 3, icon: '&#11088;' }
+  ];
+
   var POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   var TEAM_COLORS = ['#e8443a', '#3f8de0', '#f2c94c', '#3fbf6a', '#b04fe0', '#ff8c2a', '#2ad4d4', '#ff5fa2', '#9aa4b0', '#7a4f2a', '#f0f0f0', '#4a4ae0'];
 
   return {
     CLASSES: CLASSES, TRACK_NAMES: TRACK_NAMES, FIRST: FIRST, LAST: LAST, TEAM_PARTS: TEAM_PARTS,
     SPONSOR_NAMES: SPONSOR_NAMES, TYRES: TYRES, PARTS: PARTS, FACILITIES: FACILITIES, FACILITY_MAX: FACILITY_MAX,
-    STAFF_ROLES: STAFF_ROLES, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS
+    STAFF_ROLES: STAFF_ROLES, SPECIALS: SPECIALS, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS
   };
 })();

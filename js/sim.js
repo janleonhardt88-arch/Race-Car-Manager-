@@ -7,6 +7,8 @@ RCM.Sim = (function () {
   var A_LAT = 0.004;       // lateral grip constant (normalised)
   var CAR_GAP = 13;         // following distance in world units
   var DISPLAY_FACTOR = 6.2; // sim seconds -> displayed lap-time seconds
+  var LANE_W = 0.5;          // lateral separation at which cars no longer block each other
+  function lapping2(a, b) { return a.lap > b.lap; }
   var START_T = 4;          // seconds of start scramble (cars hold grid lanes)
   var DRAFT_RANGE = CAR_GAP * 5; // slipstream reach behind a car
   var OVER_T = 2.6;         // length of a committed overtake attempt
@@ -44,6 +46,7 @@ RCM.Sim = (function () {
     fuel: ['{a} is out of fuel!', '{a} coughs and splutters. Tank empty!'],
     swap: ['Team orders! {a} lets {b} through.', '{a} waves teammate {b} past.'],
     fastest: ['Fastest lap for {a}!', 'Purple sector! Fastest lap: {a}.'],
+    elim: ['{a} is ELIMINATED!', 'Last place at the line: {a} is out!', 'The axe falls on {a}.'],
     win: ['{a} WINS!', 'Chequered flag! {a} takes victory!']
   };
 
@@ -164,6 +167,7 @@ RCM.Sim = (function () {
         noise: 0, noiseT: 0, dnf: null, pits: 0, mistakes: 0, overtakes: 0, offT: 0, wobble: 0, sparks: 0, flame: 0,
         lastPad: -1, pitTime: 0,
         draft: 0, form: 0, formT: r.range(0, 5), overAdv: 0, overPress: 0, pressT: 0, pressK: 0, attempts: 0,
+        lineOff: r.range(-0.3, 0.3), lineT: r.range(1, 6), huntLat: null, coverT: 0,
         gridLat: (idx % 2 ? 0.45 : -0.45), yieldTo: null, yieldT: 0, launchT: 0, launchMul: 1, rk: idx, wasRun: false,
         // Strategy (player plan; AI ignores it), fuel, team orders, debrief data.
         plan: e.plan || null, fuel: FUEL_ON ? (e.plan && e.plan.fuel === 'light' ? FUEL_LIGHT : FUEL_FULL) : 0, fuelOut: false,
@@ -175,8 +179,8 @@ RCM.Sim = (function () {
     // Slipstream strength and start variance: strongest in the low-tier classes,
     // which have no tyres/pits/weather to shuffle the order.
     var lowK = U.clamp(1 - (cfg.classIdx || 0) / 4, 0, 1);
-    var DRAFT_K = 0.035 + 0.03 * lowK;
-    var ADV_K = 0.075 + 0.02 * lowK;
+    var DRAFT_K = 0.055 + 0.03 * lowK;
+    var ADV_K = 0.095 + 0.02 * lowK;
     cars.forEach(function (c) {
       var dr = c.e.driver;
       // Reaction time, with the odd bogged-down start.
@@ -476,6 +480,17 @@ RCM.Sim = (function () {
       for (q = 0; q < order.length; q++) { order[q].rk = q; order[q].wasRun = order[q].status === 'run'; }
 
       var leader = order[0];
+      // Elimination special: the last car still running is out at the end of every lap.
+      if (cfg.elimination && !state.finished && leader.lap >= 1 && leader.lap > (state.elimLap || 0)) {
+        state.elimLap = leader.lap;
+        var running = order.filter(function (c) { return c.status === 'run' || c.status === 'pit'; });
+        if (running.length > 3) {
+          var out = running[running.length - 1];
+          out.status = 'dnf'; out.dnf = 'Eliminated'; out.v *= 0.5; out.pitPhase = 0;
+          out.latT = (out.lat >= 0 ? 1 : -1) * 1.9;
+          log(line(r, 'elim', out.e.name), 'bad', out);
+        }
+      }
       if (!state.lastLapAnnounced && leader.lap === state.laps - 1 && state.laps > 1) {
         state.lastLapAnnounced = true; log(line(r, 'lastLap'), 'info'); state.events[state.events.length - 1].lastLap = true;
       }
@@ -501,8 +516,8 @@ RCM.Sim = (function () {
         // Slower rhythm swings: a driver finds or loses a few tenths for a while.
         car.formT -= dt;
         if (car.formT <= 0) {
-          car.formT = 3.5 + r.next() * 3;
-          car.form = r.gauss() * (0.003 + (100 - car.e.driver.consistency) * 0.00008);
+          car.formT = 5 + r.next() * 5;
+          car.form = r.gauss() * (0.015 + (100 - car.e.driver.consistency) * 0.00018);
         }
 
         // Traffic: nearest car ahead on track (blocker when close, tow when further).
@@ -517,7 +532,8 @@ RCM.Sim = (function () {
             if (gm2 <= 0 || gm2 >= DRAFT_RANGE) continue;
             if (gm2 < towGap) towGap = gm2;
             // Off the line cars stay in their grid lane and only queue behind that lane.
-            if (startPhase && other.status === 'run' && Math.abs(other.lat - car.lat) > 0.5) continue;
+            // Side by side: a car in another lane does not block (wide tracks allow 2-3 abreast).
+            if (other.status === 'run' && Math.abs(other.lat - car.lat) > LANE_W) continue;
             if (gm2 < CAR_GAP * 1.6 && gm2 < gapAhead) { gapAhead = gm2; blocker = other; }
           }
         }
@@ -631,9 +647,9 @@ RCM.Sim = (function () {
             var holding = car.holdT > 0 && blocker.e.teamId === car.e.teamId && !easy;
             var rcD = car.e.driver.racecraft - blocker.e.driver.racecraft;
             var dv = (target - blocker.v) / K;
-            var p = 0.05 + rcD * 0.005 + dv * 3.5;
+            var p = 0.18 + rcD * 0.006 + dv * 6;
             if (blocker === car.yieldTo && t < car.yieldT) p *= 0.1; // just lost out to this car: no instant ping-pong
-            if (curvAbs < 0.004) p += 0.06; else if (curvAbs > 0.012) p -= 0.03;
+            if (curvAbs < 0.004) p += 0.12; else if (curvAbs > 0.012) p -= 0.03;
             if (car.boostT > 0) p += 0.35;
             if (car.turboT > 0) p += 0.12;
             if (car.mode === 2) p += 0.05;
@@ -652,6 +668,18 @@ RCM.Sim = (function () {
               car.v *= 0.86; blocker.v *= 0.9; car.sparks = 0.5; blocker.sparks = 0.5;
               if (rules.shield) { car.shield -= 8; blocker.shield -= 10; }
               if (car.e.isPlayer || blocker.e.isPlayer || r.chance(0.3)) log(line(r, 'contact', car.e.name, blocker.e.name), 'contact', car.e.isPlayer ? car : blocker);
+            }
+          }
+          if (car.overTarget !== blocker && !holding && state.sc <= 0 && !startPhase) {
+            // Look for a gap: pull out to the side with more room.
+            if (car.huntLat == null || Math.abs(car.huntLat - blocker.lat) < LANE_W) {
+              var side = blocker.lat > 0.15 ? -1 : blocker.lat < -0.15 ? 1 : (r.chance(0.5) ? 1 : -1);
+              car.huntLat = U.clamp(blocker.lat + side * (LANE_W + 0.25), -0.95, 0.95);
+            }
+            car.huntT = 0.9;
+            // The defender may move over to cover (racecraft duel), losing a little speed.
+            if (blocker.status === 'run' && blocker.coverT <= 0 && !lapping2(car, blocker) && r.chance(dt * (0.6 + (blocker.e.driver.racecraft - car.e.driver.racecraft) * 0.02))) {
+              blocker.coverT = 0.8; blocker.coverLat = car.huntLat;
             }
           }
           if (car.overTarget !== blocker) {
@@ -674,8 +702,13 @@ RCM.Sim = (function () {
         car.d += car.v * dt;
 
         // Lateral: racing line toward the inside of corners, overtakes and pits.
-        var lineT = U.clamp(track.curv[(idx + 5) % N] * 70, -0.65, 0.65);
-        var latTarget = car.overT > 0 ? car.latT : startPhase ? car.gridLat : lineT;
+        car.lineT -= dt;
+        if (car.lineT <= 0) { car.lineT = 3 + r.next() * 5; car.lineOff = r.range(-0.35, 0.35); }
+        var lineT = U.clamp(track.curv[(idx + 5) % N] * 70 + car.lineOff, -0.85, 0.85);
+        if (car.huntT > 0) { car.huntT -= dt; if (car.huntT <= 0) car.huntLat = null; }
+        if (car.coverT > 0) car.coverT -= dt;
+        var latTarget = car.overT > 0 ? car.latT : startPhase ? car.gridLat : car.huntT > 0 && car.huntLat != null ? car.huntLat : car.coverT > 0 ? car.coverLat : lineT;
+        if (car.coverT > 0) car.v *= 1 - dt * 0.04;
         if (car.status === 'pit') latTarget = inside * 1.85;
         if (car.offT > 0) { car.offT -= dt; latTarget = car.wobble; }
         car.lat += (latTarget - car.lat) * Math.min(1, dt * (car.status === 'pit' ? 2.5 : 3));
@@ -898,7 +931,7 @@ RCM.Sim = (function () {
     var r = U.rng(seed), rp = U.rng(seed + 911);
     return entries.map(function (e) {
       var f = factors(e, track, cls);
-      var score = f.top * 0.45 + f.grip * 0.55 + r.gauss() * (0.035 + (100 - e.driver.consistency) * 0.0003);
+      var score = f.top * 0.45 + f.grip * 0.55 + r.gauss() * (0.06 + (100 - e.driver.consistency) * 0.0004);
       var roll = rp.next();
       e.qMistake = false;
       if (e.qmode === 'push') {

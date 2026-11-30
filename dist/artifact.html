@@ -510,6 +510,20 @@ canvas.spr { image-rendering: pixelated; }
 .radio-prompt .rp-btns button.def { border-color: #8fd4ff; }
 .radio-prompt .rp-bar { height: 3px; background: #8fd4ff; margin-top: 6px; transform-origin: left; }
 
+/* Special events */
+.special-banner { display: flex; gap: 10px; align-items: center; margin: 8px 0; padding: 8px 10px; background: linear-gradient(90deg, rgba(242,201,76,0.22), rgba(242,201,76,0.05)); border: 2px solid var(--accent); }
+.special-banner b { color: var(--accent); }
+.special-banner .sp-ico { font-size: 26px; line-height: 1; }
+.special-banner.big { margin: 0 0 10px; }
+.special-banner .trophy { font-size: 34px; line-height: 1; }
+.special-banner .trophy.t2 { filter: grayscale(1) brightness(1.3); }
+.special-banner .trophy.t3 { filter: sepia(1) hue-rotate(-20deg) saturate(2) brightness(0.8); }
+.sp-tag { color: var(--accent); }
+
+/* Save backup */
+.inp.code { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; resize: vertical; -webkit-user-select: text; user-select: text; }
+.file-btn { text-align: center; cursor: pointer; }
+
 </style>
 <div id="app">
     <header id="topbar"></header>
@@ -634,6 +648,44 @@ RCM.I18N = (function () {
   } catch (e) { /* ignore */ }
 
   var DE = {
+    // ----- specials, backup -----
+    'Eliminated': 'Ausgeschieden',
+    'SPECIAL EVENT': 'SONDERRENNEN',
+    'No championship points · prize money x{0} · trophy for the podium.': 'Keine Meisterschaftspunkte · Preisgeld x{0} · Pokal fürs Podium.',
+    'Trophy won: {0} place!': 'Pokal gewonnen: {0} Platz!',
+    'No trophy this time. Prize money x{0} all the same.': 'Diesmal kein Pokal. Preisgeld trotzdem x{0}.',
+    '{0} at {1}: best finish {2}.': '{0} in {1}: bestes Ergebnis {2}.',
+    'Trophy won!': 'Pokal gewonnen!',
+    'Night Gala': 'Nachtgala',
+    'A glamorous race under the floodlights.': 'Ein glamouröses Rennen unter Flutlicht.',
+    'Rain Masters': 'Regenmeister',
+    'Guaranteed downpour. Only the brave survive.': 'Garantierter Wolkenbruch. Nur die Mutigen überleben.',
+    'Reverse Grid Challenge': 'Umgekehrte Startaufstellung',
+    'The fastest start at the back. Chaos guaranteed.': 'Die Schnellsten starten hinten. Chaos garantiert.',
+    'Endurance Classic': 'Langstrecken-Klassiker',
+    'Twice the laps. Tyres, fuel and nerves are tested.': 'Doppelte Rundenzahl. Reifen, Sprit und Nerven werden getestet.',
+    'Elimination Race': 'Ausscheidungsrennen',
+    'Last place at the end of every lap is out!': 'Wer am Ende jeder Runde Letzter ist, fliegt raus!',
+    'All-Star Shootout': 'All-Star-Rennen',
+    'The rivals bring their best drivers. Beat the stars!': 'Die Rivalen schicken ihre besten Fahrer. Schlag die Stars!',
+    'BACK UP SAVE': 'SPIELSTAND SICHERN',
+    'RESTORE SAVE': 'SPIELSTAND LADEN',
+    'Copy this code and keep it somewhere safe (notes app, e-mail to yourself). Paste it under RESTORE SAVE on any device to continue.': 'Kopiere diesen Code und bewahre ihn sicher auf (Notizen-App, Mail an dich selbst). Füge ihn auf einem beliebigen Gerät unter SPIELSTAND LADEN ein, um weiterzuspielen.',
+    '{0} characters': '{0} Zeichen',
+    'COPY CODE': 'CODE KOPIEREN',
+    'SAVE AS FILE': 'ALS DATEI SPEICHERN',
+    'Code copied!': 'Code kopiert!',
+    'Select the text and copy it by hand.': 'Markiere den Text und kopiere ihn von Hand.',
+    'File saved (if your browser allows downloads here).': 'Datei gespeichert (falls dein Browser hier Downloads erlaubt).',
+    'Downloads are blocked here. Use COPY CODE instead.': 'Downloads sind hier blockiert. Nutze CODE KOPIEREN.',
+    'Paste a backup code, or pick a saved file. This replaces your current career.': 'Füge einen Sicherungscode ein oder wähle eine gespeicherte Datei. Das ersetzt deine aktuelle Karriere.',
+    'PICK FILE': 'DATEI WÄHLEN',
+    'RESTORE': 'LADEN',
+    'Paste a code first.': 'Füge zuerst einen Code ein.',
+    'Replace your current career with this backup?': 'Aktuelle Karriere durch diese Sicherung ersetzen?',
+    'Save restored!': 'Spielstand geladen!',
+    'This code is not a valid save.': 'Dieser Code ist kein gültiger Spielstand.',
+    'The browser refused to store the save.': 'Der Browser hat das Speichern verweigert.',
     // ----- general / title -----
     'From Soapbox to the Stars': 'Von der Seifenkiste zu den Sternen',
     'CONTINUE': 'WEITER',
@@ -1131,6 +1183,7 @@ RCM.I18N = (function () {
     fuel: ['{a} hat keinen Sprit mehr!', '{a} stottert und hustet. Tank leer!'],
     swap: ['Stallorder! {a} lässt {b} vorbei.', '{a} winkt Teamkollege {b} vorbei.'],
     fastest: ['Schnellste Runde für {a}!', 'Lila Sektor! Schnellste Runde: {a}.'],
+    elim: ['{a} ist AUSGESCHIEDEN!', 'Letzter an der Linie: {a} ist raus!', 'Das Beil trifft {a}.'],
     win: ['{a} GEWINNT!', 'Zielflagge! {a} holt den Sieg!']
   };
 
@@ -1174,119 +1227,119 @@ RCM.D = (function () {
       desc: 'Wooden crates, pram wheels and zero horsepower. Gravity is your engine.',
       laps: 3, races: 5, tier: 22, econ: 1, kmh: [18, 42], themes: ['suburb'],
       rules: { tires: false, pits: false, weather: false, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.6, width: 22, entry: 0
+      risk: 0.6, width: 33, entry: 0
     },
     {
       id: 'kart', name: 'Go-Kart Cup', short: 'KART', vehicle: 'kart',
       desc: 'Lawnmower engines and tyre walls. Where every legend starts.',
       laps: 4, races: 6, tier: 28, econ: 2.2, kmh: [40, 90], themes: ['kartpark', 'suburb'],
       rules: { tires: true, pits: false, weather: false, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.7, width: 22, entry: 2500
+      risk: 0.7, width: 33, entry: 2500
     },
     {
       id: 'superkart', name: 'Superkart Series', short: 'SKRT', vehicle: 'superkart',
       desc: 'Karts with gearboxes and fairings. Terrifyingly low to the ground.',
       laps: 4, races: 6, tier: 33, econ: 4.2, kmh: [60, 150], themes: ['kartpark', 'coast'],
       rules: { tires: true, pits: false, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.8, width: 24, entry: 9000
+      risk: 0.8, width: 36, entry: 9000
     },
     {
       id: 'moto', name: 'Moto 250', short: 'M250', vehicle: 'bike',
       desc: 'Two wheels, lots of lean. Crashes are frequent and spectacular.',
       laps: 4, races: 7, tier: 38, econ: 7.5, kmh: [80, 210], themes: ['coast', 'forest'],
       rules: { tires: true, pits: false, weather: true, night: false, energy: 'none', shield: false, pads: false, bike: true },
-      risk: 1.5, width: 24, entry: 22000
+      risk: 1.5, width: 36, entry: 22000
     },
     {
       id: 'fjunior', name: 'Formula Junior', short: 'FJR', vehicle: 'formula',
       desc: 'First real single-seaters. Pit stops! Strategy! Tears!',
       laps: 5, races: 7, tier: 43, econ: 13, kmh: [90, 230], themes: ['forest', 'city'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.9, width: 26, entry: 50000
+      risk: 0.9, width: 39, entry: 50000
     },
     {
       id: 'touring', name: 'Touring Car Clash', short: 'TCC', vehicle: 'touring',
       desc: 'Family saloons with roll cages. Rubbing is racing.',
       laps: 5, races: 7, tier: 48, econ: 22, kmh: [90, 240], themes: ['city', 'suburb'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.8, width: 26, entry: 110000, contact: true
+      risk: 0.8, width: 39, entry: 110000, contact: true
     },
     {
       id: 'rally', name: 'Rallycross', short: 'RX', vehicle: 'rally',
       desc: 'Gravel, jumps and mud. Grip is a rumour.',
       laps: 5, races: 7, tier: 52, econ: 36, kmh: [80, 200], themes: ['desert', 'snow', 'forest'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false, gravel: true },
-      risk: 1.2, width: 26, entry: 220000
+      risk: 1.2, width: 39, entry: 220000
     },
     {
       id: 'superbike', name: 'Superbike World', short: 'SBK', vehicle: 'bike',
       desc: '200 horsepower strapped to a bicycle. What could go wrong?',
       laps: 5, races: 8, tier: 56, econ: 58, kmh: [120, 310], themes: ['coast', 'city', 'forest'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false, bike: true },
-      risk: 1.6, width: 26, entry: 400000
+      risk: 1.6, width: 39, entry: 400000
     },
     {
       id: 'gt', name: 'GT Masters', short: 'GT', vehicle: 'gt',
       desc: 'Shiny supercars, rich sponsors, even richer egos.',
       laps: 5, races: 8, tier: 60, econ: 95, kmh: [120, 300], themes: ['city', 'coast', 'forest'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.8, width: 28, entry: 750000, contact: true
+      risk: 0.8, width: 42, entry: 750000, contact: true
     },
     {
       id: 'fpro', name: 'Formula Pro', short: 'FPRO', vehicle: 'formula',
       desc: 'The final step before the big league. Everyone is fast. Everyone.',
       laps: 6, races: 8, tier: 65, econ: 150, kmh: [140, 330], themes: ['forest', 'city', 'desert'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.9, width: 28, entry: 1300000
+      risk: 0.9, width: 42, entry: 1300000
     },
     {
       id: 'endurance', name: 'Endurance Prototypes', short: 'ENDU', vehicle: 'proto',
       desc: 'Day turns to night. Machines and nerves are pushed to the limit.',
       laps: 6, races: 6, tier: 69, econ: 230, kmh: [150, 340], themes: ['forest', 'night'],
       rules: { tires: true, pits: true, weather: true, night: true, energy: 'none', shield: false, pads: false },
-      risk: 0.9, width: 28, entry: 2200000, reliabilityStress: 1.8
+      risk: 0.9, width: 42, entry: 2200000, reliabilityStress: 1.8
     },
     {
       id: 'fapex', name: 'Formula Apex', short: 'APEX', vehicle: 'apex',
       desc: 'The pinnacle of motorsport. Supposedly.',
       laps: 6, races: 10, tier: 74, econ: 360, kmh: [160, 360], themes: ['city', 'desert', 'forest', 'night'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false },
-      risk: 0.9, width: 28, entry: 4000000
+      risk: 0.9, width: 42, entry: 4000000
     },
     {
       id: 'eformula', name: 'E-Formula', short: 'E-F', vehicle: 'eformula',
       desc: 'Silent but violent. Manage the battery or coast home in shame.',
       laps: 6, races: 8, tier: 78, econ: 520, kmh: [160, 340], themes: ['city', 'neon'],
       rules: { tires: true, pits: false, weather: true, night: false, energy: 'battery', shield: false, pads: false },
-      risk: 0.9, width: 28, entry: 6500000
+      risk: 0.9, width: 42, entry: 6500000
     },
     {
       id: 'hover', name: 'Hover Series', short: 'HOVR', vehicle: 'hover',
       desc: 'Wheels are so last century. Skim the track on a cushion of air.',
       laps: 6, races: 8, tier: 82, econ: 760, kmh: [250, 520], themes: ['neon', 'desert'],
       rules: { tires: false, pits: true, weather: false, night: false, energy: 'boost', shield: true, pads: true },
-      risk: 1.0, width: 30, entry: 10000000
+      risk: 1.0, width: 45, entry: 10000000
     },
     {
       id: 'antigrav', name: 'Anti-Grav League', short: 'AGL', vehicle: 'antigrav',
       desc: 'Magnetic tracks, boost pads and pilots with questionable life choices.',
       laps: 6, races: 9, tier: 86, econ: 1100, kmh: [400, 900], themes: ['neon', 'space'],
       rules: { tires: false, pits: true, weather: false, night: false, energy: 'boost', shield: true, pads: true },
-      risk: 1.1, width: 30, entry: 16000000, contact: true
+      risk: 1.1, width: 45, entry: 16000000, contact: true
     },
     {
       id: 'orbital', name: 'Orbital Grand Prix', short: 'ORBT', vehicle: 'orbital',
       desc: 'Racing on rings around Saturn. Solar flares included at no extra cost.',
       laps: 6, races: 9, tier: 90, econ: 1600, kmh: [700, 1500], themes: ['space'],
       rules: { tires: false, pits: true, weather: false, night: false, energy: 'boost', shield: true, pads: true, flares: true },
-      risk: 1.1, width: 32, entry: 26000000
+      risk: 1.1, width: 48, entry: 26000000
     },
     {
       id: 'ultimate', name: 'The Ultimate League', short: 'ULT', vehicle: 'ultimate',
       desc: 'The best teams in the galaxy. Win this and you are a legend forever.',
       laps: 7, races: 10, tier: 94, econ: 2400, kmh: [900, 2400], themes: ['space', 'neon'],
       rules: { tires: false, pits: true, weather: false, night: false, energy: 'boost', shield: true, pads: true, flares: true },
-      risk: 1.2, width: 32, entry: 42000000, contact: true
+      risk: 1.2, width: 48, entry: 42000000, contact: true
     }
   ];
 
@@ -1403,13 +1456,23 @@ RCM.D = (function () {
     { id: 'facility', name: 'Head Start', desc: 'All facilities start four levels higher per level.', max: 2 }
   ];
 
+  // Special events: no championship points, bigger prizes and a trophy.
+  var SPECIALS = [
+    { id: 'night', name: 'Night Gala', desc: 'A glamorous race under the floodlights.', prize: 2.2, icon: '&#127769;' },
+    { id: 'rain', name: 'Rain Masters', desc: 'Guaranteed downpour. Only the brave survive.', prize: 2.4, icon: '&#127783;&#65039;', needs: 'weather' },
+    { id: 'reverse', name: 'Reverse Grid Challenge', desc: 'The fastest start at the back. Chaos guaranteed.', prize: 2.4, icon: '&#128260;' },
+    { id: 'endurance', name: 'Endurance Classic', desc: 'Twice the laps. Tyres, fuel and nerves are tested.', prize: 2.8, icon: '&#9201;&#65039;' },
+    { id: 'elimination', name: 'Elimination Race', desc: 'Last place at the end of every lap is out!', prize: 2.6, icon: '&#9876;&#65039;' },
+    { id: 'allstar', name: 'All-Star Shootout', desc: 'The rivals bring their best drivers. Beat the stars!', prize: 3, icon: '&#11088;' }
+  ];
+
   var POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   var TEAM_COLORS = ['#e8443a', '#3f8de0', '#f2c94c', '#3fbf6a', '#b04fe0', '#ff8c2a', '#2ad4d4', '#ff5fa2', '#9aa4b0', '#7a4f2a', '#f0f0f0', '#4a4ae0'];
 
   return {
     CLASSES: CLASSES, TRACK_NAMES: TRACK_NAMES, FIRST: FIRST, LAST: LAST, TEAM_PARTS: TEAM_PARTS,
     SPONSOR_NAMES: SPONSOR_NAMES, TYRES: TYRES, PARTS: PARTS, FACILITIES: FACILITIES, FACILITY_MAX: FACILITY_MAX,
-    STAFF_ROLES: STAFF_ROLES, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS
+    STAFF_ROLES: STAFF_ROLES, SPECIALS: SPECIALS, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS
   };
 })();
 
@@ -1626,6 +1689,8 @@ RCM.Sim = (function () {
   var A_LAT = 0.004;       // lateral grip constant (normalised)
   var CAR_GAP = 13;         // following distance in world units
   var DISPLAY_FACTOR = 6.2; // sim seconds -> displayed lap-time seconds
+  var LANE_W = 0.5;          // lateral separation at which cars no longer block each other
+  function lapping2(a, b) { return a.lap > b.lap; }
   var START_T = 4;          // seconds of start scramble (cars hold grid lanes)
   var DRAFT_RANGE = CAR_GAP * 5; // slipstream reach behind a car
   var OVER_T = 2.6;         // length of a committed overtake attempt
@@ -1663,6 +1728,7 @@ RCM.Sim = (function () {
     fuel: ['{a} is out of fuel!', '{a} coughs and splutters. Tank empty!'],
     swap: ['Team orders! {a} lets {b} through.', '{a} waves teammate {b} past.'],
     fastest: ['Fastest lap for {a}!', 'Purple sector! Fastest lap: {a}.'],
+    elim: ['{a} is ELIMINATED!', 'Last place at the line: {a} is out!', 'The axe falls on {a}.'],
     win: ['{a} WINS!', 'Chequered flag! {a} takes victory!']
   };
 
@@ -1783,6 +1849,7 @@ RCM.Sim = (function () {
         noise: 0, noiseT: 0, dnf: null, pits: 0, mistakes: 0, overtakes: 0, offT: 0, wobble: 0, sparks: 0, flame: 0,
         lastPad: -1, pitTime: 0,
         draft: 0, form: 0, formT: r.range(0, 5), overAdv: 0, overPress: 0, pressT: 0, pressK: 0, attempts: 0,
+        lineOff: r.range(-0.3, 0.3), lineT: r.range(1, 6), huntLat: null, coverT: 0,
         gridLat: (idx % 2 ? 0.45 : -0.45), yieldTo: null, yieldT: 0, launchT: 0, launchMul: 1, rk: idx, wasRun: false,
         // Strategy (player plan; AI ignores it), fuel, team orders, debrief data.
         plan: e.plan || null, fuel: FUEL_ON ? (e.plan && e.plan.fuel === 'light' ? FUEL_LIGHT : FUEL_FULL) : 0, fuelOut: false,
@@ -1794,8 +1861,8 @@ RCM.Sim = (function () {
     // Slipstream strength and start variance: strongest in the low-tier classes,
     // which have no tyres/pits/weather to shuffle the order.
     var lowK = U.clamp(1 - (cfg.classIdx || 0) / 4, 0, 1);
-    var DRAFT_K = 0.035 + 0.03 * lowK;
-    var ADV_K = 0.075 + 0.02 * lowK;
+    var DRAFT_K = 0.055 + 0.03 * lowK;
+    var ADV_K = 0.095 + 0.02 * lowK;
     cars.forEach(function (c) {
       var dr = c.e.driver;
       // Reaction time, with the odd bogged-down start.
@@ -2095,6 +2162,17 @@ RCM.Sim = (function () {
       for (q = 0; q < order.length; q++) { order[q].rk = q; order[q].wasRun = order[q].status === 'run'; }
 
       var leader = order[0];
+      // Elimination special: the last car still running is out at the end of every lap.
+      if (cfg.elimination && !state.finished && leader.lap >= 1 && leader.lap > (state.elimLap || 0)) {
+        state.elimLap = leader.lap;
+        var running = order.filter(function (c) { return c.status === 'run' || c.status === 'pit'; });
+        if (running.length > 3) {
+          var out = running[running.length - 1];
+          out.status = 'dnf'; out.dnf = 'Eliminated'; out.v *= 0.5; out.pitPhase = 0;
+          out.latT = (out.lat >= 0 ? 1 : -1) * 1.9;
+          log(line(r, 'elim', out.e.name), 'bad', out);
+        }
+      }
       if (!state.lastLapAnnounced && leader.lap === state.laps - 1 && state.laps > 1) {
         state.lastLapAnnounced = true; log(line(r, 'lastLap'), 'info'); state.events[state.events.length - 1].lastLap = true;
       }
@@ -2120,8 +2198,8 @@ RCM.Sim = (function () {
         // Slower rhythm swings: a driver finds or loses a few tenths for a while.
         car.formT -= dt;
         if (car.formT <= 0) {
-          car.formT = 3.5 + r.next() * 3;
-          car.form = r.gauss() * (0.003 + (100 - car.e.driver.consistency) * 0.00008);
+          car.formT = 5 + r.next() * 5;
+          car.form = r.gauss() * (0.015 + (100 - car.e.driver.consistency) * 0.00018);
         }
 
         // Traffic: nearest car ahead on track (blocker when close, tow when further).
@@ -2136,7 +2214,8 @@ RCM.Sim = (function () {
             if (gm2 <= 0 || gm2 >= DRAFT_RANGE) continue;
             if (gm2 < towGap) towGap = gm2;
             // Off the line cars stay in their grid lane and only queue behind that lane.
-            if (startPhase && other.status === 'run' && Math.abs(other.lat - car.lat) > 0.5) continue;
+            // Side by side: a car in another lane does not block (wide tracks allow 2-3 abreast).
+            if (other.status === 'run' && Math.abs(other.lat - car.lat) > LANE_W) continue;
             if (gm2 < CAR_GAP * 1.6 && gm2 < gapAhead) { gapAhead = gm2; blocker = other; }
           }
         }
@@ -2250,9 +2329,9 @@ RCM.Sim = (function () {
             var holding = car.holdT > 0 && blocker.e.teamId === car.e.teamId && !easy;
             var rcD = car.e.driver.racecraft - blocker.e.driver.racecraft;
             var dv = (target - blocker.v) / K;
-            var p = 0.05 + rcD * 0.005 + dv * 3.5;
+            var p = 0.18 + rcD * 0.006 + dv * 6;
             if (blocker === car.yieldTo && t < car.yieldT) p *= 0.1; // just lost out to this car: no instant ping-pong
-            if (curvAbs < 0.004) p += 0.06; else if (curvAbs > 0.012) p -= 0.03;
+            if (curvAbs < 0.004) p += 0.12; else if (curvAbs > 0.012) p -= 0.03;
             if (car.boostT > 0) p += 0.35;
             if (car.turboT > 0) p += 0.12;
             if (car.mode === 2) p += 0.05;
@@ -2271,6 +2350,18 @@ RCM.Sim = (function () {
               car.v *= 0.86; blocker.v *= 0.9; car.sparks = 0.5; blocker.sparks = 0.5;
               if (rules.shield) { car.shield -= 8; blocker.shield -= 10; }
               if (car.e.isPlayer || blocker.e.isPlayer || r.chance(0.3)) log(line(r, 'contact', car.e.name, blocker.e.name), 'contact', car.e.isPlayer ? car : blocker);
+            }
+          }
+          if (car.overTarget !== blocker && !holding && state.sc <= 0 && !startPhase) {
+            // Look for a gap: pull out to the side with more room.
+            if (car.huntLat == null || Math.abs(car.huntLat - blocker.lat) < LANE_W) {
+              var side = blocker.lat > 0.15 ? -1 : blocker.lat < -0.15 ? 1 : (r.chance(0.5) ? 1 : -1);
+              car.huntLat = U.clamp(blocker.lat + side * (LANE_W + 0.25), -0.95, 0.95);
+            }
+            car.huntT = 0.9;
+            // The defender may move over to cover (racecraft duel), losing a little speed.
+            if (blocker.status === 'run' && blocker.coverT <= 0 && !lapping2(car, blocker) && r.chance(dt * (0.6 + (blocker.e.driver.racecraft - car.e.driver.racecraft) * 0.02))) {
+              blocker.coverT = 0.8; blocker.coverLat = car.huntLat;
             }
           }
           if (car.overTarget !== blocker) {
@@ -2293,8 +2384,13 @@ RCM.Sim = (function () {
         car.d += car.v * dt;
 
         // Lateral: racing line toward the inside of corners, overtakes and pits.
-        var lineT = U.clamp(track.curv[(idx + 5) % N] * 70, -0.65, 0.65);
-        var latTarget = car.overT > 0 ? car.latT : startPhase ? car.gridLat : lineT;
+        car.lineT -= dt;
+        if (car.lineT <= 0) { car.lineT = 3 + r.next() * 5; car.lineOff = r.range(-0.35, 0.35); }
+        var lineT = U.clamp(track.curv[(idx + 5) % N] * 70 + car.lineOff, -0.85, 0.85);
+        if (car.huntT > 0) { car.huntT -= dt; if (car.huntT <= 0) car.huntLat = null; }
+        if (car.coverT > 0) car.coverT -= dt;
+        var latTarget = car.overT > 0 ? car.latT : startPhase ? car.gridLat : car.huntT > 0 && car.huntLat != null ? car.huntLat : car.coverT > 0 ? car.coverLat : lineT;
+        if (car.coverT > 0) car.v *= 1 - dt * 0.04;
         if (car.status === 'pit') latTarget = inside * 1.85;
         if (car.offT > 0) { car.offT -= dt; latTarget = car.wobble; }
         car.lat += (latTarget - car.lat) * Math.min(1, dt * (car.status === 'pit' ? 2.5 : 3));
@@ -2517,7 +2613,7 @@ RCM.Sim = (function () {
     var r = U.rng(seed), rp = U.rng(seed + 911);
     return entries.map(function (e) {
       var f = factors(e, track, cls);
-      var score = f.top * 0.45 + f.grip * 0.55 + r.gauss() * (0.035 + (100 - e.driver.consistency) * 0.0003);
+      var score = f.top * 0.45 + f.grip * 0.55 + r.gauss() * (0.06 + (100 - e.driver.consistency) * 0.0004);
       var roll = rp.next();
       e.qMistake = false;
       if (e.qmode === 'push') {
@@ -2814,10 +2910,33 @@ RCM.Game = (function () {
     var order = [];
     for (var i = 0; i < c.races; i++) order.push(i % nTracks);
     r.shuffle(order);
-    return order.map(function (ti, k) {
+    var cal = order.map(function (ti, k) {
       return { track: ti, weather: weatherFor(r, c), night: c.rules.night && k % 2 === 1, done: false, result: null };
     });
+    // Special events: one or two per season, never the opener.
+    var pool = D.SPECIALS.filter(function (sp) { return sp.needs !== 'weather' || c.rules.weather; });
+    r.shuffle(pool);
+    var nSp = c.races >= 7 ? 2 : 1;
+    for (var k2 = 0; k2 < nSp; k2++) {
+      var sp = pool[k2];
+      var ev = { track: r.int(0, nTracks - 1), weather: weatherFor(r, c), night: c.rules.night && r.chance(0.5), done: false, result: null, special: sp.id };
+      if (sp.id === 'night') ev.night = true;
+      if (sp.id === 'rain') ev.weather = { chance: 100, forced: 'wet' };
+      var at = r.int(1, cal.length - 1);
+      cal.splice(at, 0, ev);
+    }
+    return cal;
   }
+
+  function specialOf(ev) {
+    if (!ev || !ev.special) return null;
+    return D.SPECIALS.filter(function (x) { return x.id === ev.special; })[0] || null;
+  }
+  // Laps and length of an event (the Endurance Classic is longer).
+  function raceLaps(ev) { return cls().laps * (ev && ev.special === 'endurance' ? 2 : 1); }
+  // Class data with the lap count of the current event.
+  function evCls() { var c = cls(); var l = raceLaps(S.calendar[S.raceIdx]); return l === c.laps ? c : Object.assign({}, c, { laps: l }); }
+  function raceSeconds(ev) { return ev && ev.special === 'endurance' ? 105 : 60; }
 
   // ---------- new game ----------
   function newGame(opts) {
@@ -3020,7 +3139,7 @@ RCM.Game = (function () {
           e.crewRel = 1 - (S.staff.crew ? S.staff.crew.rating : 3) * 0.035;
           e.autoPit = p.autoPit !== false;
           e.qmode = p.qmode === 'push' ? 'push' : 'safe';
-          e.plan = makePlan(p.plan, c);
+          e.plan = makePlan(p.plan, evCls());
         } else {
           var err = (1 - t.strength) * 22 + 4;
           e.setup = {
@@ -3036,6 +3155,11 @@ RCM.Game = (function () {
         entries.push(e);
       });
       slot++;
+    });
+    // All-Star Shootout: rival teams field their star drivers.
+    if (ev.special === 'allstar') entries.forEach(function (e) {
+      if (e.isPlayer) return;
+      e.driver = { pace: e.driver.pace + 7, consistency: e.driver.consistency + 6, racecraft: e.driver.racecraft + 7, tyres: e.driver.tyres + 5 };
     });
     return { entries: entries, track: track };
   }
@@ -3151,7 +3275,7 @@ RCM.Game = (function () {
   }
   // How many laps each compound lasts for this driver (before the cliff).
   function tyreLife(d) {
-    var c = cls(), out = {};
+    var c = evCls(), out = {};
     var drv = 1.2 - d.tyres / 100 * 0.4, relW = 1.08 - S.car.reliability * 0.012;
     ['S', 'M', 'H'].forEach(function (k) {
       var w = D.TYRES[k].wear * 0.78 * drv * relW;
@@ -3163,6 +3287,7 @@ RCM.Game = (function () {
   // Decide actual weather for a race from its forecast.
   function rollWeather(ev, seed) {
     var c = cls();
+    if (ev.weather && ev.weather.forced) return { type: ev.weather.forced };
     if (!c.rules.weather) return { type: 'dry' };
     var r = U.rng(seed + 77);
     var p = ev.weather.chance / 100;
@@ -3321,10 +3446,15 @@ RCM.Game = (function () {
     var ev = S.calendar[S.raceIdx];
     var c = cls();
     var report = { lines: [], prize: 0, sponsor: 0, bonus: 0, costs: 0, points: 0, positions: [], repDelta: 0 };
-    var st = S.standings;
+    var spc = specialOf(ev);
+    report.special = spc ? spc.id : null;
+    // Specials count for nothing in the championship: use a throw-away table.
+    var st = spc ? { drivers: {}, teams: {} } : S.standings;
     res.forEach(function (rr) {
+      var classified = !rr.dnf || rr.dnf === 'Eliminated';
       var pts = (!rr.dnf && D.POINTS[rr.pos - 1]) || 0;
       if (rr.fastest && rr.pos <= 10 && !rr.dnf) pts += 1;
+      if (spc) pts = 0;
       var team = teamById(rr.teamId);
       if (!st.drivers[rr.id]) st.drivers[rr.id] = { name: rr.name, teamId: rr.teamId, pts: 0, wins: 0, podiums: 0 };
       if (!st.teams[rr.teamId]) st.teams[rr.teamId] = { name: team.name, pts: 0, wins: 0 };
@@ -3336,8 +3466,14 @@ RCM.Game = (function () {
       rr.points = pts;
       if (rr.isPlayer) {
         report.points += pts;
-        report.positions.push(rr.dnf ? 99 : rr.pos);
-        var pr = rr.dnf ? Math.round(prize(12) * 0.5) : prize(rr.pos);
+        report.positions.push(classified ? rr.pos : 99);
+        var pr = classified ? prize(rr.pos) : Math.round(prize(12) * 0.5);
+        if (spc) pr = Math.round(pr * spc.prize);
+        if (spc && classified && rr.pos <= 3) {
+          S.trophies = S.trophies || [];
+          S.trophies.push({ id: spc.id, pos: rr.pos, year: S.year, classIdx: S.classIdx, driver: rr.name });
+          report.trophy = report.trophy && report.trophy < rr.pos ? report.trophy : rr.pos;
+        }
         report.prize += pr;
         var d = S.drivers.filter(function (x) { return x && x.id === rr.id; })[0];
         if (d) {
@@ -3370,6 +3506,7 @@ RCM.Game = (function () {
 
     // Reputation.
     var rd = report.points / 6 + (best === 1 ? 2 : 0) - (best > 10 ? 0.5 : 0);
+    if (spc) rd = best === 1 ? 4 : best <= 3 ? 2.5 : best <= 6 ? 1 : 0;
     report.repDelta = Math.round(rd * 10) / 10;
     S.rep = U.clamp(S.rep + rd, 0, 100);
 
@@ -3390,7 +3527,8 @@ RCM.Game = (function () {
 
     var trk = RCM.Track.get(S.classIdx, ev.track);
     var bestTxt = best === 99 ? t('a double DNF') : RCM.I18N.ordinal(best);
-    news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points));
+    if (spc) news(t('{0} at {1}: best finish {2}.', t(spc.name), trk.name, bestTxt) + (best === 1 ? ' ' + t('Trophy won!') : ''));
+    else news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points));
 
     // Refresh some offers.
     var r = U.rng();
@@ -3652,6 +3790,34 @@ RCM.Game = (function () {
       return S;
     } catch (e) { return null; }
   }
+  // Backup code: the career plus legacy as text, so it can be copied to another device.
+  function exportSave() {
+    if (S) save();
+    var data = { v: 1, save: null, legacy: loadLegacy() };
+    try { data.save = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { /* ignore */ }
+    var json = JSON.stringify(data);
+    return 'RCM1:' + btoa(unescape(encodeURIComponent(json)));
+  }
+  // Returns an error text or null. Replaces the current career.
+  function importSave(code) {
+    var data;
+    try {
+      code = String(code || '').trim();
+      if (code.charAt(0) === '{') data = JSON.parse(code);
+      else {
+        if (code.indexOf('RCM1:') === 0) code = code.slice(5);
+        data = JSON.parse(decodeURIComponent(escape(atob(code.replace(/\s+/g, '')))));
+      }
+    } catch (e) { return t('This code is not a valid save.'); }
+    var sv = data && (data.save || (data.team && data.classIdx != null ? data : null));
+    if (!sv || !sv.team || sv.classIdx == null || !Array.isArray(sv.calendar)) return t('This code is not a valid save.');
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(sv));
+      if (data.legacy && typeof data.legacy === 'object') saveLegacy(data.legacy);
+    } catch (e) { return t('The browser refused to store the save.'); }
+    return load() ? null : t('This code is not a valid save.');
+  }
+
   function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
   function deleteSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } S = null; }
 
@@ -3680,12 +3846,253 @@ RCM.Game = (function () {
     signSponsor: signSponsor, dropSponsor: dropSponsor, sponsorSlots: sponsorSlots, applyResult: applyResult,
     sortedTeams: sortedTeams, sortedDrivers: sortedDrivers, seasonSummary: seasonSummary, finishSeason: finishSeason,
     entryFee: entryFee, loadLegacy: loadLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
+    exportSave: exportSave, importSave: importSave, specialOf: specialOf, evCls: evCls, raceLaps: raceLaps, raceSeconds: raceSeconds,
     news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver,
     specLevels: specLevels, researchCost: researchCost, buyResearch: buyResearch, respecCost: respecCost, respec: respec,
     rpBase: rpBase, rpGain: rpGain, projectSlots: projectSlots, projectRaces: projectRaces, projectCost: projectCost,
     projectOf: projectOf, startProject: startProject, rushProject: rushProject, trackSuit: trackSuit, genAISpec: genAISpec,
     RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP
   };
+})();
+
+</script>
+  <script>
+// Random events between races: a short story with two or three choices.
+// Texts are kept here in both languages; {d}/{d2} are driver names, {m}/{m2}
+// money amounts, {e} the chief engineer, {s} a sponsor.
+RCM.Events = (function () {
+  var U = RCM.U;
+  var G = function () { return RCM.Game; };
+  var S = function () { return RCM.Game.state; };
+  function L(o) { return (RCM.I18N.lang === 'de' && o.de) ? o.de : o.en; }
+
+  function drivers() { return S().drivers.filter(function (d) { return d; }); }
+  function addMorale(d, v) { if (d) d.morale = U.clamp(d.morale + v, 5, 100); }
+  function addRep(v) { S().rep = U.clamp(S().rep + v, 0, 100); }
+  function addMoney(v) { S().money += Math.round(v); }
+  function addRP(v) { var s = S(); if (!s.rd) s.rd = { rp: 0, tree: {}, projects: [] }; s.rd.rp = Math.round((s.rd.rp + v) * 10) / 10; }
+  function eco(x) { return Math.round(G().econ() * x); }
+
+  // Each event: when(ctx) -> bool, setup(ctx) fills ctx, text, choices.
+  // A choice: label, cost (money needed, optional), apply(ctx) -> result text.
+  var EVENTS = [
+    {
+      id: 'interview', title: { en: 'TV interview', de: 'TV-Interview' },
+      text: { en: 'A TV crew wants {d} for a live interview after the race. The reporter is known for nasty questions.', de: 'Ein TV-Team will {d} nach dem Rennen live interviewen. Der Reporter ist für fiese Fragen bekannt.' },
+      choices: [
+        { l: { en: 'Stay humble', de: 'Bescheiden bleiben' }, a: function (c) { addRep(2); return { en: 'Polite, boring, safe. Reputation +2.', de: 'Höflich, langweilig, sicher. Ruf +2.' }; } },
+        { l: { en: 'Trash-talk the rivals', de: 'Gegen die Konkurrenz sticheln' }, a: function (c) {
+          if (U.R.chance(0.6)) { addRep(5); addMorale(c.d, 10); return { en: 'The clip goes viral! Reputation +5, {d} is fired up.', de: 'Der Clip geht viral! Ruf +5, {d} ist heiß.' }; }
+          addRep(-3); return { en: 'It backfires. The fans think {d} is arrogant. Reputation -3.', de: 'Das geht nach hinten los. Die Fans finden {d} arrogant. Ruf -3.' };
+        } },
+        { l: { en: 'Decline politely', de: 'Höflich absagen' }, a: function () { return { en: 'Nothing happens. The reporter sulks.', de: 'Nichts passiert. Der Reporter schmollt.' }; } }
+      ]
+    },
+    {
+      id: 'promo', title: { en: 'Sponsor appearance', de: 'Sponsorenauftritt' }, when: function () { return S().sponsors.length > 0; },
+      setup: function (c) { c.s = U.R.pick(S().sponsors).name; c.m = eco(90); },
+      text: { en: '{s} wants {d} to hand out flyers in a shopping centre all weekend. They pay {m} extra.', de: '{s} möchte, dass {d} das ganze Wochenende im Einkaufszentrum Flyer verteilt. Dafür gibt es {m} extra.' },
+      choices: [
+        { l: { en: 'Send {d}', de: '{d} hinschicken' }, a: function (c) { addMoney(c.mv); addMorale(c.d, -10); return { en: '+{m}. {d} is not amused.', de: '+{m}. {d} ist nicht begeistert.' }; } },
+        { l: { en: 'Say no', de: 'Absagen' }, a: function () { addRep(-1); return { en: 'The sponsor is a bit grumpy. Reputation -1.', de: 'Der Sponsor ist etwas verstimmt. Ruf -1.' }; } }
+      ]
+    },
+    {
+      id: 'feud', title: { en: 'Team feud', de: 'Krach im Team' }, when: function () { return drivers().length === 2; },
+      setup: function (c) { c.m = eco(60); },
+      text: { en: '{d} and {d2} are shouting at each other in the garage. Both want to be the number one driver.', de: '{d} und {d2} schreien sich in der Box an. Beide wollen die Nummer eins sein.' },
+      choices: [
+        { l: { en: 'Back {d}', de: '{d} unterstützen' }, a: function (c) { addMorale(c.d, 15); addMorale(c.d2, -15); return { en: '{d} is happy. {d2} slams the door.', de: '{d} ist glücklich. {d2} knallt die Tür zu.' }; } },
+        { l: { en: 'Back {d2}', de: '{d2} unterstützen' }, a: function (c) { addMorale(c.d2, 15); addMorale(c.d, -15); return { en: '{d2} is happy. {d} sulks.', de: '{d2} ist glücklich. {d} schmollt.' }; } },
+        { l: { en: 'Team dinner ({m})', de: 'Teamessen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addMorale(c.d, 6); addMorale(c.d2, 6); return { en: 'Pizza solves everything. Both drivers are happier.', de: 'Pizza löst alles. Beide Fahrer sind zufriedener.' }; } }
+      ]
+    },
+    {
+      id: 'poach', title: { en: 'Poaching attempt', de: 'Abwerbeversuch' }, when: function () { return S().staff.engineer && S().staff.engineer.rating >= 3; },
+      setup: function (c) { c.e = S().staff.engineer.name; c.m = eco(140); },
+      text: { en: 'A rival team offers {e}, your chief engineer, a much better contract.', de: 'Ein Rivale bietet deinem Chefingenieur {e} einen deutlich besseren Vertrag an.' },
+      choices: [
+        { l: { en: 'Match it ({m})', de: 'Mitziehen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); return { en: '{e} stays. Loyalty has a price.', de: '{e} bleibt. Loyalität hat ihren Preis.' }; } },
+        { l: { en: 'Let them go', de: 'Gehen lassen' }, a: function () { var st = S().staff.engineer; st.rating = Math.max(1, st.rating - 2); st.name = U.R.pick(RCM.D.FIRST) + ' ' + U.R.pick(RCM.D.LAST); return { en: '{e} leaves. The assistant {n} takes over (rating -2).', de: '{e} geht. Assistent {n} übernimmt (Wertung -2).' }; } }
+      ]
+    },
+    {
+      id: 'tryout', title: { en: 'Young talent', de: 'Junges Talent' },
+      setup: function (c) { c.m = eco(50); },
+      text: { en: 'A teenager keeps hanging around the garage and claims to be "the next big thing". A test day costs {m}.', de: 'Ein Teenager hängt ständig an der Box herum und behauptet, „das nächste große Ding“ zu sein. Ein Testtag kostet {m}.' },
+      choices: [
+        { l: { en: 'Give them a test ({m})', de: 'Testen lassen ({m})' }, cost: true, a: function (c) {
+          addMoney(-c.mv);
+          var cl = G().cls();
+          var d = G().genDriver(U.R, cl.tier, { bias: -2, age: U.R.int(15, 17), spread: 3 });
+          d.potential = Math.min(99, G().rating(d) + U.R.int(22, 38)); d.contract = 3;
+          S().market.unshift(d);
+          c.n = d.first + ' ' + d.last;
+          return { en: '{n} is quick! They are now on your driver market.', de: '{n} ist schnell! Jetzt auf deinem Fahrermarkt.' };
+        } },
+        { l: { en: 'Shoo them away', de: 'Wegscheuchen' }, a: function () { return { en: 'The kid wanders off. Maybe to a rival team...', de: 'Das Kind trottet davon. Vielleicht zu einem Rivalen...' }; } }
+      ]
+    },
+    {
+      id: 'fanfest', title: { en: 'Fan festival', de: 'Fanfest' },
+      setup: function (c) { c.m = eco(110); },
+      text: { en: 'The fan club wants a festival at your garage: bouncy castle, sausages, autographs. It costs {m}.', de: 'Der Fanclub wünscht sich ein Fest an deiner Garage: Hüpfburg, Würstchen, Autogramme. Kostet {m}.' },
+      choices: [
+        { l: { en: 'Throw a party ({m})', de: 'Party schmeißen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRep(5); drivers().forEach(function (d) { addMorale(d, 5); }); return { en: 'Legendary party! Reputation +5, drivers happy.', de: 'Legendäre Party! Ruf +5, Fahrer glücklich.' }; } },
+        { l: { en: 'Not this time', de: 'Diesmal nicht' }, a: function () { addRep(-1); return { en: 'The fans are a bit disappointed. Reputation -1.', de: 'Die Fans sind etwas enttäuscht. Ruf -1.' }; } }
+      ]
+    },
+    {
+      id: 'supplier', title: { en: 'Bargain parts', de: 'Teile-Schnäppchen' },
+      when: function () { var s = S(); return ['engine', 'chassis', 'aero', 'reliability'].some(function (p) { return s.car[p] < G().maxPartLevel(); }); },
+      setup: function (c) {
+        var s = S(); var parts = ['engine', 'chassis', 'aero', 'reliability'].filter(function (p) { return s.car[p] < G().maxPartLevel(); });
+        c.part = U.R.pick(parts); c.mv = Math.round(G().upgradeCost(c.part) * 0.5); c.m = U.money(c.mv);
+        c.p = RCM.t(RCM.D.PARTS.filter(function (x) { return x.id === c.part; })[0].name);
+      },
+      text: { en: 'A shady dealer offers a {p} upgrade at half price ({m}). "Fell off a lorry," he says.', de: 'Ein zwielichtiger Händler bietet ein {p}-Upgrade zum halben Preis an ({m}). „Vom Laster gefallen“, sagt er.' },
+      choices: [
+        { l: { en: 'Buy it ({m})', de: 'Kaufen ({m})' }, cost: true, a: function (c) {
+          addMoney(-c.mv);
+          if (U.R.chance(0.8)) { S().car[c.part]++; return { en: 'It works! {p} +1 level.', de: 'Es funktioniert! {p} +1 Stufe.' }; }
+          return { en: 'It was a box of bricks. Money gone.', de: 'Es war eine Kiste Ziegelsteine. Geld weg.' };
+        } },
+        { l: { en: 'No thanks', de: 'Nein danke' }, a: function () { return { en: 'You keep your money and your conscience.', de: 'Du behältst dein Geld und dein Gewissen.' }; } }
+      ]
+    },
+    {
+      id: 'investor', title: { en: 'Mystery investor', de: 'Geheimnisvoller Investor' },
+      setup: function (c) { c.m = eco(260); },
+      text: { en: 'A man in sunglasses offers {m} in cash. He does not want to say where it comes from.', de: 'Ein Mann mit Sonnenbrille bietet {m} in bar. Woher das Geld kommt, will er nicht sagen.' },
+      choices: [
+        { l: { en: 'Take the money', de: 'Geld nehmen' }, a: function (c) { addMoney(c.mv); addRep(-4); return { en: '+{m}. The press starts asking questions. Reputation -4.', de: '+{m}. Die Presse stellt Fragen. Ruf -4.' }; } },
+        { l: { en: 'Refuse', de: 'Ablehnen' }, a: function () { addRep(1); return { en: 'Clean hands. Reputation +1.', de: 'Saubere Hände. Ruf +1.' }; } }
+      ]
+    },
+    {
+      id: 'raise', title: { en: 'Pay rise', de: 'Gehaltswunsch' },
+      setup: function (c) { c.m = eco(70); },
+      text: { en: '{d} wants a bonus of {m}, or the mood in the cockpit will suffer.', de: '{d} will einen Bonus von {m}, sonst leidet die Stimmung im Cockpit.' },
+      choices: [
+        { l: { en: 'Pay the bonus ({m})', de: 'Bonus zahlen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addMorale(c.d, 15); return { en: '{d} is delighted.', de: '{d} ist begeistert.' }; } },
+        { l: { en: 'Refuse', de: 'Ablehnen' }, a: function (c) { addMorale(c.d, -15); return { en: '{d} is sulking.', de: '{d} ist beleidigt.' }; } }
+      ]
+    },
+    {
+      id: 'tunnel', title: { en: 'Wind tunnel slot', de: 'Windkanal-Termin' },
+      setup: function (c) { c.m = eco(120); },
+      text: { en: 'A university offers a free slot in their wind tunnel tonight. Staff overtime costs {m}.', de: 'Eine Uni bietet heute Nacht einen freien Termin im Windkanal. Die Überstunden kosten {m}.' },
+      choices: [
+        { l: { en: 'Book it ({m})', de: 'Buchen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRP(3); return { en: 'Great data! +3 research points.', de: 'Tolle Daten! +3 Forschungspunkte.' }; } },
+        { l: { en: 'Everyone needs sleep', de: 'Alle brauchen Schlaf' }, a: function () { drivers().forEach(function (d) { addMorale(d, 3); }); return { en: 'A rested team is a happy team.', de: 'Ein ausgeschlafenes Team ist ein glückliches Team.' }; } }
+      ]
+    },
+    {
+      id: 'documentary', title: { en: 'Documentary', de: 'Dokumentation' },
+      setup: function (c) { c.m = eco(150); },
+      text: { en: 'A streaming service wants to film a documentary about your team. They pay {m}, but the cameras get everywhere.', de: 'Ein Streamingdienst will eine Doku über dein Team drehen. Er zahlt {m}, aber die Kameras sind überall.' },
+      choices: [
+        { l: { en: 'Lights, camera, action!', de: 'Licht, Kamera, Action!' }, a: function (c) { addMoney(c.mv); addRep(3); drivers().forEach(function (d) { addMorale(d, -6); }); return { en: '+{m}, reputation +3. The drivers hate the cameras.', de: '+{m}, Ruf +3. Die Fahrer hassen die Kameras.' }; } },
+        { l: { en: 'Keep it private', de: 'Privat bleiben' }, a: function () { return { en: 'The garage stays a camera-free zone.', de: 'Die Garage bleibt kamerafrei.' }; } }
+      ]
+    },
+    {
+      id: 'charity', title: { en: 'Charity kart race', de: 'Benefiz-Kartrennen' },
+      setup: function (c) { c.m = eco(80); },
+      text: { en: 'The local hospital organises a charity kart race. Your drivers could take part. Entry donation: {m}.', de: 'Das Krankenhaus veranstaltet ein Benefiz-Kartrennen. Deine Fahrer könnten mitmachen. Spende: {m}.' },
+      choices: [
+        { l: { en: 'Join in ({m})', de: 'Mitmachen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRep(4); drivers().forEach(function (d) { addMorale(d, 4); }); return { en: 'Good cause, great fun. Reputation +4.', de: 'Guter Zweck, viel Spaß. Ruf +4.' }; } },
+        { l: { en: 'Too busy', de: 'Keine Zeit' }, a: function () { return { en: 'Maybe next year.', de: 'Vielleicht nächstes Jahr.' }; } }
+      ]
+    },
+    {
+      id: 'oldparts', title: { en: 'Garage clean-up', de: 'Garage ausmisten' },
+      setup: function (c) { c.m = eco(60); },
+      text: { en: 'The garage is full of old parts. A collector offers {m} for the lot.', de: 'Die Garage ist voller alter Teile. Ein Sammler bietet {m} für alles.' },
+      choices: [
+        { l: { en: 'Sell everything', de: 'Alles verkaufen' }, a: function (c) { addMoney(c.mv); return { en: '+{m} and finally some space.', de: '+{m} und endlich Platz.' }; } },
+        { l: { en: 'Build a team museum', de: 'Teammuseum bauen' }, a: function () { addRep(2); return { en: 'Fans love the museum. Reputation +2.', de: 'Die Fans lieben das Museum. Ruf +2.' }; } }
+      ]
+    },
+    {
+      id: 'coach', title: { en: 'Driver coach', de: 'Fahrercoach' },
+      setup: function (c) { c.m = eco(100); },
+      text: { en: 'A retired champion offers a one-day masterclass for {d}. Fee: {m}.', de: 'Ein ehemaliger Champion bietet {d} einen Tag Meisterkurs an. Honorar: {m}.' },
+      choices: [
+        { l: { en: 'Book the class ({m})', de: 'Kurs buchen ({m})' }, cost: true, a: function (c) {
+          addMoney(-c.mv);
+          ['pace', 'racecraft', 'consistency'].forEach(function (k) { c.d[k] = Math.min(99, Math.round((c.d[k] + U.R.range(0.8, 2)) * 10) / 10); });
+          return { en: '{d} learned a lot. Pace, racecraft and consistency up.', de: '{d} hat viel gelernt. Tempo, Zweikampf und Konstanz steigen.' };
+        } },
+        { l: { en: 'Not needed', de: 'Nicht nötig' }, a: function () { return { en: 'The champion goes fishing instead.', de: 'Der Champion geht stattdessen angeln.' }; } }
+      ]
+    },
+    {
+      id: 'prank', title: { en: 'Garage prank', de: 'Streich in der Box' }, when: function () { return drivers().length === 2; },
+      text: { en: '{d} filled {d2}\'s helmet with jelly. The mechanics are laughing. {d2} is not.', de: '{d} hat den Helm von {d2} mit Wackelpudding gefüllt. Die Mechaniker lachen. {d2} nicht.' },
+      choices: [
+        { l: { en: 'Laugh along', de: 'Mitlachen' }, a: function (c) { addMorale(c.d, 8); addMorale(c.d2, -5); return { en: 'Team spirit! Mostly.', de: 'Teamgeist! Größtenteils.' }; } },
+        { l: { en: 'Strict talk', de: 'Ernstes Gespräch' }, a: function (c) { addMorale(c.d, -6); addMorale(c.d2, 6); return { en: 'Order is restored. {d} rolls their eyes.', de: 'Die Ordnung ist wiederhergestellt. {d} verdreht die Augen.' }; } }
+      ]
+    }
+  ];
+
+  var current = null;
+
+  function fill(str, c) {
+    return String(str).replace(/\{(\w+)\}/g, function (m, k) {
+      if (k === 'd') return c.d ? c.d.name : '';
+      if (k === 'd2') return c.d2 ? c.d2.name : '';
+      return c[k] != null ? c[k] : m;
+    });
+  }
+
+  // Roll for an event after a race. Returns true if one is waiting.
+  function roll() {
+    var s = S();
+    if (!s || s.pending || s.stats.races < 2) return false;
+    s.evLast = s.evLast || {};
+    if (!U.R.chance(0.42)) return false;
+    var ds = drivers();
+    if (!ds.length) return false;
+    var pool = EVENTS.filter(function (e) { return (!e.when || e.when()) && (s.stats.races - (s.evLast[e.id] || -99)) > 8; });
+    if (!pool.length) return false;
+    var e = U.R.pick(pool);
+    var c = { d: U.R.pick(ds) };
+    c.d2 = ds.filter(function (x) { return x !== c.d; })[0] || null;
+    if (e.setup) e.setup(c);
+    if (c.m != null && typeof c.m === 'number') { c.mv = c.m; c.m = U.money(c.m); }
+    if (c.mv == null && c.m != null) c.mv = 0;
+    s.evLast[e.id] = s.stats.races;
+    current = { e: e, c: c };
+    return true;
+  }
+
+  function view() {
+    if (!current) return null;
+    var e = current.e, c = current.c;
+    return {
+      title: L(e.title), text: fill(L(e.text), c),
+      choices: e.choices.map(function (ch) { return { label: fill(L(ch.l), c), disabled: !!ch.cost && S().money < c.mv }; })
+    };
+  }
+
+  function choose(i) {
+    if (!current) return null;
+    var e = current.e, c = current.c, ch = e.choices[i];
+    if (!ch) return null;
+    if (ch.cost && S().money < c.mv) return { error: RCM.t('Not enough money.') };
+    if (e.id === 'poach') c.e = S().staff.engineer.name;
+    var res = ch.a(c);
+    if (e.id === 'poach' && i === 1) c.n = S().staff.engineer.name;
+    var text = fill(L(res), c);
+    RCM.Game.news(e.title ? L(e.title) + ': ' + text : text);
+    current = null;
+    RCM.Game.save();
+    return { text: text };
+  }
+
+  return { roll: roll, view: view, choose: choose, get pending() { return !!current; }, EVENTS: EVENTS };
 })();
 
 </script>
@@ -7047,6 +7454,14 @@ RCM.UI = (function () {
       <div class="btn-row"><button class="btn alt" data-act="askNo">${T('CANCEL')}</button><button class="btn" data-act="askYes">${T(yesLabel)}</button></div>`, 'ask');
   }
 
+  function showEvent() {
+    const v = RCM.Events.view();
+    if (!v) return;
+    A.sfx('radio');
+    modal(`<h2>${esc(v.title)}</h2><p class="center">${esc(v.text)}</p>
+      ${v.choices.map((c, i) => `<button class="btn ${i ? 'alt' : ''} ${c.disabled ? 'disabled' : ''}" data-act="evChoice" data-i="${i}">${esc(c.label)}</button>`).join('')}`, 'event');
+  }
+
   function closeModal() { modalEl.classList.remove('open'); modalEl.innerHTML = ''; }
 
   function stars(v, max) {
@@ -7132,6 +7547,14 @@ RCM.UI = (function () {
     screenEl.innerHTML = fn();
     postRender(screenEl);
     if (current === 'title') titleAnim();
+  }
+
+  // Banner for special events (no points, bigger prizes, trophies).
+  function specialBanner(ev) {
+    const sp = G.specialOf(ev);
+    if (!sp) return '';
+    return `<div class="special-banner"><span class="sp-ico">${sp.icon}</span><div><b>${T('SPECIAL EVENT')}: ${T(sp.name)}</b>
+      <div class="xs">${T(sp.desc)} ${T('No championship points · prize money x{0} · trophy for the podium.', sp.prize)}</div></div></div>`;
   }
 
   function ruleTags(c) {
@@ -7310,12 +7733,13 @@ RCM.UI = (function () {
           ${mapTag(s.classIdx, ev.track, 80, s.team.c1)}
           <div class="rc-info">
             <div class="rc-track">${esc(tr.name)}</div>
-            <div>${T(tr.character)} &middot; ${T('{0} laps', c.laps)}</div>
+            <div>${T(tr.character)} &middot; ${T('{0} laps', G.raceLaps(ev))}</div>
             <div>${wx}${ev.night ? ' &middot; &#127769; ' + T('Night') : ''}</div>
             <div class="xs" role="button" data-act="goSub" data-tab="car" data-k="research">${suitLine(ev)}</div>
             <div class="muted xs">${ruleTags(c)}</div>
           </div>
         </div>
+        ${specialBanner(ev)}
         ${ready ? `<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>` : `<button class="btn big warn" data-act="goSub" data-tab="team" data-k="market">${T('HIRE 2 DRIVERS FIRST')}</button>`}
       </div>`;
     }
@@ -7675,7 +8099,7 @@ RCM.UI = (function () {
         } else if (i === s.raceIdx) res = `<b class="pos">${T('NEXT')}</b>`;
         return `<div class="cal ${i === s.raceIdx ? 'next' : ''} ${ev.done ? 'done' : ''}">
           ${mapTag(s.classIdx, ev.track, 40, ev.done ? '#888' : '#fff')}
-          <div class="cal-info"><b>R${i + 1} ${esc(tr.name)}</b><div class="muted xs">${T(tr.character)}${G.cls().rules.weather ? ' &middot; ' + weatherIcon(ev.weather.chance) + ' ' + ev.weather.chance + '%' : ''}${ev.night ? ' &middot; ' + T('night') : ''}</div></div>
+          <div class="cal-info"><b>R${i + 1} ${ev.special ? '<span class="sp-tag">' + G.specialOf(ev).icon + ' ' + T(G.specialOf(ev).name) + '</span> ' : ''}${esc(tr.name)}</b><div class="muted xs">${T(tr.character)}${G.cls().rules.weather ? ' &middot; ' + weatherIcon(ev.weather.chance) + ' ' + ev.weather.chance + '%' : ''}${ev.night ? ' &middot; ' + T('night') : ''}</div></div>
           <div class="cal-res">${res}</div></div>`;
       }).join('') + '</div>';
     } else if (tab === 'standings') {
@@ -7758,8 +8182,9 @@ RCM.UI = (function () {
     const eng = s.staff.engineer ? esc(s.staff.engineer.name.split(' ')[0]) : T('Engineer');
     let html = `<div class="card race-card hero has-bg" style="${bgStyle(s.classIdx)}">
       <div class="rc-head"><span>${T('ROUND {0} · PRACTICE', s.raceIdx + 1)}</span><span>${c.short}</span></div>
+      ${specialBanner(ev)}
       <div class="rc-body">${mapTag(s.classIdx, ev.track, 96, s.team.c1)}
-      <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))} &middot; ${T('{0} laps', c.laps)}</div>
+      <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))} &middot; ${T('{0} laps', G.raceLaps(ev))}</div>
       <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Always dry')}</div>${ev.night ? '<div>&#127769; ' + T('Race into the night') + '</div>' : ''}
       <div class="xs">${suitLine(ev)}</div></div></div>
       <div class="engineer">&#128295; <b>${eng}:</b> ${T('"The green band is my best guess. Every practice run narrows it."')}
@@ -7828,7 +8253,7 @@ RCM.UI = (function () {
   };
 
   SCREENS.strategy = function () {
-    const s = S(), c = G.cls(), r = c.rules;
+    const s = S(), c = G.evCls(), r = c.rules;
     let html = `<div class="card"><h3>${icon('tyre', 'h')}${T('RACE STRATEGY')}</h3><div class="weather-now">${weatherLine(c, weekend.weather)}</div>
       <div class="muted xs">${T('Auto settings are fine. Tweak them to gain an edge.')}</div></div>`;
     [0, 1].forEach((k) => {
@@ -7928,6 +8353,11 @@ RCM.UI = (function () {
       const gap = r.dnf ? '<span class="neg">' + T(r.dnf) + '</span>' : r.pos === 1 ? U.time(r.time * RCM.Sim.DISPLAY_FACTOR) : r.lapped ? T('+{0} LAP', 1) : U.gap(r.gap * RCM.Sim.DISPLAY_FACTOR);
       return `<div class="tr ${r.isPlayer ? 'me' : ''}"><span class="p">${r.dnf ? '-' : r.pos}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(r.name)}${r.fastest ? ' <b class="purple">&#9201;</b>' : ''}</span><span class="g">${gap}</span><span class="pts">${r.points ? '+' + r.points : ''}</span></div>`;
     }).join('')}</div></div>`;
+    if (rep.special) {
+      const sp = D.SPECIALS.find((x) => x.id === rep.special);
+      html = `<div class="special-banner big">${rep.trophy ? `<span class="trophy t${rep.trophy}">&#127942;</span>` : `<span class="sp-ico">${sp.icon}</span>`}<div><b>${T(sp.name)}</b>
+        <div class="xs">${rep.trophy ? T('Trophy won: {0} place!', ord(rep.trophy)) : T('No trophy this time. Prize money x{0} all the same.', sp.prize)}</div></div></div>` + html;
+    }
     html += debriefCard();
     html += `<div class="card"><h3>${icon('money', 'h')}${T('PAYDAY')}</h3>
       <div class="fin"><span>${T('Prize money')}</span><span class="pos">+${money(rep.prize)}</span></div>
@@ -8062,10 +8492,75 @@ RCM.UI = (function () {
         <button class="btn" data-act="toggleLang">${I.lang === 'de' ? 'SPRACHE: DEUTSCH' : 'LANGUAGE: ENGLISH'}</button>
         <button class="btn ${st.sound ? '' : 'alt'}" data-act="toggleSound">${T(st.sound ? 'SOUND: ON' : 'SOUND: OFF')}</button>
         <button class="btn ${st.music ? '' : 'alt'}" data-act="toggleMusic">${T(st.music ? 'MUSIC: ON' : 'MUSIC: OFF')}</button>
+        <button class="btn alt" data-act="exportSave">${T('BACK UP SAVE')}</button>
+        <button class="btn alt" data-act="importSave">${T('RESTORE SAVE')}</button>
         <button class="btn danger" data-act="wipe">${T('DELETE SAVE')}</button>
         <p class="muted small center">${T('Your progress is saved automatically on this device.')}</p>
         <button class="btn alt" data-act="closeModal">${T('CLOSE')}</button>`);
     },
+    exportSave: () => {
+      A.sfx('click');
+      const code = G.exportSave();
+      modal(`<h2>${T('BACK UP SAVE')}</h2>
+        <p class="small">${T('Copy this code and keep it somewhere safe (notes app, e-mail to yourself). Paste it under RESTORE SAVE on any device to continue.')}</p>
+        <textarea id="saveCode" class="inp code" readonly rows="6">${code}</textarea>
+        <div class="muted xs center">${T('{0} characters', code.length)}</div>
+        <button class="btn" data-act="copySave">${T('COPY CODE')}</button>
+        <button class="btn alt" data-act="downloadSave">${T('SAVE AS FILE')}</button>
+        <button class="btn alt" data-act="settings">${T('BACK')}</button>`, 'ask');
+    },
+    copySave: () => {
+      const ta = document.getElementById('saveCode');
+      const ok = () => { A.sfx('buy'); toast(T('Code copied!')); };
+      const fallback = () => { ta.focus(); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast(T('Select the text and copy it by hand.'), true); } };
+      try { navigator.clipboard.writeText(ta.value).then(ok, fallback); } catch (e) { fallback(); }
+    },
+    downloadSave: () => {
+      try {
+        const blob = new Blob([G.exportSave()], { type: 'text/plain' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'race-car-manager-' + new Date().toISOString().slice(0, 10) + '.txt';
+        document.body.appendChild(a); a.click(); a.remove();
+        toast(T('File saved (if your browser allows downloads here).'));
+      } catch (e) { toast(T('Downloads are blocked here. Use COPY CODE instead.'), true); }
+    },
+    importSave: () => {
+      A.sfx('click');
+      modal(`<h2>${T('RESTORE SAVE')}</h2>
+        <p class="small">${T('Paste a backup code, or pick a saved file. This replaces your current career.')}</p>
+        <textarea id="importCode" class="inp code" rows="6" placeholder="RCM1:..."></textarea>
+        <label class="btn alt file-btn">${T('PICK FILE')}<input id="importFile" type="file" accept=".txt,.json,text/plain,application/json" hidden></label>
+        <button class="btn" data-act="doImport">${T('RESTORE')}</button>
+        <button class="btn alt" data-act="settings">${T('BACK')}</button>`, 'ask');
+      const f = document.getElementById('importFile');
+      f.addEventListener('change', () => {
+        const file = f.files && f.files[0];
+        if (!file) return;
+        const rd = new FileReader();
+        rd.onload = () => { document.getElementById('importCode').value = String(rd.result || ''); };
+        rd.readAsText(file);
+      });
+    },
+    doImport: () => {
+      const code = document.getElementById('importCode').value;
+      if (!code.trim()) { A.sfx('error'); toast(T('Paste a code first.'), true); return; }
+      ask(T('Replace your current career with this backup?'), 'RESTORE', () => {
+        const err = G.importSave(code);
+        if (err) { A.sfx('error'); toast(err, true); return; }
+        A.sfx('promote'); toast(T('Save restored!'));
+        A.playMusic('garage'); show('hq');
+      });
+    },
+    evChoice: (el) => {
+      const r = RCM.Events.choose(+el.dataset.i);
+      if (!r) { closeModal(); return; }
+      if (r.error) { A.sfx('error'); toast(r.error, true); return; }
+      A.sfx('coin');
+      const title = modalEl.querySelector('h2') ? modalEl.querySelector('h2').innerHTML : '';
+      modal(`<h2>${title}</h2><p class="center">${esc(r.text)}</p><button class="btn" data-act="evDone">OK</button>`, 'event');
+    },
+    evDone: () => { A.sfx('click'); closeModal(); render(); },
     toggleLang: () => { I.setLang(I.lang === 'de' ? 'en' : 'de'); render(); ACTIONS.settings(); },
     toggleSound: () => { const st = loadSettings(); st.sound = !st.sound; applySettings(st); ACTIONS.settings(); },
     toggleMusic: () => { const st = loadSettings(); st.music = !st.music; applySettings(st); ACTIONS.settings(); },
@@ -8163,6 +8658,7 @@ RCM.UI = (function () {
       const b = G.buildEntries({ 0: weekend.prep[0], 1: weekend.prep[1], wetStart: wetStart }, weekend.seed);
       weekend.track = b.track;
       weekend.grid = RCM.Sim.gridOrder(b.entries, b.track, s.classIdx, weekend.seed);
+      if (s.calendar[s.raceIdx].special === 'reverse') weekend.grid.reverse();
       render(); screenEl.scrollTop = 0;
     },
     toStrategy: () => { A.sfx('click'); show('strategy'); },
@@ -8175,7 +8671,7 @@ RCM.UI = (function () {
     },
     stopLap: (el) => {
       A.sfx('click');
-      const c = G.cls(), p = weekend.prep[+el.dataset.k].plan;
+      const c = G.evCls(), p = weekend.prep[+el.dataset.k].plan;
       const cur = (G.planLaps(p.stops, p.lap, c.laps) || [1])[0];
       p.lap = U.clamp(cur + +el.dataset.d, 1, c.laps - (p.stops === 2 ? 2 : 1));
       G.save(); render();
@@ -8188,11 +8684,11 @@ RCM.UI = (function () {
       weekend.grid.forEach((e) => {
         if (e.isPlayer) {
           const k = s.drivers.findIndex((d) => d && d.id === e.id), p = weekend.prep[k];
-          e.tyre = p.tyre; e.setup = RCM.Sim.normSetup(p.setup); e.plan = G.makePlan(p.plan, G.cls());
+          e.tyre = p.tyre; e.setup = RCM.Sim.normSetup(p.setup); e.plan = G.makePlan(p.plan, G.evCls());
         }
       });
       s.lastPrep = weekend.prep.map((p) => ({ tyre: p.tyre }));
-      const race = RCM.Sim.create({ classIdx: s.classIdx, track: weekend.track, laps: G.cls().laps, entries: weekend.grid, seed: weekend.seed, weather: weekend.weather });
+      const race = RCM.Sim.create({ classIdx: s.classIdx, track: weekend.track, laps: G.raceLaps(ev), raceSeconds: G.raceSeconds(ev), elimination: ev.special === 'elimination', entries: weekend.grid, seed: weekend.seed, weather: weekend.weather });
       current = 'race';
       renderTop();
       screenEl.className = 'screen screen-race';
@@ -8214,6 +8710,7 @@ RCM.UI = (function () {
       A.playMusic('garage');
       show('hq');
       if (s.pending && s.pending.type === 'seasonEnd') seasonEndModal();
+      else if (RCM.Events.roll()) showEvent();
     },
     seasonEnd: () => { A.sfx('click'); seasonEndModal(); },
     closeToTeam: () => { closeModal(); show('team'); },
@@ -8306,7 +8803,7 @@ RCM.UI = (function () {
       if (!A._started && !introActive) { A._started = true; A.playMusic(current === 'title' ? 'menu' : 'garage'); }
       const t = e.target.closest('[data-act]');
       if (!t) {
-        if (e.target === modalEl && !modalEl.querySelector('.season-end, .ask')) closeModal();
+        if (e.target === modalEl && !modalEl.querySelector('.season-end, .ask, .event')) closeModal();
         return;
       }
       if (t.classList.contains('disabled') && t.dataset.act !== 'nextSeason') { A.sfx('error'); toast(T('Not enough money.'), true); return; }
@@ -8385,7 +8882,7 @@ RCM.UI = (function () {
     }
   }
 
-  return { init: init, show: show, render: render, toast: toast };
+  return { init: init, show: show, render: render, toast: toast, showEvent: showEvent };
 })();
 
 </script>

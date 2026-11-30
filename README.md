@@ -42,3 +42,12 @@ Werkzeuge:
 - `node tools/build.js`: erzeugt `dist/race-car-manager.html`
 - `node tools/uitest.js out` und `node tools/classtest.js out`: Browser-Screenshots (benötigen Playwright und einen Server auf Port 8765)
 - `node tools/make-icons.js`: erzeugt die App-Icons
+
+## Neu: Sonderrennen, Ereignisse, Sicherung
+
+- **Sonderrennen** (1–2 pro Saison): Nachtgala, Regenmeister, umgekehrte Startaufstellung, Langstrecken-Klassiker (doppelte Rundenzahl), Ausscheidungsrennen (Letzter fliegt jede Runde raus) und All-Star-Rennen. Sie zählen nicht zur Meisterschaft, bringen aber mehr Preisgeld, Ruf und Pokale.
+- **Ereignisse zwischen den Rennen:** 15 kleine Geschichten mit Entscheidungen (Interview, Sponsorenauftritt, Krach im Team, Abwerbeversuch, Talent, Investor ...).
+- **Spielstand sichern und laden:** Unter Einstellungen gibt es einen Code zum Kopieren oder eine Datei; damit lässt sich der Spielstand auf jedes Gerät übertragen.
+- **Mehr Überholmanöver:** 50 % breitere Strecken, 2–3 Autos nebeneinander, Lückensuche, Verteidigen, stärkerer Windschatten.
+
+Test: `node tools/featuretest.js out` (Sonderrennen, Ereignisse, Sicherung).

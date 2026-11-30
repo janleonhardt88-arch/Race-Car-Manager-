@@ -221,10 +221,33 @@ RCM.Game = (function () {
     var order = [];
     for (var i = 0; i < c.races; i++) order.push(i % nTracks);
     r.shuffle(order);
-    return order.map(function (ti, k) {
+    var cal = order.map(function (ti, k) {
       return { track: ti, weather: weatherFor(r, c), night: c.rules.night && k % 2 === 1, done: false, result: null };
     });
+    // Special events: one or two per season, never the opener.
+    var pool = D.SPECIALS.filter(function (sp) { return sp.needs !== 'weather' || c.rules.weather; });
+    r.shuffle(pool);
+    var nSp = c.races >= 7 ? 2 : 1;
+    for (var k2 = 0; k2 < nSp; k2++) {
+      var sp = pool[k2];
+      var ev = { track: r.int(0, nTracks - 1), weather: weatherFor(r, c), night: c.rules.night && r.chance(0.5), done: false, result: null, special: sp.id };
+      if (sp.id === 'night') ev.night = true;
+      if (sp.id === 'rain') ev.weather = { chance: 100, forced: 'wet' };
+      var at = r.int(1, cal.length - 1);
+      cal.splice(at, 0, ev);
+    }
+    return cal;
   }
+
+  function specialOf(ev) {
+    if (!ev || !ev.special) return null;
+    return D.SPECIALS.filter(function (x) { return x.id === ev.special; })[0] || null;
+  }
+  // Laps and length of an event (the Endurance Classic is longer).
+  function raceLaps(ev) { return cls().laps * (ev && ev.special === 'endurance' ? 2 : 1); }
+  // Class data with the lap count of the current event.
+  function evCls() { var c = cls(); var l = raceLaps(S.calendar[S.raceIdx]); return l === c.laps ? c : Object.assign({}, c, { laps: l }); }
+  function raceSeconds(ev) { return ev && ev.special === 'endurance' ? 105 : 60; }
 
   // ---------- new game ----------
   function newGame(opts) {
@@ -427,7 +450,7 @@ RCM.Game = (function () {
           e.crewRel = 1 - (S.staff.crew ? S.staff.crew.rating : 3) * 0.035;
           e.autoPit = p.autoPit !== false;
           e.qmode = p.qmode === 'push' ? 'push' : 'safe';
-          e.plan = makePlan(p.plan, c);
+          e.plan = makePlan(p.plan, evCls());
         } else {
           var err = (1 - t.strength) * 22 + 4;
           e.setup = {
@@ -443,6 +466,11 @@ RCM.Game = (function () {
         entries.push(e);
       });
       slot++;
+    });
+    // All-Star Shootout: rival teams field their star drivers.
+    if (ev.special === 'allstar') entries.forEach(function (e) {
+      if (e.isPlayer) return;
+      e.driver = { pace: e.driver.pace + 7, consistency: e.driver.consistency + 6, racecraft: e.driver.racecraft + 7, tyres: e.driver.tyres + 5 };
     });
     return { entries: entries, track: track };
   }
@@ -558,7 +586,7 @@ RCM.Game = (function () {
   }
   // How many laps each compound lasts for this driver (before the cliff).
   function tyreLife(d) {
-    var c = cls(), out = {};
+    var c = evCls(), out = {};
     var drv = 1.2 - d.tyres / 100 * 0.4, relW = 1.08 - S.car.reliability * 0.012;
     ['S', 'M', 'H'].forEach(function (k) {
       var w = D.TYRES[k].wear * 0.78 * drv * relW;
@@ -570,6 +598,7 @@ RCM.Game = (function () {
   // Decide actual weather for a race from its forecast.
   function rollWeather(ev, seed) {
     var c = cls();
+    if (ev.weather && ev.weather.forced) return { type: ev.weather.forced };
     if (!c.rules.weather) return { type: 'dry' };
     var r = U.rng(seed + 77);
     var p = ev.weather.chance / 100;
@@ -728,10 +757,15 @@ RCM.Game = (function () {
     var ev = S.calendar[S.raceIdx];
     var c = cls();
     var report = { lines: [], prize: 0, sponsor: 0, bonus: 0, costs: 0, points: 0, positions: [], repDelta: 0 };
-    var st = S.standings;
+    var spc = specialOf(ev);
+    report.special = spc ? spc.id : null;
+    // Specials count for nothing in the championship: use a throw-away table.
+    var st = spc ? { drivers: {}, teams: {} } : S.standings;
     res.forEach(function (rr) {
+      var classified = !rr.dnf || rr.dnf === 'Eliminated';
       var pts = (!rr.dnf && D.POINTS[rr.pos - 1]) || 0;
       if (rr.fastest && rr.pos <= 10 && !rr.dnf) pts += 1;
+      if (spc) pts = 0;
       var team = teamById(rr.teamId);
       if (!st.drivers[rr.id]) st.drivers[rr.id] = { name: rr.name, teamId: rr.teamId, pts: 0, wins: 0, podiums: 0 };
       if (!st.teams[rr.teamId]) st.teams[rr.teamId] = { name: team.name, pts: 0, wins: 0 };
@@ -743,8 +777,14 @@ RCM.Game = (function () {
       rr.points = pts;
       if (rr.isPlayer) {
         report.points += pts;
-        report.positions.push(rr.dnf ? 99 : rr.pos);
-        var pr = rr.dnf ? Math.round(prize(12) * 0.5) : prize(rr.pos);
+        report.positions.push(classified ? rr.pos : 99);
+        var pr = classified ? prize(rr.pos) : Math.round(prize(12) * 0.5);
+        if (spc) pr = Math.round(pr * spc.prize);
+        if (spc && classified && rr.pos <= 3) {
+          S.trophies = S.trophies || [];
+          S.trophies.push({ id: spc.id, pos: rr.pos, year: S.year, classIdx: S.classIdx, driver: rr.name });
+          report.trophy = report.trophy && report.trophy < rr.pos ? report.trophy : rr.pos;
+        }
         report.prize += pr;
         var d = S.drivers.filter(function (x) { return x && x.id === rr.id; })[0];
         if (d) {
@@ -777,6 +817,7 @@ RCM.Game = (function () {
 
     // Reputation.
     var rd = report.points / 6 + (best === 1 ? 2 : 0) - (best > 10 ? 0.5 : 0);
+    if (spc) rd = best === 1 ? 4 : best <= 3 ? 2.5 : best <= 6 ? 1 : 0;
     report.repDelta = Math.round(rd * 10) / 10;
     S.rep = U.clamp(S.rep + rd, 0, 100);
 
@@ -797,7 +838,8 @@ RCM.Game = (function () {
 
     var trk = RCM.Track.get(S.classIdx, ev.track);
     var bestTxt = best === 99 ? t('a double DNF') : RCM.I18N.ordinal(best);
-    news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points));
+    if (spc) news(t('{0} at {1}: best finish {2}.', t(spc.name), trk.name, bestTxt) + (best === 1 ? ' ' + t('Trophy won!') : ''));
+    else news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points));
 
     // Refresh some offers.
     var r = U.rng();
@@ -1059,6 +1101,34 @@ RCM.Game = (function () {
       return S;
     } catch (e) { return null; }
   }
+  // Backup code: the career plus legacy as text, so it can be copied to another device.
+  function exportSave() {
+    if (S) save();
+    var data = { v: 1, save: null, legacy: loadLegacy() };
+    try { data.save = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { /* ignore */ }
+    var json = JSON.stringify(data);
+    return 'RCM1:' + btoa(unescape(encodeURIComponent(json)));
+  }
+  // Returns an error text or null. Replaces the current career.
+  function importSave(code) {
+    var data;
+    try {
+      code = String(code || '').trim();
+      if (code.charAt(0) === '{') data = JSON.parse(code);
+      else {
+        if (code.indexOf('RCM1:') === 0) code = code.slice(5);
+        data = JSON.parse(decodeURIComponent(escape(atob(code.replace(/\s+/g, '')))));
+      }
+    } catch (e) { return t('This code is not a valid save.'); }
+    var sv = data && (data.save || (data.team && data.classIdx != null ? data : null));
+    if (!sv || !sv.team || sv.classIdx == null || !Array.isArray(sv.calendar)) return t('This code is not a valid save.');
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(sv));
+      if (data.legacy && typeof data.legacy === 'object') saveLegacy(data.legacy);
+    } catch (e) { return t('The browser refused to store the save.'); }
+    return load() ? null : t('This code is not a valid save.');
+  }
+
   function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
   function deleteSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } S = null; }
 
@@ -1087,6 +1157,7 @@ RCM.Game = (function () {
     signSponsor: signSponsor, dropSponsor: dropSponsor, sponsorSlots: sponsorSlots, applyResult: applyResult,
     sortedTeams: sortedTeams, sortedDrivers: sortedDrivers, seasonSummary: seasonSummary, finishSeason: finishSeason,
     entryFee: entryFee, loadLegacy: loadLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
+    exportSave: exportSave, importSave: importSave, specialOf: specialOf, evCls: evCls, raceLaps: raceLaps, raceSeconds: raceSeconds,
     news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver,
     specLevels: specLevels, researchCost: researchCost, buyResearch: buyResearch, respecCost: respecCost, respec: respec,
     rpBase: rpBase, rpGain: rpGain, projectSlots: projectSlots, projectRaces: projectRaces, projectCost: projectCost,

@@ -9,6 +9,44 @@ RCM.I18N = (function () {
   } catch (e) { /* ignore */ }
 
   var DE = {
+    // ----- specials, backup -----
+    'Eliminated': 'Ausgeschieden',
+    'SPECIAL EVENT': 'SONDERRENNEN',
+    'No championship points · prize money x{0} · trophy for the podium.': 'Keine Meisterschaftspunkte · Preisgeld x{0} · Pokal fürs Podium.',
+    'Trophy won: {0} place!': 'Pokal gewonnen: {0} Platz!',
+    'No trophy this time. Prize money x{0} all the same.': 'Diesmal kein Pokal. Preisgeld trotzdem x{0}.',
+    '{0} at {1}: best finish {2}.': '{0} in {1}: bestes Ergebnis {2}.',
+    'Trophy won!': 'Pokal gewonnen!',
+    'Night Gala': 'Nachtgala',
+    'A glamorous race under the floodlights.': 'Ein glamouröses Rennen unter Flutlicht.',
+    'Rain Masters': 'Regenmeister',
+    'Guaranteed downpour. Only the brave survive.': 'Garantierter Wolkenbruch. Nur die Mutigen überleben.',
+    'Reverse Grid Challenge': 'Umgekehrte Startaufstellung',
+    'The fastest start at the back. Chaos guaranteed.': 'Die Schnellsten starten hinten. Chaos garantiert.',
+    'Endurance Classic': 'Langstrecken-Klassiker',
+    'Twice the laps. Tyres, fuel and nerves are tested.': 'Doppelte Rundenzahl. Reifen, Sprit und Nerven werden getestet.',
+    'Elimination Race': 'Ausscheidungsrennen',
+    'Last place at the end of every lap is out!': 'Wer am Ende jeder Runde Letzter ist, fliegt raus!',
+    'All-Star Shootout': 'All-Star-Rennen',
+    'The rivals bring their best drivers. Beat the stars!': 'Die Rivalen schicken ihre besten Fahrer. Schlag die Stars!',
+    'BACK UP SAVE': 'SPIELSTAND SICHERN',
+    'RESTORE SAVE': 'SPIELSTAND LADEN',
+    'Copy this code and keep it somewhere safe (notes app, e-mail to yourself). Paste it under RESTORE SAVE on any device to continue.': 'Kopiere diesen Code und bewahre ihn sicher auf (Notizen-App, Mail an dich selbst). Füge ihn auf einem beliebigen Gerät unter SPIELSTAND LADEN ein, um weiterzuspielen.',
+    '{0} characters': '{0} Zeichen',
+    'COPY CODE': 'CODE KOPIEREN',
+    'SAVE AS FILE': 'ALS DATEI SPEICHERN',
+    'Code copied!': 'Code kopiert!',
+    'Select the text and copy it by hand.': 'Markiere den Text und kopiere ihn von Hand.',
+    'File saved (if your browser allows downloads here).': 'Datei gespeichert (falls dein Browser hier Downloads erlaubt).',
+    'Downloads are blocked here. Use COPY CODE instead.': 'Downloads sind hier blockiert. Nutze CODE KOPIEREN.',
+    'Paste a backup code, or pick a saved file. This replaces your current career.': 'Füge einen Sicherungscode ein oder wähle eine gespeicherte Datei. Das ersetzt deine aktuelle Karriere.',
+    'PICK FILE': 'DATEI WÄHLEN',
+    'RESTORE': 'LADEN',
+    'Paste a code first.': 'Füge zuerst einen Code ein.',
+    'Replace your current career with this backup?': 'Aktuelle Karriere durch diese Sicherung ersetzen?',
+    'Save restored!': 'Spielstand geladen!',
+    'This code is not a valid save.': 'Dieser Code ist kein gültiger Spielstand.',
+    'The browser refused to store the save.': 'Der Browser hat das Speichern verweigert.',
     // ----- general / title -----
     'From Soapbox to the Stars': 'Von der Seifenkiste zu den Sternen',
     'CONTINUE': 'WEITER',
@@ -506,6 +544,7 @@ RCM.I18N = (function () {
     fuel: ['{a} hat keinen Sprit mehr!', '{a} stottert und hustet. Tank leer!'],
     swap: ['Stallorder! {a} lässt {b} vorbei.', '{a} winkt Teamkollege {b} vorbei.'],
     fastest: ['Schnellste Runde für {a}!', 'Lila Sektor! Schnellste Runde: {a}.'],
+    elim: ['{a} ist AUSGESCHIEDEN!', 'Letzter an der Linie: {a} ist raus!', 'Das Beil trifft {a}.'],
     win: ['{a} GEWINNT!', 'Zielflagge! {a} holt den Sieg!']
   };
 
