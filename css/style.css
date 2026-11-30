@@ -668,3 +668,27 @@ canvas.spr.hd { image-rendering: auto; }
 .hof-row.legend .hof-tag { background: var(--accent); color: #20160a; }
 .hof-stats { display: flex; gap: 14px; font: 700 14px var(--ui); margin: 4px 0; }
 .hall-panel { padding-bottom: 24px; }
+
+/* ----- management: damage, fans, team orders, junior team ----- */
+.dmg-card { border-color: var(--accent2); }
+.dmg-row { padding: 4px 0 2px; border-bottom: 1px solid #2c2c44; }
+.dmg-row:last-of-type { border-bottom: none; }
+.dmg-top { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.dmg-bar { height: 8px; background: #0d0d16; border-radius: 4px; overflow: hidden; margin: 4px 0; }
+.dmg-bar i { display: block; height: 100%; background: var(--bad); }
+.dmg-bar i.light { background: var(--accent2); }
+.warn-c { color: var(--accent2); }
+.dmg-warn { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; padding: 4px 6px; background: #3a2418; border: 1px solid var(--accent2); border-radius: var(--r-sm); }
+.dmg-warn .btn-mini { min-height: 40px; white-space: nowrap; }
+.dmg-alert { margin: 8px 0 0; padding: 8px 10px; background: rgba(58, 36, 24, 0.92); border: 1px solid var(--accent2); border-radius: var(--r-sm); font-size: 13px; cursor: pointer; }
+.fan-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.fan-n { font-family: var(--pixel); font-size: 16px; color: var(--text); }
+.ord-line { margin: 6px 0 0; padding: 4px 6px; background: var(--bg2); border-radius: var(--r-sm); }
+.bid-ch { display: block; font: 600 12px var(--ui); text-transform: none; opacity: 0.8; margin-top: 2px; }
+.stripe-i { display: inline-block; width: 4px; height: 11px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
+.nowrap-el { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rival-mk .mk { border-top: 1px solid #2c2c44; }
+.jr-line { margin-top: 4px; }
+.jr-driver .traits { margin: 4px 0; display: block; }
+.jr-empty { text-align: center; }
+.danger-t { color: #ffb0b0; }

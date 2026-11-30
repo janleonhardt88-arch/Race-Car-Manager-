@@ -31,6 +31,7 @@ Reines HTML/CSS/JavaScript ohne Abhängigkeiten.
 | `js/track.js` | Prozedurale Streckengenerierung |
 | `js/sim.js` | Rennsimulation (ohne DOM, auch in Node testbar) |
 | `js/game.js` | Spielstand, Wirtschaft, Saison, Aufstieg, Legacy |
+| `js/mgmt.js` | Schäden, Fans, Transfers, Stallorder, Juniorteam |
 | `js/sprites.js` | Pixel-Sprites und Streckengrafik |
 | `js/raceview.js` | Rennbildschirm |
 | `js/ui.js` | Alle Menüs |
@@ -78,3 +79,13 @@ Test: `node tools/rivaltest.js out`.
 - **Erfolge:** 34 Erfolge (4 versteckt), geprüft nach jedem Rennen, am Saisonende und bei Käufen; kleine einmalige Belohnungen. Freischaltungen erscheinen als Banner (nacheinander, nie während des Rennens). Alles aus einer alten Karriere wird beim Laden still übernommen.
 - **Pokalvitrine:** SAISON → POKALE mit Regalen für Meisterschaften, Sonderrennen-Pokale (Gold/Silber/Bronze), gewonnene Rivalen-Saisons, Zeitfahr-Rekorde und das Erfolge-Raster (gesperrte grau, versteckte als „???“).
 - **Ruhmeshalle:** Wird mit dem Vermächtnis gespeichert (übersteht neue Karrieren und „Legende werden“, ist im Backup-Code enthalten). Pro beendeter Karriere (Legende oder durch eine neue Karriere abgebrochen, ab Saison 2): Team, Saisons, höchste Klasse, Titel, Siege, bester Fahrer; dazu Rekorde über alle Karrieren. Erreichbar über den Titelbildschirm und die Pokalvitrine.
+
+## Neu: Schäden, Fans, Transfers, Stallorder, Juniorteam
+- **Schäden und Reparaturen:** Unfall, Totalschaden, technischer Defekt oder viele harte Zweikämpfe hinterlassen Schaden am Auto (pro Auto 0–100 %). Ein beschädigtes Auto ist langsamer und fällt öfter aus, bis es repariert ist. Reparieren (voll) oder Flicken (halber Schaden, billiger) im Ergebnisbildschirm, im Reiter AUTO → UPGRADES und direkt im Training; Boxengarage und Boxenchef senken die Kosten. Warnung auf der Rennkarte im HQ und vor dem Rennen. Leichte Schäden (unter 25 %) mitzunehmen ist ein bewusstes Risiko. Konkurrenten haben nach einem Unfall höchstens ein Rennen lang einen kleinen Leistungsknick.
+- **Fans und Fanartikel:** Die Fangemeinde wächst mit Ergebnissen, Siegen, Pokalen, Siegen über den Erzrivalen, Publikumslieblingen und dem Marketingbüro und schrumpft langsam nach schwachen Rennen. Fans kaufen Fanartikel (Einnahme pro Rennen, im ZAHLTAG) und verbessern die Sponsorangebote. BÜRO → FINANZEN zeigt Fans, Trend und den Preis der Fanartikel (niedrig = mehr neue Fans, hoch = mehr Geld jetzt). Das Fanfest-Ereignis bringt jetzt auch Fans.
+- **Transfermarkt:** Ab der zweiten Klasse kann ein Rivale um einen begehrten Fahrer mitbieten: ein verdecktes Angebot (+15 % oder +40 % Ablöse) oder verzichten; Ruf, Klasse und ein besseres Auto erhöhen die Chance. Rivalen werben eigene Fahrer mit auslaufendem Vertrag oder schlechter Laune ab (Ereignis: besserer Vertrag, Nummer eins versprechen, sofort verkaufen oder zum Saisonende gehen lassen). Im MARKT lassen sich Fahrer der Konkurrenz mit Aufschlag herauskaufen. Ablösefreie Nachwuchsfahrer bleiben immer verfügbar.
+- **Stallorder mit Folgen:** Wie oft ein Fahrer zurückstecken musste (vorbeilassen, Position halten), wird pro Saison gezählt. Einseitige Stallorder drückt die Laune (Diva doppelt, Teamplayer halb). Wer mehr Punkte hat und trotzdem ständig zurückstecken muss, fordert Gleichbehandlung; wer das ignoriert, verlängert nicht. Ein gewonnener Titel versöhnt. Die Fahrerkarte zeigt die Rolle im Team.
+- **Juniorteam:** Ab Klasse 3 unter TEAM → JUNIOREN: gegen Gründungs- und laufende Kosten fahren zwei Fahrer (bis 20 Jahre, aus dem Markt oder dem Talent-Ereignis) zwei Klassen tiefer. Nach jedem eigenen Rennen gibt es eine Ergebniszeile und eine Wertung; Junioren entwickeln sich schneller, bringen etwas Preisgeld und rücken jederzeit kostenlos ins Rennteam auf. Ein Juniortitel bringt Ruf und eine Vorstandsprämie.
+- Alte Spielstände laden ohne Schäden, mit einer Fangemeinde aus Ruf und bisherigen Erfolgen und ohne Juniorteam.
+
+Test: `node tools/mgmttest.js out`.

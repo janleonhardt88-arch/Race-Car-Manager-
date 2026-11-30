@@ -61,6 +61,10 @@ RCM.Sim = (function () {
   };
 
   // Driver traits (RCM.D.TRAITS) as a lookup map for the sim.
+  // Damage carried over from the last race (player cars, e.dmg 0..1): full
+  // damage costs this much top speed / grip / acceleration and raises the
+  // breakdown rate by fail x (1 + fail * dmg).
+  var DMG = { top: 0.035, grip: 0.03, acc: 0.04, fail: 1.5 };
   function traitMap(list) {
     var m = {};
     (list || []).forEach(function (id) { m[id] = 1; });
@@ -150,6 +154,9 @@ RCM.Sim = (function () {
     var grip = (1 + 0.016 * c.chassis + 0.013 * c.aero) * (1 + (s.w - 50) * 0.0002) * setupQ * dF;
     var acc = (1 + 0.025 * c.engine) * (1 + (s.g - 50) * 0.00012) * (1 - 0.07 * SETUP_WT.g * Math.abs(dv.g) / 100) * (1 + (d.pace - cls.tier) * 0.0015);
     var brk = (1 + 0.02 * c.chassis) * dF;
+    // Unrepaired damage (player cars only, 0..1): a bent car is slower everywhere.
+    var dm = e.dmg || 0;
+    if (dm > 0) { top *= 1 - DMG.top * dm; grip *= 1 - DMG.grip * dm; acc *= 1 - DMG.acc * dm; brk *= 1 - DMG.grip * dm; }
     return { top: top, grip: grip, acc: acc, brk: brk };
   }
 
@@ -437,7 +444,7 @@ RCM.Sim = (function () {
         if (!mate || mate.status !== 'run' || car.status !== 'run') return false;
         var front = car.d >= mate.d ? car : mate, back = front === car ? mate : car;
         if (arg === 'swap') { front.yielded = true; front.letBy = back; front.letT = 7; front.holdT = 0; back.holdT = 0; log(line(r, 'swap', front.e.name, back.e.name), 'info', front); }
-        else if (arg === 'hold') { back.holdT = 15; front.holdT = 15; front.letBy = null; front.letT = 0; }
+        else if (arg === 'hold') { back.holdT = 15; front.holdT = 15; front.letBy = null; front.letT = 0; back.heldBack = true; }
         return true;
       }
       if (cmd === 'pitgame') {
@@ -743,6 +750,7 @@ RCM.Sim = (function () {
               car.latT = blocker.lat > 0 ? -0.75 : 0.75;
             } else if (!holding && cls.contact && r.chance(0.12 * (car.tr.hothead ? TR.hotContact : 1))) {
               car.v *= 0.86; blocker.v *= 0.9; car.sparks = 0.5; blocker.sparks = 0.5;
+              car.contacts = (car.contacts || 0) + 1; blocker.contacts = (blocker.contacts || 0) + 1;
               if (rules.shield) { car.shield -= 8; blocker.shield -= 10; }
               if (car.e.isPlayer || blocker.e.isPlayer || r.chance(0.3)) {
                 var nemC = (car.e.isPlayer && blocker.e.nemesis) || (car.e.nemesis && blocker.e.isPlayer);
@@ -801,7 +809,7 @@ RCM.Sim = (function () {
             car.v = Math.min(car.v, blocker.v * 0.92);
             car.sparks = 0.4; blocker.sparks = 0.3; blocker.v *= 0.97;
             if (rules.shield) car.shield -= dt * 25;
-            if (!car.bumpT || t - car.bumpT > 2) { car.bumpT = t; log(line(r, 'contact', car.e.name, blocker.e.name), 'contact', car); }
+            if (!car.bumpT || t - car.bumpT > 2) { car.bumpT = t; car.contacts = (car.contacts || 0) + 1; log(line(r, 'contact', car.e.name, blocker.e.name), 'contact', car); }
           }
         }
         if (car.status === 'pit' && car.pitPhase === 2) car.v = 0;
@@ -914,6 +922,7 @@ RCM.Sim = (function () {
           var perRace = 0.045 * (1 - relL * 0.075) * (cls.reliabilityStress || 1) * (car.mode === 2 ? 1.5 : 1) * (car.turboT > 0 ? 2 : 1);
           if (car.e.crewRel) perRace *= car.e.crewRel;
           perRace *= car.sx.fail;
+          if (car.e.dmg) perRace *= 1 + DMG.fail * car.e.dmg;
           if (r.chance(perRace / state.seconds * dt)) {
             if (r.chance(0.55)) retire(car, 'Mechanical', 'failure');
             else { car.power = 0.86; log(line(r, 'powerLoss', car.e.name), 'bad', car); }
@@ -1023,7 +1032,7 @@ RCM.Sim = (function () {
           id: c.id, pos: k + 1, name: c.e.name, teamId: c.e.teamId, isPlayer: !!c.e.isPlayer,
           dnf: c.status === 'dnf' ? c.dnf : null, time: c.finishT, gap: c.status === 'fin' ? c.finishT - winT : null,
           best: c.best, pits: c.pits, grid: c.grid, mistakes: c.mistakes, overtakes: c.overtakes, lapped: !!c.lapped,
-          fastest: state.fastest.id === c.id, yielded: !!c.yielded,
+          fastest: state.fastest.id === c.id, yielded: !!c.yielded, heldBack: !!c.heldBack, contacts: c.contacts || 0,
           // Debrief data (shown for the player's cars).
           setupDev: setupDev(c.e, track), pitLaps: c.pitLaps.slice(), fuelOut: c.fuelOut, qmode: c.e.qmode || null,
           stints: c.stints.map(function (s, k) { return { tyre: s.tyre, from: s.from, to: s.to || Math.max(s.from, Math.min(state.laps, c.lap + (c.status === 'dnf' ? 1 : 0))), wear: s.wear, cliff: s.cliff }; })
@@ -1165,6 +1174,6 @@ RCM.Sim = (function () {
     return base / withS - 1;
   }
 
-  return { create: create, gridOrder: gridOrder, factors: factors, specFx: specFx, specGain: specGain, trackTw: trackTw, normSetup: normSetup, setupDev: setupDev, practiceLap: practiceLap,
+  return { DMG: DMG, create: create, gridOrder: gridOrder, factors: factors, specFx: specFx, specGain: specGain, trackTw: trackTw, normSetup: normSetup, setupDev: setupDev, practiceLap: practiceLap,
     pushRisk: pushRisk, TRAIT_FX: TR, practiceK: practiceK, qualiGrid: qualiGrid, refSoloLap: refSoloLap, DISPLAY_FACTOR: DISPLAY_FACTOR, CAR_GAP: CAR_GAP };
 })();

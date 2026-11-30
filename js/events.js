@@ -16,6 +16,8 @@ RCM.Events = (function () {
   function addMoney(v) { S().money += Math.round(v); }
   function addRP(v) { var s = S(); if (!s.rd) s.rd = { rp: 0, tree: {}, projects: [] }; s.rd.rp = Math.round((s.rd.rp + v) * 10) / 10; }
   function eco(x) { return Math.round(G().econ() * x); }
+  function M() { return RCM.Mgmt; }
+  function addFans(p) { if (M()) M().addFans(p); }
 
   // Each event: when(ctx) -> bool, setup(ctx) fills ctx, text, choices.
   // A choice: label, cost (money needed, optional), apply(ctx) -> result text.
@@ -74,6 +76,16 @@ RCM.Events = (function () {
           c.n = d.first + ' ' + d.last;
           return { en: '{n} is quick! They are now on your driver market.', de: '{n} ist schnell! Jetzt auf deinem Fahrermarkt.' };
         } },
+        { l: { en: 'Test for the junior team ({m})', de: 'Fürs Juniorteam testen ({m})' }, cost: true, when: function () { return M() && M().juniorFree(); }, a: function (c) {
+          addMoney(-c.mv);
+          var cl = RCM.D.CLASSES[M().juniorClass()];
+          var d = G().genDriver(U.R, cl.tier, { bias: 2, age: U.R.int(15, 17), spread: 3 });
+          d.potential = Math.min(99, G().rating(d) + U.R.int(24, 40));
+          var j = M().junior();
+          M().addJunior(d, j.drivers[0] ? 1 : 0);
+          c.n = d.first + ' ' + d.last;
+          return { en: '{n} is quick and joins the junior team straight away!', de: '{n} ist schnell und kommt sofort ins Juniorteam!' };
+        } },
         { l: { en: 'Shoo them away', de: 'Wegscheuchen' }, a: function () { return { en: 'The kid wanders off. Maybe to a rival team...', de: 'Das Kind trottet davon. Vielleicht zu einem Rivalen...' }; } }
       ]
     },
@@ -82,8 +94,8 @@ RCM.Events = (function () {
       setup: function (c) { c.m = eco(110); },
       text: { en: 'The fan club wants a festival at your garage: bouncy castle, sausages, autographs. It costs {m}.', de: 'Der Fanclub wünscht sich ein Fest an deiner Garage: Hüpfburg, Würstchen, Autogramme. Kostet {m}.' },
       choices: [
-        { l: { en: 'Throw a party ({m})', de: 'Party schmeißen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRep(5); drivers().forEach(function (d) { addMorale(d, 5); }); return { en: 'Legendary party! Reputation +5, drivers happy.', de: 'Legendäre Party! Ruf +5, Fahrer glücklich.' }; } },
-        { l: { en: 'Not this time', de: 'Diesmal nicht' }, a: function () { addRep(-1); return { en: 'The fans are a bit disappointed. Reputation -1.', de: 'Die Fans sind etwas enttäuscht. Ruf -1.' }; } }
+        { l: { en: 'Throw a party ({m})', de: 'Party schmeißen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRep(5); addFans(0.08); drivers().forEach(function (d) { addMorale(d, 5); }); return { en: 'Legendary party! Reputation +5, lots of new fans, drivers happy.', de: 'Legendäre Party! Ruf +5, viele neue Fans, Fahrer glücklich.' }; } },
+        { l: { en: 'Not this time', de: 'Diesmal nicht' }, a: function () { addRep(-1); addFans(-0.03); return { en: 'The fans are a bit disappointed. Reputation -1, some fans drift away.', de: 'Die Fans sind etwas enttäuscht. Ruf -1, ein paar Fans wenden sich ab.' }; } }
       ]
     },
     {
@@ -224,6 +236,58 @@ RCM.Events = (function () {
         } },
         { l: { en: 'Keep the moustache', de: 'Schnurrbart behalten' }, a: function () { addRep(2); return { en: 'The moustache car becomes a fan hit. {r} are annoyed. Reputation +2.', de: 'Das Schnurrbart-Auto wird zum Fanliebling. {r} ärgern sich. Ruf +2.' }; } }
       ]
+    },
+    // ----- driver market: a rival approaches one of our drivers (prio: checked first) -----
+    {
+      id: 'drvPoach', prio: 0.35, gap: 4, title: { en: 'Transfer rumours', de: 'Wechselgerüchte' },
+      when: function () { return !!(M() && M().poachCandidate()); },
+      setup: function (c) {
+        var d = M().poachCandidate(), tm = M().bidTeam();
+        c.d = d; c.d2 = M().mateOf(d); c.r = tm.name; c.teamId = tm.id;
+        M().ord(d).poach = true;
+        c.m = Math.round(G().driverSalary(d) * 5);
+        c.m2v = M().sellFee(d); c.m2 = U.money(c.m2v);
+        c.why = d.contract <= 1 ? 1 : 0;
+      },
+      text: { en: '{r} want {d} and have made an offer behind our back. {d} is tempted. What do you do?', de: '{r} wollen {d} und haben hinter unserem Rücken ein Angebot gemacht. {d} ist in Versuchung. Was tust du?' },
+      choices: [
+        { l: { en: 'Better contract ({m})', de: 'Besserer Vertrag ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); c.d.contract += 2; addMorale(c.d, 12); return { en: '{d} stays: two more seasons and a big smile.', de: '{d} bleibt: zwei Saisons mehr und ein breites Grinsen.' }; } },
+        { l: { en: 'Promise number one', de: 'Nummer eins versprechen' }, when: function (c) { return !!c.d2; }, a: function (c) {
+          S().no1 = c.d.id; c.d.contract += 1; addMorale(c.d, 12); addMorale(c.d2, -10);
+          return { en: '{d} stays as our number one (+1 season). {d2} is not pleased.', de: '{d} bleibt als unsere Nummer eins (+1 Saison). {d2} ist nicht begeistert.' };
+        } },
+        { l: { en: 'Sell now (+{m2})', de: 'Jetzt verkaufen (+{m2})' }, a: function (c) {
+          M().sellToRival(c.d, c.teamId);
+          return { en: '{d} joins {r} for {m2}. The seat is free: fee-free rookies are on the market.', de: '{d} wechselt für {m2} zu {r}. Das Cockpit ist frei: Auf dem Markt gibt es Nachwuchsfahrer ohne Ablöse.' };
+        } },
+        { l: { en: 'Let them go at season end', de: 'Zum Saisonende gehen lassen' }, a: function (c) {
+          c.d.leaving = c.teamId;
+          return { en: '{d} races for us until the season ends, then joins {r}.', de: '{d} fährt bis Saisonende für uns und wechselt dann zu {r}.' };
+        } }
+      ]
+    },
+    // ----- team orders: the faster driver wants equal treatment (prio) -----
+    {
+      id: 'equalDemand', prio: 1, gap: 2, title: { en: 'Equal treatment!', de: 'Gleichbehandlung!' },
+      when: function () { return !!(M() && M().demandCandidate()); },
+      setup: function (c) {
+        var d = M().demandCandidate();
+        c.d = d; c.d2 = M().mateOf(d); M().ord(d).dem = true;
+        c.m = eco(80);
+        c.n = M().slighted(d);
+      },
+      text: { en: '{d} has more points than {d2}, but had to give way {n} times this season. "Either we race as equals, or I am off when my contract ends!"', de: '{d} hat mehr Punkte als {d2}, musste aber diese Saison schon {n}-mal zurückstecken. „Entweder wir fahren gleichberechtigt, oder ich bin weg, wenn mein Vertrag ausläuft!“' },
+      choices: [
+        { l: { en: 'Promise equal treatment', de: 'Gleichbehandlung versprechen' }, a: function (c) {
+          M().ord(c.d).promise = true; if (S().no1 === c.d2.id) S().no1 = null; addMorale(c.d, 8);
+          return { en: '{d} is pleased. Better not order them to give way again...', de: '{d} ist zufrieden. Besser keine Stallorder mehr gegen {d}...' };
+        } },
+        { l: { en: 'Calm them down ({m})', de: 'Beruhigen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addMorale(c.d, 5); return { en: 'A bonus and a long talk. {d} grumbles, but stays.', de: 'Ein Bonus und ein langes Gespräch. {d} murrt, bleibt aber.' }; } },
+        { l: { en: 'The orders stand', de: 'Die Stallorder bleibt' }, a: function (c) {
+          c.d.noExtend = true; addMorale(c.d, -10);
+          return { en: '{d} slams the door: no contract extension with us. Only a title could change that.', de: '{d} knallt die Tür zu: keine Vertragsverlängerung mit uns. Nur ein Titel könnte das ändern.' };
+        } }
+      ]
     }
   ];
 
@@ -242,12 +306,29 @@ RCM.Events = (function () {
     var s = S();
     if (!s || s.pending || s.stats.races < 2) return false;
     s.evLast = s.evLast || {};
-    if (!U.R.chance(0.42)) return false;
     var ds = drivers();
     if (!ds.length) return false;
-    var pool = EVENTS.filter(function (e) { return (!e.when || e.when()) && (s.stats.races - (s.evLast[e.id] || -99)) > 8; });
-    if (!pool.length) return false;
-    var e = U.R.pick(pool);
+    // Urgent story moments (poaching, team-order revolt) come first.
+    var prio = EVENTS.filter(function (e) { return e.prio && (s.stats.races - (s.evLast[e.id] || -99)) > (e.gap || 4) && e.when(); });
+    var e = null;
+    prio.forEach(function (x) { if (!e && U.R.chance(x.prio)) e = x; });
+    if (!e) {
+      if (!U.R.chance(0.42)) return false;
+      var pool = EVENTS.filter(function (e) { return !e.prio && (!e.when || e.when()) && (s.stats.races - (s.evLast[e.id] || -99)) > 8; });
+      if (!pool.length) return false;
+      e = U.R.pick(pool);
+    }
+    return start(e);
+  }
+  // Start a given event now (also used by tests). Returns true if it can run.
+  function force(id) {
+    var s = S(), e = EVENTS.filter(function (x) { return x.id === id; })[0];
+    if (!s || !e || (e.when && !e.when()) || !drivers().length) return false;
+    s.evLast = s.evLast || {};
+    return start(e);
+  }
+  function start(e) {
+    var s = S(), ds = drivers();
     var c = { d: U.R.pick(ds) };
     c.d2 = ds.filter(function (x) { return x !== c.d; })[0] || null;
     if (e.setup) e.setup(c);
@@ -263,14 +344,14 @@ RCM.Events = (function () {
     var e = current.e, c = current.c;
     return {
       title: L(e.title), text: fill(L(e.text), c),
-      choices: e.choices.map(function (ch) { return { label: fill(L(ch.l), c), disabled: !!ch.cost && S().money < c.mv }; })
+      choices: e.choices.map(function (ch) { return { label: fill(L(ch.l), c), disabled: !!ch.cost && S().money < c.mv, hidden: !!ch.when && !ch.when(c) }; })
     };
   }
 
   function choose(i) {
     if (!current) return null;
     var e = current.e, c = current.c, ch = e.choices[i];
-    if (!ch) return null;
+    if (!ch || (ch.when && !ch.when(c))) return null;
     if (ch.cost && S().money < c.mv) return { error: RCM.t('Not enough money.') };
     if (e.id === 'poach') c.e = S().staff.engineer.name;
     var res = ch.a(c);
@@ -282,5 +363,5 @@ RCM.Events = (function () {
     return { text: text };
   }
 
-  return { roll: roll, view: view, choose: choose, get pending() { return !!current; }, EVENTS: EVENTS };
+  return { roll: roll, force: force, view: view, choose: choose, get pending() { return !!current; }, EVENTS: EVENTS };
 })();

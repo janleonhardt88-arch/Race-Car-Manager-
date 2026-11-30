@@ -3,7 +3,7 @@
 var fs = require('fs'), path = require('path'), vm = require('vm');
 var store = {};
 global.localStorage = { getItem: function (k) { return store[k] || null; }, setItem: function (k, v) { store[k] = String(v); }, removeItem: function (k) { delete store[k]; } };
-['util', 'i18n', 'data', 'track', 'sim', 'game', 'goals'].forEach(function (f) {
+['util', 'i18n', 'data', 'track', 'sim', 'game', 'goals', 'mgmt'].forEach(function (f) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 });
 var G = RCM.Game, D = RCM.D, U = RCM.U;
@@ -13,7 +13,9 @@ G.rushProject = function (p) { var e = _rp(p); if (!e) nRush++; return e; };
 
 // Board objectives / achievements: how much extra money they add to the economy.
 var gInc = 0, gGoal = 0, gMet = 0, gTot = 0, gRep = 0, _ar = G.applyResult, _st = RCM.Goals.settle;
-G.applyResult = function (res, rs) { var r = _ar(res, rs); gInc += r.prize + r.sponsor + r.bonus; return r; };
+// Fans/merch and repairs: their share of the race income.
+var mMerch = 0, mRace = 0, mRepair = 0, mDmgRaces = 0;
+G.applyResult = function (res, rs) { var r = _ar(res, rs); gInc += r.prize + r.sponsor + r.bonus + (r.merch || 0); mMerch += r.merch || 0; mRace += r.prize + r.sponsor + r.bonus + (r.merch || 0); return r; };
 RCM.Goals.settle = function (f) { var r = _st(f); if (r) { gGoal += r.money; gMet += r.met; gTot += r.total; gRep += r.rep; } return r; };
 
 function runRace(prep, quiet) {
@@ -166,6 +168,13 @@ for (var season = 0; season < 70; season++) {
       }
       if (S.money - G.upgradeCost(p) > buffer) G.buyUpgrade(p); else break;
     }
+    // Repairs are not optional for the bot: fix both cars fully when affordable, else patch up.
+    [0, 1].forEach(function (k) {
+      if (!RCM.Mgmt.damageOf(k)) return;
+      mDmgRaces++;
+      var full = RCM.Mgmt.repairCost(k), part = RCM.Mgmt.repairCost(k, true);
+      if (S.money >= full) { mRepair += full; RCM.Mgmt.repair(k); } else if (S.money >= part) { mRepair += part; RCM.Mgmt.repair(k, true); }
+    });
     // upgrade drivers if much better is affordable
     runRace(botPrep(), true);
     totalRaces++;
@@ -180,6 +189,7 @@ for (var season = 0; season < 70; season++) {
   if (sum.legend) {
     var gAch = RCM.Goals.takeNew().reduce(function (a, x) { return a + x.money; }, 0);
     console.log('GOALS: objectives met ' + gMet + '/' + gTot + ', objective money ' + U.money(gGoal) + ' + achievements ' + U.money(gAch) + ' = ' + (100 * (gGoal + gAch) / gInc).toFixed(1) + '% of ' + U.money(gInc) + ' season income; achievements ' + Object.keys(G.state.ach).length + '/' + RCM.Goals.ACH.length);
+    console.log('MGMT: merch ' + U.money(mMerch) + ' = ' + (100 * mMerch / mRace).toFixed(1) + '% of race income; repairs ' + U.money(mRepair) + ' = ' + (100 * mRepair / mRace).toFixed(1) + '%; damaged car-races ' + mDmgRaces + '; fans ' + Math.round(G.state.fans) + ' (ref ' + RCM.Mgmt.fanRef() + ')');
     console.log('LEGEND after ' + (season + 1) + ' seasons, ' + totalRaces + ' races; workshop 10 at season ' + (ws10 || '-') + ', 20 at season ' + (ws20 || '-') + '; projects ' + nProj + ', rushed ' + nRush); break;
   }
   G.finishSeason(sum.canPromote && S.money > sum.nextEntry + G.costsPerRace().total * 4 ? 'promote' : 'stay');

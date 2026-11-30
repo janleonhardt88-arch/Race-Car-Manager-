@@ -8,6 +8,8 @@ RCM.Game = (function () {
 
   // Goals, achievements and hall of fame live in RCM.Goals (loaded after this file).
   function goals(fn, a, b, c) { return RCM.Goals ? RCM.Goals[fn](a, b, c) : null; }
+  // Management depth (damage, fans, transfers, team orders, junior team) lives in RCM.Mgmt.
+  function mg(fn, a, b, c) { return RCM.Mgmt ? RCM.Mgmt[fn](a, b, c) : null; }
 
   function cls() { return D.CLASSES[S.classIdx]; }
   function econ(ci) { return D.CLASSES[ci == null ? S.classIdx : ci].econ; }
@@ -311,7 +313,7 @@ RCM.Game = (function () {
     for (var i = 0; i < 3; i++) {
       var goalPos = r.pick([1, 3, 5, 8]);
       var risk = goalPos <= 3 ? 1.6 : goalPos <= 5 ? 1.0 : 0.6;
-      var base = e * 60 * (0.6 + S.rep / 90) * (1 + mktDeal(S.fac.marketing) * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2) * sf;
+      var base = e * 60 * (0.6 + S.rep / 90) * (1 + mktDeal(S.fac.marketing) * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2) * sf * (mg('sponsorMult') || 1);
       offers.push({
         id: 'sp' + U.uid(), name: r.pick(names), perRace: Math.round(base * (1.25 - risk * 0.25)),
         goal: goalPos, bonus: Math.round(base * BONUS_F * risk), seasons: r.int(1, 2), signing: Math.round(base * r.range(1, 3)), k: sf
@@ -396,6 +398,7 @@ RCM.Game = (function () {
     news(t('Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.', S.team.name, c.name));
     assignNemesis();
     goals('ensure');
+    mg('ensure');
     save();
     return S;
   }
@@ -557,6 +560,9 @@ RCM.Game = (function () {
           isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, spec: t.isPlayer ? specLevels() : (t.spec || null), teamSlot: slot, carNo: k,
           traits: (d.traits || []).slice(), nemesis: !!t.nemesis
         };
+        // Damage carried into this race (player cars), a small dip for rivals after a crash.
+        var dm = t.isPlayer ? mg('carDamage', k) : mg('aiDip', d.id);
+        if (dm) e.dmg = dm;
         e.ideal = ideal;
         if (t.isPlayer) {
           var p = prep[k] || {};
@@ -744,7 +750,8 @@ RCM.Game = (function () {
     // Running the car: free up to level 8, small at 9, steep for level-10 parts.
     for (k in S.car) car += Math.round(econ() * CAR_UP * Math.pow(S.car[k] / 10, CAR_UP_EXP));
     var upkeep = fac + car; // 'upkeep' = facilities + car running costs
-    return { drivers: drivers, staff: staff, upkeep: upkeep, facilities: fac, car: car, total: drivers + staff + upkeep };
+    var junior = mg('juniorCost') || 0;
+    return { drivers: drivers, staff: staff, upkeep: upkeep, facilities: fac, car: car, junior: junior, total: drivers + staff + upkeep + junior };
   }
 
   function sponsorIncome() { return S.sponsors.reduce(function (a, s) { return a + s.perRace; }, 0); }
@@ -796,11 +803,12 @@ RCM.Game = (function () {
   }
   function releaseFee(d) { return driverSalary(d) * 2; }
 
-  function hireDriver(id, seat) {
+  // fee: optional agreed signing fee (after a bidding war with a rival).
+  function hireDriver(id, seat, fee) {
     var d = null, idx = -1;
     S.market.forEach(function (m, i) { if (m.id === id) { d = m; idx = i; } });
     if (!d) return t('Driver not found.');
-    var fee = signingFee(d);
+    if (fee == null) fee = signingFee(d);
     var cur = S.drivers[seat];
     var total = fee + (cur ? releaseFee(cur) : 0);
     if (S.money < total) return t('Not enough money ({0} needed).', U.money(total));
@@ -809,6 +817,7 @@ RCM.Game = (function () {
     if (cur) { cur.contract = 1; S.market.push(cur); news(t('{0} has been released.', cur.name)); }
     d.morale = 70;
     delete d.free; delete d.formerTeam;
+    mg('onHire', d);
     S.drivers[seat] = d;
     news(t('{0} signs for {1}!', d.first + ' ' + d.last, S.team.name));
     goals('check', { type: 'buy' });
@@ -829,6 +838,8 @@ RCM.Game = (function () {
   function extendDriver(seat) {
     var d = S.drivers[seat];
     if (!d) return null;
+    var no = mg('extendBlock', d);
+    if (no) return no;
     var fee = Math.round(driverSalary(d) * 4);
     if (S.money < fee) return t('Not enough money.');
     S.money -= fee; d.contract += 2; d.morale = Math.min(100, d.morale + 10);
@@ -965,6 +976,8 @@ RCM.Game = (function () {
     if (spc) news(t('{0} at {1}: best finish {2}.', t(spc.name), trk.name, bestTxt) + (best === 1 ? ' ' + t('Trophy won!') : ''));
     else news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points));
     nemesisRace(res, report);
+    // Damage, fans and merchandise, team orders, junior team.
+    mg('onRace', res, report, spc);
 
     // Refresh some offers.
     var r = U.rng();
@@ -1104,6 +1117,7 @@ RCM.Game = (function () {
     var gres = goals('settle', { teamPos: sum.teamPos, nemWon: sum.nemesis ? sum.nemesis.won : null });
     if (gres) S.history[S.history.length - 1].goals = { met: gres.met, total: gres.total };
     goals('onSeasonEnd', sum);
+    mg('onSeasonEnd', sum, r);
 
     // Ageing, retirement, contracts.
     var expired = [];
@@ -1181,6 +1195,7 @@ RCM.Game = (function () {
       S.raceIdx = 0;
       S.standings = { drivers: {}, teams: {} };
     }
+    mg('onNewSeason', promoted);
     S.sponsors.forEach(function (sp) { if (sp.racesLeft <= 0) sp.racesLeft = 0; });
     // Drivers whose contract ran out stay available to re-sign without a fee.
     if (expired.length) S.market = expired.concat(S.market.filter(function (m) { return expired.indexOf(m) < 0; }));
@@ -1270,6 +1285,8 @@ RCM.Game = (function () {
       if (S.market) ensureFreeAgents(U.rng());
       // Achievements, career counters and board objectives (new).
       goals('ensure');
+      // Damage, fans, transfers, team orders, junior team (new).
+      mg('ensure');
       return S;
     } catch (e) { return null; }
   }
@@ -1365,7 +1382,7 @@ RCM.Game = (function () {
 
   return {
     get state() { return S; }, set state(v) { S = v; },
-    cls: cls, econ: econ, era: era, rating: rating, driverSalary: driverSalary, staffSalary: staffSalary,
+    cls: cls, econ: econ, era: era, rating: rating, driverSalary: driverSalary, driverValue: driverValue, staffSalary: staffSalary,
     newGame: newGame, load: load, save: save, hasSave: hasSave, deleteSave: deleteSave,
     allTeams: allTeams, liveryColors: liveryColors, teamById: teamById, buildEntries: buildEntries, engineerHint: engineerHint, rollWeather: rollWeather,
     setupIdeal: setupIdeal, practiceState: practiceState, practiceRun: practiceRun, planLaps: planLaps, makePlan: makePlan,
@@ -1377,7 +1394,8 @@ RCM.Game = (function () {
     sortedTeams: sortedTeams, sortedDrivers: sortedDrivers, seasonSummary: seasonSummary, finishSeason: finishSeason,
     entryFee: entryFee, loadLegacy: loadLegacy, saveLegacy: saveLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
     exportSave: exportSave, importSave: importSave, specialOf: specialOf, evCls: evCls, raceLaps: raceLaps, raceSeconds: raceSeconds,
-    news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver,
+    news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver, develop: develop, uniqueName: uniqueName, effDriver: effDriver,
+    AI_DRIVER_SPREAD: AI_DRIVER_SPREAD, PRIZE: PRIZE,
     traitsFor: traitsFor, traitDef: traitDef, hasTrait: hasTrait, traitPay: traitPay, moraleDelta: moraleDelta, addMorale: addMorale,
     nemesisTeam: nemesisTeam, nemesisH2H: nemesisH2H, assignNemesis: assignNemesis, nemesisBonus: nemesisBonus,
     specLevels: specLevels, researchCost: researchCost, buyResearch: buyResearch, respecCost: respecCost, respec: respec,

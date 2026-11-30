@@ -688,6 +688,30 @@ canvas.spr.hd { image-rendering: auto; }
 .hof-stats { display: flex; gap: 14px; font: 700 14px var(--ui); margin: 4px 0; }
 .hall-panel { padding-bottom: 24px; }
 
+/* ----- management: damage, fans, team orders, junior team ----- */
+.dmg-card { border-color: var(--accent2); }
+.dmg-row { padding: 4px 0 2px; border-bottom: 1px solid #2c2c44; }
+.dmg-row:last-of-type { border-bottom: none; }
+.dmg-top { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.dmg-bar { height: 8px; background: #0d0d16; border-radius: 4px; overflow: hidden; margin: 4px 0; }
+.dmg-bar i { display: block; height: 100%; background: var(--bad); }
+.dmg-bar i.light { background: var(--accent2); }
+.warn-c { color: var(--accent2); }
+.dmg-warn { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; padding: 4px 6px; background: #3a2418; border: 1px solid var(--accent2); border-radius: var(--r-sm); }
+.dmg-warn .btn-mini { min-height: 40px; white-space: nowrap; }
+.dmg-alert { margin: 8px 0 0; padding: 8px 10px; background: rgba(58, 36, 24, 0.92); border: 1px solid var(--accent2); border-radius: var(--r-sm); font-size: 13px; cursor: pointer; }
+.fan-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.fan-n { font-family: var(--pixel); font-size: 16px; color: var(--text); }
+.ord-line { margin: 6px 0 0; padding: 4px 6px; background: var(--bg2); border-radius: var(--r-sm); }
+.bid-ch { display: block; font: 600 12px var(--ui); text-transform: none; opacity: 0.8; margin-top: 2px; }
+.stripe-i { display: inline-block; width: 4px; height: 11px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
+.nowrap-el { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rival-mk .mk { border-top: 1px solid #2c2c44; }
+.jr-line { margin-top: 4px; }
+.jr-driver .traits { margin: 4px 0; display: block; }
+.jr-empty { text-align: center; }
+.danger-t { color: #ffb0b0; }
+
 </style>
 </head>
 <body>
@@ -814,6 +838,114 @@ RCM.I18N = (function () {
   } catch (e) { /* ignore */ }
 
   var DE = {
+    // ----- management: damage, fans, transfers, team orders, junior team -----
+    'CAR DAMAGE': 'SCHÄDEN AM AUTO',
+    'Car {0}': 'Auto {0}',
+    'About {0}% slower, breakdown risk +{1}%.': 'Etwa {0} % langsamer, Ausfallrisiko +{1} %.',
+    'Light damage: racing on is a gamble.': 'Leichter Schaden: Weiterfahren ist ein Glücksspiel.',
+    'REPAIR {0}': 'REPARIEREN {0}',
+    'PATCH UP {0}': 'FLICKEN {0}',
+    'Patching up fixes half the damage. Pit Garage and pit crew chief make repairs cheaper.': 'Flicken behebt den halben Schaden. Boxengarage und Boxenchef machen Reparaturen billiger.',
+    'Damage {0}%: about {1}% slower, more breakdowns.': 'Schaden {0} %: etwa {1} % langsamer, mehr Ausfälle.',
+    '+{0}% from heavy contact this race.': '+{0} % durch harte Zweikämpfe in diesem Rennen.',
+    '+{0}% from this race ({1}).': '+{0} % aus diesem Rennen ({1}).',
+    'Car damage: {0}. Repair in the CAR tab, or race on and gamble.': 'Schaden am Auto: {0}. Reparier es im Reiter AUTO oder fahr auf Risiko weiter.',
+    'Nothing to repair.': 'Nichts zu reparieren.',
+    'Car repaired!': 'Auto repariert!',
+    'FANS': 'FANS',
+    'Fans': 'Fans',
+    'last 5 races': 'letzte 5 Rennen',
+    'Merchandise per race': 'Fanartikel pro Rennen',
+    'Merchandise': 'Fanartikel',
+    'Merch prices': 'Preise für Fanartikel',
+    'LOW': 'NIEDRIG',
+    'NORMAL': 'NORMAL',
+    'HIGH': 'HOCH',
+    'Cheap shirts: less income now, more new fans.': 'Billige Shirts: jetzt weniger Einnahmen, dafür mehr neue Fans.',
+    'Normal prices: a fair balance.': 'Normale Preise: ein fairer Mittelweg.',
+    'Premium prices: more income now, but fans grow slowly and drift away faster.': 'Teure Preise: jetzt mehr Einnahmen, aber die Fangemeinde wächst langsam und schrumpft schneller.',
+    'Fans grow with good results, wins, trophies, beating the rivals, Fan Favourites and the Marketing Office, and slowly drift away after poor races. More fans mean better sponsor offers.': 'Fans kommen durch gute Ergebnisse, Siege, Pokale, Siege über die Rivalen, Publikumslieblinge und das Marketingbüro. Nach schwachen Rennen wenden sich langsam welche ab. Mehr Fans bedeuten bessere Sponsorangebote.',
+    'Status in team:': 'Rolle im Team:',
+    'Equal status': 'Gleichberechtigt',
+    'Number one': 'Nummer eins',
+    'Number two': 'Nummer zwei',
+    'Unhappy number two': 'Unzufriedene Nummer zwei',
+    'gave way {0}x': '{0}x zurückgesteckt',
+    'Leaves for {0} at season end': 'Wechselt zum Saisonende zu {0}',
+    'Refuses to extend': 'Will nicht verlängern',
+    '{0} was promised number-one status and still had to give way. Not happy.': '{0} wurde die Rolle als Nummer eins versprochen und musste trotzdem zurückstecken. Gar nicht gut.',
+    '{0} feels betrayed: equal treatment was promised. No contract extension with us.': '{0} fühlt sich verraten: Gleichbehandlung war versprochen. Keine Vertragsverlängerung bei uns.',
+    '{0} refuses to extend: too many team orders against them.': '{0} will nicht verlängern: zu viele Stallorders gegen sich.',
+    '{0} has already agreed to leave at the end of the season.': '{0} hat schon zugesagt, zum Saisonende zu gehen.',
+    '{0} accepts the team orders: the title proves the plan worked.': '{0} akzeptiert die Stallorder: Der Titel zeigt, dass der Plan aufgegangen ist.',
+    'BIDDING WAR': 'BIETERGEFECHT',
+    '{0} want {1} too. You can make one sealed offer:': '{0} wollen {1} auch. Du hast genau ein verdecktes Angebot:',
+    'Fee +15%: {0}': 'Ablöse +15 %: {0}',
+    'Big offer +40%: {0}': 'Großes Angebot +40 %: {0}',
+    'chance about {0}%': 'Chance etwa {0} %',
+    'WALK AWAY': 'VERZICHTEN',
+    'Reputation, a higher class and a better car than theirs improve your chances. If you lose, the driver joins them.': 'Ruf, eine höhere Klasse und ein besseres Auto als ihres erhöhen deine Chancen. Verlierst du, wechselt der Fahrer zu ihnen.',
+    'Offer accepted! The driver signs for us.': 'Angebot angenommen! Der Fahrer unterschreibt bei uns.',
+    '{0} offered more. The driver signs for them.': '{0} haben mehr geboten. Der Fahrer unterschreibt bei ihnen.',
+    '{0} signs for {1}. Our offer was not enough.': '{0} unterschreibt bei {1}. Unser Angebot hat nicht gereicht.',
+    'RIVAL DRIVERS': 'FAHRER DER KONKURRENZ',
+    'Hide': 'Ausblenden',
+    'Show ({0})': 'Zeigen ({0})',
+    'Buy a driver out of a rival team, at a premium on their value. The rival signs a replacement.': 'Kauf einen Fahrer aus einem anderen Team heraus, mit Aufschlag auf seinen Marktwert. Das Team holt sich Ersatz.',
+    'Buy-out {0}': 'Ablöse {0}',
+    'BUY → SEAT 1': 'KAUFEN → AUTO 1',
+    'BUY → SEAT 2': 'KAUFEN → AUTO 2',
+    'BUY OUT': 'HERAUSKAUFEN',
+    'Buy {0} out of {1} for {2}?': '{0} für {2} von {1} loseisen?',
+    '{0} will be released ({1}).': '{0} wird entlassen ({1}).',
+    'Transfer coup! {0} leaves {1} and signs for {2} ({3}).': 'Transfercoup! {0} verlässt {1} und unterschreibt bei {2} ({3}).',
+    '{0} joins {1}. Transfer fee: {2}.': '{0} wechselt zu {1}. Ablöse: {2}.',
+    '{0} leaves us for {1}, as agreed.': '{0} verlässt uns wie vereinbart Richtung {1}.',
+    'JUNIORS': 'JUNIOREN',
+    'JUNIOR': 'JUNIOR',
+    'JUNIOR TEAM': 'JUNIORTEAM',
+    'Unlocks in class {0}.': 'Wird in Klasse {0} freigeschaltet.',
+    'Run a junior squad in the {0}: two young drivers (age {1} or younger) race there after each of your races. They develop faster and can move up to your race team at any time, for free.': 'Betreib ein Juniorteam in der {0}: Zwei junge Fahrer (höchstens {1} Jahre alt) fahren dort nach jedem deiner Rennen. Sie entwickeln sich schneller und können jederzeit kostenlos in dein Rennteam aufrücken.',
+    'Setup fee': 'Gründungskosten',
+    'Running costs': 'Laufende Kosten',
+    '-{0}/race': '-{0}/Rennen',
+    'OPEN JUNIOR TEAM': 'JUNIORTEAM GRÜNDEN',
+    'First junior race after your next race.': 'Das erste Juniorrennen folgt nach deinem nächsten Rennen.',
+    'Running costs {0}/race': 'Laufende Kosten {0}/Rennen',
+    '{0} junior title': '{0} Juniortitel',
+    '{0} junior titles': '{0} Juniortitel',
+    'JUNIOR SEAT {0}: EMPTY': 'JUNIORPLATZ {0}: FREI',
+    'Sign a driver aged {0} or younger in the market (JUNIOR button), or give a hopeful kid a test.': 'Hol dir auf dem Markt einen Fahrer bis {0} Jahre (Knopf JUNIOR) oder gib einem hoffnungsvollen Kind einen Testtag.',
+    'UP → SEAT 1': 'INS AUTO 1',
+    'UP → SEAT 2': 'INS AUTO 2',
+    'JUNIOR STANDINGS': 'JUNIORENWERTUNG',
+    'A junior title brings reputation and a bonus from the board.': 'Ein Juniortitel bringt Ruf und eine Prämie vom Vorstand.',
+    'CLOSE JUNIOR TEAM': 'JUNIORTEAM AUFLÖSEN',
+    'Junior team': 'Juniorteam',
+    'Junior team prize money': 'Preisgeld Juniorteam',
+    'Junior team founded!': 'Juniorteam gegründet!',
+    'Close the junior team? Its drivers go back to the market.': 'Juniorteam auflösen? Die Fahrer gehen zurück auf den Markt.',
+    'Junior team closed.': 'Juniorteam aufgelöst.',
+    'Welcome to the junior team!': 'Willkommen im Juniorteam!',
+    'Promoted to the race team!': 'Ins Rennteam befördert!',
+    'Release {0} from the junior team?': '{0} aus dem Juniorteam entlassen?',
+    'Both junior seats are taken.': 'Beide Juniorplätze sind besetzt.',
+    'Junior drivers must be {0} or younger.': 'Juniorfahrer dürfen höchstens {0} Jahre alt sein.',
+    'Open the junior team first.': 'Gründe zuerst das Juniorteam.',
+    'The junior team unlocks in class {0}.': 'Das Juniorteam wird in Klasse {0} freigeschaltet.',
+    'Junior champions! The board pays {0} and our reputation grows.': 'Juniorenmeister! Der Vorstand zahlt {0} und unser Ruf wächst.',
+    'Junior team at {0}: {1}.': 'Juniorteam in {0}: {1}.',
+    'Junior team: no drivers, no race.': 'Juniorteam: keine Fahrer, kein Rennen.',
+    'Junior team: {0} in the championship.': 'Juniorteam: {0} in der Wertung.',
+    '{0} Academy': '{0} Akademie',
+    '{0} Juniors': '{0} Junioren',
+    '{0} DNF': '{0} ausgefallen',
+    '{0} P{1}': '{0} P{1}',
+    'The junior team has been closed.': 'Das Juniorteam wurde aufgelöst.',
+    '{0} joins the junior team.': '{0} kommt ins Juniorteam.',
+    '{0} moves up to the race team, {1} goes to the junior team.': '{0} rückt ins Rennteam auf, {1} geht ins Juniorteam.',
+    '{0} moves up to the race team.': '{0} rückt ins Rennteam auf.',
+    '{0} now runs a junior team in the {1}.': '{0} hat jetzt ein Juniorteam in der {1}.',
     // ----- goals, achievements, trophy cabinet, hall of fame -----
     'HALL OF FAME': 'RUHMESHALLE', 'TROPHIES': 'POKALE', 'BOARD OBJECTIVES': 'VORSTANDSZIELE',
     'Met objectives pay money, reputation and research points at season end. Missing all of them costs reputation.': 'Erreichte Ziele bringen am Saisonende Geld, Ruf und Forschungspunkte. Wer alle verfehlt, verliert Ruf.',
@@ -2068,6 +2200,10 @@ RCM.Sim = (function () {
   };
 
   // Driver traits (RCM.D.TRAITS) as a lookup map for the sim.
+  // Damage carried over from the last race (player cars, e.dmg 0..1): full
+  // damage costs this much top speed / grip / acceleration and raises the
+  // breakdown rate by fail x (1 + fail * dmg).
+  var DMG = { top: 0.035, grip: 0.03, acc: 0.04, fail: 1.5 };
   function traitMap(list) {
     var m = {};
     (list || []).forEach(function (id) { m[id] = 1; });
@@ -2157,6 +2293,9 @@ RCM.Sim = (function () {
     var grip = (1 + 0.016 * c.chassis + 0.013 * c.aero) * (1 + (s.w - 50) * 0.0002) * setupQ * dF;
     var acc = (1 + 0.025 * c.engine) * (1 + (s.g - 50) * 0.00012) * (1 - 0.07 * SETUP_WT.g * Math.abs(dv.g) / 100) * (1 + (d.pace - cls.tier) * 0.0015);
     var brk = (1 + 0.02 * c.chassis) * dF;
+    // Unrepaired damage (player cars only, 0..1): a bent car is slower everywhere.
+    var dm = e.dmg || 0;
+    if (dm > 0) { top *= 1 - DMG.top * dm; grip *= 1 - DMG.grip * dm; acc *= 1 - DMG.acc * dm; brk *= 1 - DMG.grip * dm; }
     return { top: top, grip: grip, acc: acc, brk: brk };
   }
 
@@ -2444,7 +2583,7 @@ RCM.Sim = (function () {
         if (!mate || mate.status !== 'run' || car.status !== 'run') return false;
         var front = car.d >= mate.d ? car : mate, back = front === car ? mate : car;
         if (arg === 'swap') { front.yielded = true; front.letBy = back; front.letT = 7; front.holdT = 0; back.holdT = 0; log(line(r, 'swap', front.e.name, back.e.name), 'info', front); }
-        else if (arg === 'hold') { back.holdT = 15; front.holdT = 15; front.letBy = null; front.letT = 0; }
+        else if (arg === 'hold') { back.holdT = 15; front.holdT = 15; front.letBy = null; front.letT = 0; back.heldBack = true; }
         return true;
       }
       if (cmd === 'pitgame') {
@@ -2750,6 +2889,7 @@ RCM.Sim = (function () {
               car.latT = blocker.lat > 0 ? -0.75 : 0.75;
             } else if (!holding && cls.contact && r.chance(0.12 * (car.tr.hothead ? TR.hotContact : 1))) {
               car.v *= 0.86; blocker.v *= 0.9; car.sparks = 0.5; blocker.sparks = 0.5;
+              car.contacts = (car.contacts || 0) + 1; blocker.contacts = (blocker.contacts || 0) + 1;
               if (rules.shield) { car.shield -= 8; blocker.shield -= 10; }
               if (car.e.isPlayer || blocker.e.isPlayer || r.chance(0.3)) {
                 var nemC = (car.e.isPlayer && blocker.e.nemesis) || (car.e.nemesis && blocker.e.isPlayer);
@@ -2808,7 +2948,7 @@ RCM.Sim = (function () {
             car.v = Math.min(car.v, blocker.v * 0.92);
             car.sparks = 0.4; blocker.sparks = 0.3; blocker.v *= 0.97;
             if (rules.shield) car.shield -= dt * 25;
-            if (!car.bumpT || t - car.bumpT > 2) { car.bumpT = t; log(line(r, 'contact', car.e.name, blocker.e.name), 'contact', car); }
+            if (!car.bumpT || t - car.bumpT > 2) { car.bumpT = t; car.contacts = (car.contacts || 0) + 1; log(line(r, 'contact', car.e.name, blocker.e.name), 'contact', car); }
           }
         }
         if (car.status === 'pit' && car.pitPhase === 2) car.v = 0;
@@ -2921,6 +3061,7 @@ RCM.Sim = (function () {
           var perRace = 0.045 * (1 - relL * 0.075) * (cls.reliabilityStress || 1) * (car.mode === 2 ? 1.5 : 1) * (car.turboT > 0 ? 2 : 1);
           if (car.e.crewRel) perRace *= car.e.crewRel;
           perRace *= car.sx.fail;
+          if (car.e.dmg) perRace *= 1 + DMG.fail * car.e.dmg;
           if (r.chance(perRace / state.seconds * dt)) {
             if (r.chance(0.55)) retire(car, 'Mechanical', 'failure');
             else { car.power = 0.86; log(line(r, 'powerLoss', car.e.name), 'bad', car); }
@@ -3030,7 +3171,7 @@ RCM.Sim = (function () {
           id: c.id, pos: k + 1, name: c.e.name, teamId: c.e.teamId, isPlayer: !!c.e.isPlayer,
           dnf: c.status === 'dnf' ? c.dnf : null, time: c.finishT, gap: c.status === 'fin' ? c.finishT - winT : null,
           best: c.best, pits: c.pits, grid: c.grid, mistakes: c.mistakes, overtakes: c.overtakes, lapped: !!c.lapped,
-          fastest: state.fastest.id === c.id, yielded: !!c.yielded,
+          fastest: state.fastest.id === c.id, yielded: !!c.yielded, heldBack: !!c.heldBack, contacts: c.contacts || 0,
           // Debrief data (shown for the player's cars).
           setupDev: setupDev(c.e, track), pitLaps: c.pitLaps.slice(), fuelOut: c.fuelOut, qmode: c.e.qmode || null,
           stints: c.stints.map(function (s, k) { return { tyre: s.tyre, from: s.from, to: s.to || Math.max(s.from, Math.min(state.laps, c.lap + (c.status === 'dnf' ? 1 : 0))), wear: s.wear, cliff: s.cliff }; })
@@ -3172,7 +3313,7 @@ RCM.Sim = (function () {
     return base / withS - 1;
   }
 
-  return { create: create, gridOrder: gridOrder, factors: factors, specFx: specFx, specGain: specGain, trackTw: trackTw, normSetup: normSetup, setupDev: setupDev, practiceLap: practiceLap,
+  return { DMG: DMG, create: create, gridOrder: gridOrder, factors: factors, specFx: specFx, specGain: specGain, trackTw: trackTw, normSetup: normSetup, setupDev: setupDev, practiceLap: practiceLap,
     pushRisk: pushRisk, TRAIT_FX: TR, practiceK: practiceK, qualiGrid: qualiGrid, refSoloLap: refSoloLap, DISPLAY_FACTOR: DISPLAY_FACTOR, CAR_GAP: CAR_GAP };
 })();
 
@@ -3188,6 +3329,8 @@ RCM.Game = (function () {
 
   // Goals, achievements and hall of fame live in RCM.Goals (loaded after this file).
   function goals(fn, a, b, c) { return RCM.Goals ? RCM.Goals[fn](a, b, c) : null; }
+  // Management depth (damage, fans, transfers, team orders, junior team) lives in RCM.Mgmt.
+  function mg(fn, a, b, c) { return RCM.Mgmt ? RCM.Mgmt[fn](a, b, c) : null; }
 
   function cls() { return D.CLASSES[S.classIdx]; }
   function econ(ci) { return D.CLASSES[ci == null ? S.classIdx : ci].econ; }
@@ -3491,7 +3634,7 @@ RCM.Game = (function () {
     for (var i = 0; i < 3; i++) {
       var goalPos = r.pick([1, 3, 5, 8]);
       var risk = goalPos <= 3 ? 1.6 : goalPos <= 5 ? 1.0 : 0.6;
-      var base = e * 60 * (0.6 + S.rep / 90) * (1 + mktDeal(S.fac.marketing) * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2) * sf;
+      var base = e * 60 * (0.6 + S.rep / 90) * (1 + mktDeal(S.fac.marketing) * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2) * sf * (mg('sponsorMult') || 1);
       offers.push({
         id: 'sp' + U.uid(), name: r.pick(names), perRace: Math.round(base * (1.25 - risk * 0.25)),
         goal: goalPos, bonus: Math.round(base * BONUS_F * risk), seasons: r.int(1, 2), signing: Math.round(base * r.range(1, 3)), k: sf
@@ -3576,6 +3719,7 @@ RCM.Game = (function () {
     news(t('Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.', S.team.name, c.name));
     assignNemesis();
     goals('ensure');
+    mg('ensure');
     save();
     return S;
   }
@@ -3737,6 +3881,9 @@ RCM.Game = (function () {
           isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, spec: t.isPlayer ? specLevels() : (t.spec || null), teamSlot: slot, carNo: k,
           traits: (d.traits || []).slice(), nemesis: !!t.nemesis
         };
+        // Damage carried into this race (player cars), a small dip for rivals after a crash.
+        var dm = t.isPlayer ? mg('carDamage', k) : mg('aiDip', d.id);
+        if (dm) e.dmg = dm;
         e.ideal = ideal;
         if (t.isPlayer) {
           var p = prep[k] || {};
@@ -3924,7 +4071,8 @@ RCM.Game = (function () {
     // Running the car: free up to level 8, small at 9, steep for level-10 parts.
     for (k in S.car) car += Math.round(econ() * CAR_UP * Math.pow(S.car[k] / 10, CAR_UP_EXP));
     var upkeep = fac + car; // 'upkeep' = facilities + car running costs
-    return { drivers: drivers, staff: staff, upkeep: upkeep, facilities: fac, car: car, total: drivers + staff + upkeep };
+    var junior = mg('juniorCost') || 0;
+    return { drivers: drivers, staff: staff, upkeep: upkeep, facilities: fac, car: car, junior: junior, total: drivers + staff + upkeep + junior };
   }
 
   function sponsorIncome() { return S.sponsors.reduce(function (a, s) { return a + s.perRace; }, 0); }
@@ -3976,11 +4124,12 @@ RCM.Game = (function () {
   }
   function releaseFee(d) { return driverSalary(d) * 2; }
 
-  function hireDriver(id, seat) {
+  // fee: optional agreed signing fee (after a bidding war with a rival).
+  function hireDriver(id, seat, fee) {
     var d = null, idx = -1;
     S.market.forEach(function (m, i) { if (m.id === id) { d = m; idx = i; } });
     if (!d) return t('Driver not found.');
-    var fee = signingFee(d);
+    if (fee == null) fee = signingFee(d);
     var cur = S.drivers[seat];
     var total = fee + (cur ? releaseFee(cur) : 0);
     if (S.money < total) return t('Not enough money ({0} needed).', U.money(total));
@@ -3989,6 +4138,7 @@ RCM.Game = (function () {
     if (cur) { cur.contract = 1; S.market.push(cur); news(t('{0} has been released.', cur.name)); }
     d.morale = 70;
     delete d.free; delete d.formerTeam;
+    mg('onHire', d);
     S.drivers[seat] = d;
     news(t('{0} signs for {1}!', d.first + ' ' + d.last, S.team.name));
     goals('check', { type: 'buy' });
@@ -4009,6 +4159,8 @@ RCM.Game = (function () {
   function extendDriver(seat) {
     var d = S.drivers[seat];
     if (!d) return null;
+    var no = mg('extendBlock', d);
+    if (no) return no;
     var fee = Math.round(driverSalary(d) * 4);
     if (S.money < fee) return t('Not enough money.');
     S.money -= fee; d.contract += 2; d.morale = Math.min(100, d.morale + 10);
@@ -4145,6 +4297,8 @@ RCM.Game = (function () {
     if (spc) news(t('{0} at {1}: best finish {2}.', t(spc.name), trk.name, bestTxt) + (best === 1 ? ' ' + t('Trophy won!') : ''));
     else news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points));
     nemesisRace(res, report);
+    // Damage, fans and merchandise, team orders, junior team.
+    mg('onRace', res, report, spc);
 
     // Refresh some offers.
     var r = U.rng();
@@ -4284,6 +4438,7 @@ RCM.Game = (function () {
     var gres = goals('settle', { teamPos: sum.teamPos, nemWon: sum.nemesis ? sum.nemesis.won : null });
     if (gres) S.history[S.history.length - 1].goals = { met: gres.met, total: gres.total };
     goals('onSeasonEnd', sum);
+    mg('onSeasonEnd', sum, r);
 
     // Ageing, retirement, contracts.
     var expired = [];
@@ -4361,6 +4516,7 @@ RCM.Game = (function () {
       S.raceIdx = 0;
       S.standings = { drivers: {}, teams: {} };
     }
+    mg('onNewSeason', promoted);
     S.sponsors.forEach(function (sp) { if (sp.racesLeft <= 0) sp.racesLeft = 0; });
     // Drivers whose contract ran out stay available to re-sign without a fee.
     if (expired.length) S.market = expired.concat(S.market.filter(function (m) { return expired.indexOf(m) < 0; }));
@@ -4450,6 +4606,8 @@ RCM.Game = (function () {
       if (S.market) ensureFreeAgents(U.rng());
       // Achievements, career counters and board objectives (new).
       goals('ensure');
+      // Damage, fans, transfers, team orders, junior team (new).
+      mg('ensure');
       return S;
     } catch (e) { return null; }
   }
@@ -4545,7 +4703,7 @@ RCM.Game = (function () {
 
   return {
     get state() { return S; }, set state(v) { S = v; },
-    cls: cls, econ: econ, era: era, rating: rating, driverSalary: driverSalary, staffSalary: staffSalary,
+    cls: cls, econ: econ, era: era, rating: rating, driverSalary: driverSalary, driverValue: driverValue, staffSalary: staffSalary,
     newGame: newGame, load: load, save: save, hasSave: hasSave, deleteSave: deleteSave,
     allTeams: allTeams, liveryColors: liveryColors, teamById: teamById, buildEntries: buildEntries, engineerHint: engineerHint, rollWeather: rollWeather,
     setupIdeal: setupIdeal, practiceState: practiceState, practiceRun: practiceRun, planLaps: planLaps, makePlan: makePlan,
@@ -4557,7 +4715,8 @@ RCM.Game = (function () {
     sortedTeams: sortedTeams, sortedDrivers: sortedDrivers, seasonSummary: seasonSummary, finishSeason: finishSeason,
     entryFee: entryFee, loadLegacy: loadLegacy, saveLegacy: saveLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
     exportSave: exportSave, importSave: importSave, specialOf: specialOf, evCls: evCls, raceLaps: raceLaps, raceSeconds: raceSeconds,
-    news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver,
+    news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver, develop: develop, uniqueName: uniqueName, effDriver: effDriver,
+    AI_DRIVER_SPREAD: AI_DRIVER_SPREAD, PRIZE: PRIZE,
     traitsFor: traitsFor, traitDef: traitDef, hasTrait: hasTrait, traitPay: traitPay, moraleDelta: moraleDelta, addMorale: addMorale,
     nemesisTeam: nemesisTeam, nemesisH2H: nemesisH2H, assignNemesis: assignNemesis, nemesisBonus: nemesisBonus,
     specLevels: specLevels, researchCost: researchCost, buyResearch: buyResearch, respecCost: respecCost, respec: respec,
@@ -4912,6 +5071,515 @@ RCM.Goals = (function () {
 
 </script>
   <script>
+// Management depth: car damage and repairs, fans and merchandise, rival bids,
+// poaching and buy-outs on the driver market, team orders with consequences,
+// and the junior team. State logic only (no DOM), so it also runs in node.
+//
+// State (all optional in old saves, filled in by ensure()):
+//   S.dmg     [car 1 %, car 2 %] damage carried into the next race (0..100)
+//   S.aiDip   { driverId: 0..1 } small one-race dip for rivals after a crash
+//   S.fans    fan count; S.fanHist last values (trend); S.merch 'low'|'mid'|'high'
+//   S.no1     driver id promised number-one status (or null)
+//   S.junior  null or { open, ci, drivers: [d|null, d|null], field, pts, races, last, titles, opened }
+//   driver.to { y: yields ordered, h: held back, dem: demand made, promise, poach } (this season)
+//   driver.noExtend (refuses to extend), driver.leaving (team id it joins at season end),
+//   driver.bid (market: rival bid { teamId, name } or null once rolled)
+RCM.Mgmt = (function () {
+  var U = RCM.U, D = RCM.D;
+  var G = function () { return RCM.Game; };
+  var S = function () { return RCM.Game.state; };
+  var t = function () { return RCM.t.apply(null, arguments); };
+  function econ(ci) { return G().econ(ci); }
+  function news(x) { G().news(x); }
+  function rating(d) { return G().rating(d); }
+  function addMorale(d, v) { G().addMorale(d, v); }
+  function seatOf(id) { var s = S(); for (var i = 0; i < s.drivers.length; i++) if (s.drivers[i] && s.drivers[i].id === id) return i; return -1; }
+  function mateOf(d) { var s = S(); return s.drivers.filter(function (x) { return x && x !== d; })[0] || null; }
+  function aiTeam(id) { return (S().ai || []).filter(function (x) { return x.id === id; })[0] || null; }
+
+  // ---------- 1. damage & repairs ----------
+  // Damage added by a race result (min..max %), heavy contact on top.
+  var DMG_ADD = { Crash: [35, 55], Destroyed: [45, 65], Mechanical: [20, 30] };
+  var CONTACT_DMG = 5, CONTACT_MAX = 15, LIGHT = 25, REPAIR_K = 1.6, PATCH_K = 0.8;
+  function dmg() { var s = S(); if (!Array.isArray(s.dmg)) s.dmg = [0, 0]; return s.dmg; }
+  function damageOf(k) { return Math.round(dmg()[k] || 0); }
+  function carDamage(k) { var v = dmg()[k] || 0; return v > 0 ? v / 100 : 0; }
+  function anyDamage() { return dmg().some(function (v) { return v > 0; }); }
+  function isLight(k) { var v = damageOf(k); return v > 0 && v < LIGHT; }
+  // Pit Garage (up to -35%) and pit crew chief (-2.5% per rating point) make repairs cheaper.
+  function repairDisc() {
+    var s = S(), pit = (s.fac.pitlane - 1) / (D.FACILITY_MAX - 1), crew = s.staff.crew ? s.staff.crew.rating : 1;
+    return (1 - 0.35 * pit) * (1 - crew * 0.025);
+  }
+  // partial: the cheap patch-up fixes half the damage at a lower rate.
+  function repairCost(k, partial) {
+    var v = damageOf(k);
+    if (v <= 0) return 0;
+    var fix = partial ? Math.ceil(v / 2) : v;
+    return Math.max(1, Math.round(econ() * REPAIR_K * fix * repairDisc() * (partial ? PATCH_K : 1)));
+  }
+  function repair(k, partial) {
+    var s = S(), v = damageOf(k);
+    if (v <= 0) return t('Nothing to repair.');
+    var c = repairCost(k, partial);
+    if (s.money < c) return t('Not enough money.');
+    s.money -= c;
+    dmg()[k] = partial ? v - Math.ceil(v / 2) : 0;
+    G().save();
+    return null;
+  }
+  // Rough effect for the player: lap time and breakdown risk.
+  function damageEffect(k) {
+    var v = carDamage(k);
+    return { pace: Math.round(v * (RCM.Sim.DMG.top + RCM.Sim.DMG.grip) / 2 * 1000) / 10, fail: Math.round(v * RCM.Sim.DMG.fail * 100) };
+  }
+  function aiDip(id) { var s = S(); return (s && s.aiDip && s.aiDip[id]) || 0; }
+  function raceDamage(res, report) {
+    var s = S(), d = dmg();
+    report.damage = [];
+    res.forEach(function (rr) {
+      if (!rr.isPlayer) return;
+      var k = seatOf(rr.id);
+      if (k < 0) return;
+      var add = 0, cause = null, rg = DMG_ADD[rr.dnf];
+      if (rg) { add = U.R.int(rg[0], rg[1]); cause = rr.dnf; }
+      var c = rr.contacts || 0;
+      if (c >= 2) { add += Math.min(CONTACT_MAX, (c - 1) * CONTACT_DMG); cause = cause || 'Contact'; }
+      if (!add) return;
+      d[k] = U.clamp(Math.round((d[k] || 0) + add), 0, 100);
+      report.damage.push({ k: k, name: rr.name, add: add, total: d[k], cause: cause });
+    });
+    // Rivals: no bookkeeping, just a small dip in their next race after a crash.
+    s.aiDip = {};
+    res.forEach(function (rr) {
+      if (rr.isPlayer || (rr.dnf !== 'Crash' && rr.dnf !== 'Destroyed')) return;
+      if (U.R.chance(0.6)) s.aiDip[rr.id] = Math.round(U.R.range(0.1, 0.25) * 100) / 100;
+    });
+  }
+
+  // ---------- 2. fans & merchandise ----------
+  // A "normal" fan base for a class; merch income and growth are relative to it.
+  function fanRef(ci) { return Math.round(150 * Math.pow(econ(ci == null ? S().classIdx : ci), 0.8)); }
+  var MERCH_K = 56, CHURN = 0.012;
+  var PRICE = { low: { inc: 0.65, gain: 1.4, churn: 0 }, mid: { inc: 1, gain: 1, churn: 0 }, high: { inc: 1.4, gain: 0.6, churn: 0.006 } };
+  function price() { return PRICE[S().merch] || PRICE.mid; }
+  function fanRatio() { var s = S(); return s && s.fans != null ? s.fans / fanRef() : 1; }
+  function merchIncome() { return Math.round(econ() * MERCH_K * Math.pow(Math.max(0, fanRatio()), 0.6) * price().inc); }
+  // Sponsors pay more for a big fan base: -12% with no fans, about level with
+  // a normal fan base, -2% at four times normal (balanced against merch income).
+  var SP_FAN = [0.87, 0.1];
+  function sponsorMult() { var s = S(); if (!s || s.fans == null) return 1; return SP_FAN[0] + SP_FAN[1] * Math.min(1, fanRatio() / 4); }
+  function addFans(pctOfRef) { var s = S(); s.fans = Math.max(10, Math.round(s.fans + fanRef() * pctOfRef)); }
+  function setMerch(p) { if (!PRICE[p]) return t('Not found.'); S().merch = p; G().save(); return null; }
+  // Fans gained (or lost) since n races ago.
+  function fanTrend(n) { var h = S().fanHist || []; if (!h.length) return 0; var a = h[Math.max(0, h.length - 1 - (n || 1))]; return S().fans - a; }
+  function raceFans(res, report, spc) {
+    var s = S(), p = price();
+    var best = Math.min.apply(null, report.positions.length ? report.positions : [99]);
+    var pct = best === 1 ? 0.07 : best <= 3 ? 0.045 : best <= 6 ? 0.025 : best <= 10 ? 0.01 : best === 99 ? -0.015 : -0.005;
+    if (spc && report.trophy) pct += 0.05;
+    if (report.nemesis && report.nemesis.won) pct += 0.015;
+    res.forEach(function (rr) {
+      if (!rr.isPlayer || !(rr.points > 0 || (spc && rr.pos <= 3 && !rr.dnf))) return;
+      var d = s.drivers[seatOf(rr.id)];
+      if (d && G().hasTrait(d, 'fan')) pct += 0.015;
+    });
+    var mkt = 1 + 0.02 * (s.fac.marketing - 1);
+    var gain = pct > 0 ? fanRef() * pct * mkt * p.gain : fanRef() * pct;
+    var before = s.fans;
+    // Merchandise is sold to the fans we had going into the race.
+    report.merch = merchIncome();
+    s.money += report.merch;
+    s.fans = Math.max(10, Math.round(s.fans + gain - s.fans * (CHURN + p.churn)));
+    report.fans = s.fans - before;
+    s.fanHist = (s.fanHist || []).concat([before]).slice(-8);
+  }
+
+  // ---------- 3. driver market: bids, poaching, buy-outs ----------
+  // A rival may bid for a wanted driver (above the class average, with a fee).
+  // No scouts at the soapbox derby: bidding wars start in the second class.
+  var BID_P = 0.4, RAISE = [0.15, 0.4];
+  function wanted(d) { return !d.free && S().classIdx >= 1 && rating(d) >= G().cls().tier + 1; }
+  function bidTeam() {
+    var s = S(), nt = G().nemesisTeam();
+    if (nt && U.R.chance(0.5)) return nt;
+    var pool = s.ai.filter(function (x) { return x.strength >= 0.45; });
+    return U.R.pick(pool.length ? pool : s.ai);
+  }
+  // Rolled once per driver (walking away and coming back shows the same rival).
+  function bidFor(d, force) {
+    if (!d || d.free) return null;
+    if (force || d.bid === undefined) {
+      var tm = (force || (wanted(d) && U.R.chance(BID_P))) && S().ai.length ? bidTeam() : null;
+      d.bid = tm ? { teamId: tm.id, name: tm.name } : null;
+    }
+    if (d.bid && !aiTeam(d.bid.teamId)) d.bid = null;
+    return d.bid;
+  }
+  function carAvg(car) { var n = 0, k = 0; for (var p in car) { n += car[p]; k++; } return k ? n / k : 0; }
+  // Chance that our one sealed offer wins: the size of the raise, our
+  // reputation, the class and a better car help; a strong rival hurts.
+  function bidChance(d, ri) {
+    var s = S(), tm = aiTeam(d.bid.teamId);
+    var p = (ri ? 0.7 : 0.42) + (s.rep - 40) / 250 + s.classIdx * 0.008;
+    if (tm) p += (carAvg(s.car) - carAvg(tm.car)) * 0.05 - (tm.strength - 0.5) * 0.2;
+    return U.clamp(Math.round(p * 100) / 100, 0.1, 0.92);
+  }
+  function bidFee(d, ri) { return Math.round(G().signingFee(d) * (1 + RAISE[ri ? 1 : 0])); }
+  // Returns { won, err, team }. On a win the driver is signed for the raised fee.
+  function resolveBid(id, seat, ri) {
+    var s = S(), d = s.market.filter(function (m) { return m.id === id; })[0];
+    if (!d || !d.bid) return { err: t('Driver not found.') };
+    var fee = bidFee(d, ri), cur = s.drivers[seat], total = fee + (cur ? G().releaseFee(cur) : 0);
+    if (s.money < total) return { err: t('Not enough money ({0} needed).', U.money(total)) };
+    var tm = aiTeam(d.bid.teamId);
+    if (U.R.chance(bidChance(d, ri))) {
+      var err = G().hireDriver(id, seat, fee);
+      return { won: !err, err: err, team: d.bid ? d.bid.name : '' };
+    }
+    s.market = s.market.filter(function (m) { return m !== d; });
+    var name = d.bid.name;
+    if (tm) joinAI(d, tm);
+    news(t('{0} signs for {1}. Our offer was not enough.', d.first + ' ' + d.last, name));
+    G().save();
+    return { won: false, team: name };
+  }
+  // A driver moves to a rival team, replacing its weakest driver.
+  function joinAI(d, tm) {
+    var wi = 0;
+    tm.drivers.forEach(function (x, i) { if (rating(x) < rating(tm.drivers[wi])) wi = i; });
+    ['to', 'noExtend', 'leaving', 'bid', 'free', 'formerTeam'].forEach(function (k) { delete d[k]; });
+    d.contract = Math.max(2, d.contract || 0);
+    tm.drivers[wi] = d;
+    if (S().no1 === d.id) S().no1 = null;
+  }
+  function freshAIDriver(tm) {
+    var nd = G().genDriver(U.R, G().cls().tier, { bias: (tm.strength - 0.5) * G().AI_DRIVER_SPREAD, spread: 4 });
+    G().uniqueName(nd, U.R);
+    return nd;
+  }
+  // Poaching: our driver with one season left or low morale draws offers.
+  function poachCandidate() {
+    var s = S();
+    if (!s.ai || !s.ai.length || s.pending) return null;
+    return s.drivers.filter(function (d) { return d && !d.leaving && !(d.to && d.to.poach) && (d.contract <= 1 || d.morale < 35); })[0] || null;
+  }
+  function sellFee(d) { return Math.round(G().driverValue(d) * 0.9); }
+  // Sell a driver to a rival now: transfer fee in, seat empty.
+  function sellToRival(d, teamId) {
+    var s = S(), k = seatOf(d.id), tm = aiTeam(teamId);
+    if (k < 0) return t('Driver not found.');
+    var fee = sellFee(d);
+    s.money += fee;
+    s.drivers[k] = null;
+    if (tm) joinAI(d, tm);
+    news(t('{0} joins {1}. Transfer fee: {2}.', d.first + ' ' + d.last, tm ? tm.name : '?', U.money(fee)));
+    G().save();
+    return null;
+  }
+  // Buy-out of a rival team's driver, at a premium over the market value.
+  function buyoutFee(d, tm) { return Math.round(G().driverValue(d) * (tm && tm.nemesis ? 2 : 1.6)); }
+  function rivalDrivers() {
+    var out = [];
+    (S().ai || []).forEach(function (tm) { tm.drivers.forEach(function (d) { out.push({ d: d, tm: tm, fee: buyoutFee(d, tm) }); }); });
+    return out.sort(function (a, b) { return rating(b.d) - rating(a.d); });
+  }
+  function buyOut(id, seat) {
+    var s = S(), tm = null, i = -1;
+    s.ai.forEach(function (x) { x.drivers.forEach(function (d, j) { if (d.id === id) { tm = x; i = j; } }); });
+    if (!tm) return t('Driver not found.');
+    var d = tm.drivers[i], fee = buyoutFee(d, tm), cur = s.drivers[seat];
+    var total = fee + (cur ? G().releaseFee(cur) : 0);
+    if (s.money < total) return t('Not enough money ({0} needed).', U.money(total));
+    s.money -= total;
+    tm.drivers[i] = freshAIDriver(tm);
+    if (cur) { cur.contract = 1; s.market.push(cur); news(t('{0} has been released.', cur.name)); }
+    d.contract = Math.max(2, d.contract || 0); d.morale = 70;
+    onHire(d);
+    s.drivers[seat] = d;
+    news(t('Transfer coup! {0} leaves {1} and signs for {2} ({3}).', d.first + ' ' + d.last, tm.name, s.team.name, U.money(fee)));
+    G().save();
+    return null;
+  }
+  function onHire(d) { ['to', 'noExtend', 'leaving', 'bid'].forEach(function (k) { delete d[k]; }); }
+  function extendBlock(d) {
+    if (d.leaving) return t('{0} has already agreed to leave at the end of the season.', d.name);
+    if (d.noExtend) return t('{0} refuses to extend: too many team orders against them.', d.name);
+    return null;
+  }
+
+  // ---------- 4. team orders ----------
+  function ord(d) { if (!d.to || typeof d.to !== 'object') d.to = { y: 0, h: 0 }; return d.to; }
+  // Times this driver lost out to team orders this season (yielded or held back).
+  function slighted(d) { var o = d && d.to; return o ? (o.y || 0) + (o.h || 0) : 0; }
+  // 'equal' | 'no1' | 'no2' | 'unhappy2'
+  function teamStatus(d) {
+    var s = S(), m = mateOf(d);
+    if (!d || !m) return 'equal';
+    if (s.no1 === d.id) return 'no1';
+    var g = slighted(d) - slighted(m);
+    if (s.no1 === m.id || g >= 2) return d.morale < 50 || d.noExtend ? 'unhappy2' : 'no2';
+    if (g <= -2) return 'no1';
+    return 'equal';
+  }
+  var STATUS_TXT = { equal: 'Equal status', no1: 'Number one', no2: 'Number two', unhappy2: 'Unhappy number two' };
+  function statusText(d) { return t(STATUS_TXT[teamStatus(d)]); }
+  function raceOrders(res) {
+    var s = S();
+    res.forEach(function (rr) {
+      if (!rr.isPlayer || !(rr.yielded || rr.heldBack)) return;
+      var d = s.drivers[seatOf(rr.id)];
+      if (!d) return;
+      var o = ord(d), m = mateOf(d);
+      if (rr.yielded) o.y++;
+      if (rr.heldBack) o.h++;
+      if (s.no1 === d.id) {
+        addMorale(d, -8);
+        news(t('{0} was promised number-one status and still had to give way. Not happy.', d.name));
+      } else if (m && slighted(d) - slighted(m) >= 2) addMorale(d, -3); // Diva x2, Team Player x0.5
+      if (o.promise) {
+        o.promise = false; d.noExtend = true; addMorale(d, -6);
+        news(t('{0} feels betrayed: equal treatment was promised. No contract extension with us.', d.name));
+      }
+    });
+  }
+  // A clearly faster driver (more points) who keeps losing out demands equal treatment.
+  function demandCandidate() {
+    var s = S();
+    if (s.pending) return null;
+    var st = s.standings.drivers;
+    return s.drivers.filter(function (d) {
+      var m = d && mateOf(d);
+      if (!m || (d.to && d.to.dem) || d.noExtend || d.leaving) return false;
+      if (slighted(d) < 3 || slighted(d) - slighted(m) < 2) return false;
+      var a = (st[d.id] || { pts: 0 }).pts, b = (st[m.id] || { pts: 0 }).pts;
+      return a >= b * 1.15 + 4;
+    })[0] || null;
+  }
+
+  // ---------- 5. junior team ----------
+  var JR_FROM = 2, JR_AGE = 20, JR_GROW = 1.4;
+  function juniorUnlocked() { return S().classIdx >= JR_FROM; }
+  function juniorClass() { return Math.max(0, S().classIdx - JR_FROM); }
+  function junior() { var j = S().junior; return j && j.open ? j : null; }
+  function juniorOpenFee() { return Math.round(econ() * 250); }
+  function juniorCost() { var s = S(); return s && s.junior && s.junior.open ? Math.round(econ() * 30) : 0; }
+  // A little prize money: a dominant junior team about pays for itself.
+  function juniorPrize(pos) { return Math.round(econ(juniorClass()) * 60 * (G().PRIZE[pos - 1] || 0.1)); }
+  function genField() {
+    // The other academies also field young talent: between the junior class
+    // level and our own class level, so juniors signed from our market get a fight.
+    var s = S(), tier = (D.CLASSES[juniorClass()].tier + G().cls().tier) / 2, r = U.R;
+    var names = (s.ai || []).map(function (x) { return { n: x.name, c1: x.c1 }; });
+    while (names.length < 5) names.push({ n: 'Team ' + (names.length + 1), c1: '#888' });
+    return names.slice(0, 5).map(function (nm, i) {
+      var b = [5, 2.5, 0, -2.5, -5][i];
+      return { name: nm.n, c1: nm.c1, pts: 0, drv: [0, 1].map(function () { return { name: r.pick(D.FIRST).charAt(0) + '. ' + r.pick(D.LAST), r: Math.round(tier + b + r.gauss() * 4) }; }) };
+    });
+  }
+  function openJunior() {
+    var s = S();
+    if (!juniorUnlocked()) return t('The junior team unlocks in class {0}.', JR_FROM + 1);
+    if (junior()) return null;
+    var fee = juniorOpenFee();
+    if (s.money < fee) return t('Not enough money.');
+    s.money -= fee;
+    var old = s.junior || {};
+    s.junior = { open: true, ci: juniorClass(), drivers: [null, null], field: genField(), pts: 0, races: 0, last: null, titles: old.titles || 0, opened: s.year };
+    news(t('{0} now runs a junior team in the {1}.', s.team.name, D.CLASSES[s.junior.ci].name));
+    G().save();
+    return null;
+  }
+  function closeJunior() {
+    var s = S(), j = junior();
+    if (!j) return null;
+    j.drivers.forEach(function (d) { if (d) toMarket(d); });
+    j.drivers = [null, null]; j.open = false;
+    news(t('The junior team has been closed.'));
+    G().save();
+    return null;
+  }
+  function toMarket(d) { d.free = true; d.contract = Math.max(1, Math.min(2, d.contract || 1)); S().market.push(d); }
+  function canJunior(d) { return !!(d && d.age <= JR_AGE); }
+  function signJunior(id) {
+    var s = S(), j = junior();
+    if (!j) return t('Open the junior team first.');
+    var slot = j.drivers[0] ? (j.drivers[1] ? -1 : 1) : 0;
+    if (slot < 0) return t('Both junior seats are taken.');
+    var d = s.market.filter(function (m) { return m.id === id; })[0];
+    if (!d) return t('Driver not found.');
+    if (!canJunior(d)) return t('Junior drivers must be {0} or younger.', JR_AGE);
+    var fee = G().signingFee(d);
+    if (s.money < fee) return t('Not enough money ({0} needed).', U.money(fee));
+    s.money -= fee;
+    s.market = s.market.filter(function (m) { return m !== d; });
+    addJunior(d, slot);
+    news(t('{0} joins the junior team.', d.first + ' ' + d.last));
+    G().save();
+    return null;
+  }
+  function addJunior(d, slot) {
+    var j = junior();
+    delete d.free; delete d.formerTeam; onHire(d);
+    d.morale = 70; d.contract = Math.max(2, d.contract || 0);
+    j.drivers[slot] = d;
+  }
+  function juniorFree() { var j = junior(); return !!(j && (!j.drivers[0] || !j.drivers[1])); }
+  // Promote a junior to a main seat (free): swap with the driver in that seat, or fill it.
+  function promoteJunior(slot, seat) {
+    var s = S(), j = junior();
+    if (!j || !j.drivers[slot]) return t('Driver not found.');
+    var jd = j.drivers[slot], cur = s.drivers[seat];
+    jd.contract = Math.max(2, jd.contract || 0);
+    s.drivers[seat] = jd;
+    j.drivers[slot] = cur || null;
+    if (cur) { onHire(cur); if (s.no1 === cur.id) s.no1 = null; }
+    news(cur ? t('{0} moves up to the race team, {1} goes to the junior team.', jd.name, cur.name) : t('{0} moves up to the race team.', jd.name));
+    G().save();
+    return null;
+  }
+  function releaseJunior(slot) {
+    var j = junior();
+    if (!j || !j.drivers[slot]) return null;
+    var d = j.drivers[slot];
+    j.drivers[slot] = null;
+    toMarket(d);
+    news(t('{0} has been released.', d.name));
+    G().save();
+    return null;
+  }
+  // Abstract junior race after each of our races: rating + luck, a few DNFs.
+  function raceJunior(report) {
+    var s = S(), j = junior();
+    if (!j) return;
+    var r = U.R, rows = [];
+    j.drivers.forEach(function (d) {
+      if (!d) return;
+      var e = G().effDriver(d);
+      rows.push({ name: d.name, me: true, d: d, sc: rating(e) + r.gauss() * 7 * (1.35 - d.consistency / 100), dnf: r.chance(0.05) });
+    });
+    if (!rows.length) { j.last = { line: t('Junior team: no drivers, no race.'), rows: [] }; report.junior = j.last; return; }
+    j.field.forEach(function (tm, ti) {
+      tm.drv.forEach(function (x) { rows.push({ name: x.name, ti: ti, sc: x.r + r.gauss() * 6, dnf: r.chance(0.05) }); });
+    });
+    rows.sort(function (a, b) { return (a.dnf - b.dnf) || (b.sc - a.sc); });
+    var prize = 0, parts = [];
+    rows.forEach(function (x, i) {
+      var pts = x.dnf ? 0 : (D.POINTS[i] || 0);
+      x.pos = i + 1;
+      if (x.me) {
+        j.pts += pts; prize += x.dnf ? 0 : juniorPrize(i + 1);
+        parts.push(x.dnf ? t('{0} DNF', x.name) : t('{0} P{1}', x.name, i + 1));
+        G().develop(x.d, JR_GROW);
+      } else j.field[x.ti].pts += pts;
+    });
+    j.races++;
+    s.money += prize;
+    var trk = RCM.Track.get(Math.min(j.ci, D.CLASSES.length - 1), j.races % RCM.Track.count(j.ci));
+    j.last = { line: t('Junior team at {0}: {1}.', trk.name, parts.join(', ')), prize: prize, rows: rows.slice(0, 12).map(function (x) { return { n: x.name, me: !!x.me, p: x.pos, dnf: x.dnf }; }) };
+    report.junior = j.last;
+    news(j.last.line);
+  }
+  function juniorTable() {
+    var s = S(), j = junior();
+    if (!j) return [];
+    return [{ name: t('{0} Juniors', s.team.name), c1: s.team.c1, pts: j.pts, me: true }].concat(j.field.map(function (x) { return { name: t('{0} Academy', x.name), c1: x.c1, pts: x.pts }; }))
+      .sort(function (a, b) { return b.pts - a.pts || (a.me ? -1 : 1); });
+  }
+
+  // ---------- game hooks ----------
+  function ensure() {
+    var s = S();
+    if (!s) return;
+    if (!Array.isArray(s.dmg)) s.dmg = [0, 0];
+    s.dmg = [0, 1].map(function (k) { var v = +s.dmg[k]; return isFinite(v) ? U.clamp(v, 0, 100) : 0; });
+    if (!s.aiDip || typeof s.aiDip !== 'object') s.aiDip = {};
+    if (typeof s.fans !== 'number' || !isFinite(s.fans)) {
+      // A new team starts with a handful of fans (family and neighbours); old
+      // saves get a fan base from reputation and results so far.
+      var st = s.stats || {};
+      if (!st.races) s.fans = Math.round(fanRef() * 0.3);
+      else s.fans = Math.round(fanRef() * (0.5 + (s.rep || 0) / 35) + fanRef() * Math.min(1, ((st.wins || 0) * 0.04 + (st.podiums || 0) * 0.015)));
+    }
+    if (!Array.isArray(s.fanHist)) s.fanHist = [];
+    if (!PRICE[s.merch]) s.merch = 'mid';
+    if (s.no1 === undefined) s.no1 = null;
+    if (s.junior === undefined || (s.junior && typeof s.junior !== 'object')) s.junior = null;
+    if (s.junior && s.junior.open) {
+      var j = s.junior;
+      if (!Array.isArray(j.drivers)) j.drivers = [null, null];
+      if (!Array.isArray(j.field) || !j.field.length) j.field = genField();
+      if (typeof j.pts !== 'number') j.pts = 0;
+      if (typeof j.races !== 'number') j.races = 0;
+      if (j.ci == null) j.ci = juniorClass();
+    }
+  }
+  function onRace(res, report, spc) {
+    ensure();
+    raceDamage(res, report);
+    raceFans(res, report, spc);
+    raceOrders(res);
+    if (!spc) raceJunior(report);
+  }
+  // Before contracts run out: drivers who agreed to leave go, a title makes
+  // the number-two driver accept the plan, the junior season is settled.
+  function onSeasonEnd(sum) {
+    var s = S();
+    ensure();
+    s.drivers.forEach(function (d, i) {
+      if (!d) return;
+      if (d.leaving) {
+        var tm = aiTeam(d.leaving);
+        s.drivers[i] = null;
+        if (tm) joinAI(d, tm); else onHire(d);
+        news(t('{0} leaves us for {1}, as agreed.', d.first + ' ' + d.last, tm ? tm.name : '?'));
+        return;
+      }
+      if (d.noExtend && sum.teamPos === 1) {
+        delete d.noExtend; addMorale(d, 10);
+        news(t('{0} accepts the team orders: the title proves the plan worked.', d.name));
+      }
+      d.to = { y: 0, h: 0 };
+    });
+    if (s.no1 && seatOf(s.no1) < 0) s.no1 = null;
+    var j = junior();
+    if (j && j.races) {
+      var tbl = juniorTable(), pos = tbl.findIndex(function (x) { return x.me; }) + 1;
+      if (pos === 1) {
+        j.titles = (j.titles || 0) + 1;
+        var bonus = Math.round(econ() * 150);
+        s.money += bonus; s.rep = U.clamp(s.rep + 3, 0, 100);
+        news(t('Junior champions! The board pays {0} and our reputation grows.', U.money(bonus)));
+      } else news(t('Junior team: {0} in the championship.', RCM.I18N.ordinal(pos)));
+      j.lastPos = pos;
+    }
+    if (j) j.drivers.forEach(function (d) { if (d) d.age++; });
+  }
+  function onNewSeason() {
+    var j = junior();
+    if (!j) return;
+    j.ci = juniorClass(); j.field = genField(); j.pts = 0; j.races = 0; j.last = null;
+  }
+
+  return {
+    ensure: ensure, onRace: onRace, onSeasonEnd: onSeasonEnd, onNewSeason: onNewSeason, onHire: onHire, extendBlock: extendBlock,
+    // damage
+    carDamage: carDamage, damageOf: damageOf, anyDamage: anyDamage, isLight: isLight, repairCost: repairCost, repair: repair, damageEffect: damageEffect, aiDip: aiDip, LIGHT: LIGHT,
+    // fans
+    fanRef: fanRef, merchIncome: merchIncome, sponsorMult: sponsorMult, addFans: addFans, setMerch: setMerch, fanTrend: fanTrend, fanRatio: fanRatio,
+    // market
+    wanted: wanted, bidFor: bidFor, bidChance: bidChance, bidFee: bidFee, resolveBid: resolveBid, poachCandidate: poachCandidate, sellFee: sellFee, sellToRival: sellToRival,
+    buyoutFee: buyoutFee, rivalDrivers: rivalDrivers, buyOut: buyOut, aiTeam: aiTeam, bidTeam: bidTeam,
+    // team orders
+    teamStatus: teamStatus, statusText: statusText, slighted: slighted, demandCandidate: demandCandidate, ord: ord, mateOf: mateOf,
+    // junior
+    juniorUnlocked: juniorUnlocked, juniorClass: juniorClass, junior: junior, juniorOpenFee: juniorOpenFee, juniorCost: juniorCost, openJunior: openJunior, closeJunior: closeJunior,
+    canJunior: canJunior, signJunior: signJunior, addJunior: addJunior, juniorFree: juniorFree, promoteJunior: promoteJunior, releaseJunior: releaseJunior, juniorTable: juniorTable, JR_AGE: JR_AGE, JR_FROM: JR_FROM
+  };
+})();
+
+</script>
+  <script>
 // Random events between races: a short story with two or three choices.
 // Texts are kept here in both languages; {d}/{d2} are driver names, {m}/{m2}
 // money amounts, {e} the chief engineer, {s} a sponsor.
@@ -4930,6 +5598,8 @@ RCM.Events = (function () {
   function addMoney(v) { S().money += Math.round(v); }
   function addRP(v) { var s = S(); if (!s.rd) s.rd = { rp: 0, tree: {}, projects: [] }; s.rd.rp = Math.round((s.rd.rp + v) * 10) / 10; }
   function eco(x) { return Math.round(G().econ() * x); }
+  function M() { return RCM.Mgmt; }
+  function addFans(p) { if (M()) M().addFans(p); }
 
   // Each event: when(ctx) -> bool, setup(ctx) fills ctx, text, choices.
   // A choice: label, cost (money needed, optional), apply(ctx) -> result text.
@@ -4988,6 +5658,16 @@ RCM.Events = (function () {
           c.n = d.first + ' ' + d.last;
           return { en: '{n} is quick! They are now on your driver market.', de: '{n} ist schnell! Jetzt auf deinem Fahrermarkt.' };
         } },
+        { l: { en: 'Test for the junior team ({m})', de: 'Fürs Juniorteam testen ({m})' }, cost: true, when: function () { return M() && M().juniorFree(); }, a: function (c) {
+          addMoney(-c.mv);
+          var cl = RCM.D.CLASSES[M().juniorClass()];
+          var d = G().genDriver(U.R, cl.tier, { bias: 2, age: U.R.int(15, 17), spread: 3 });
+          d.potential = Math.min(99, G().rating(d) + U.R.int(24, 40));
+          var j = M().junior();
+          M().addJunior(d, j.drivers[0] ? 1 : 0);
+          c.n = d.first + ' ' + d.last;
+          return { en: '{n} is quick and joins the junior team straight away!', de: '{n} ist schnell und kommt sofort ins Juniorteam!' };
+        } },
         { l: { en: 'Shoo them away', de: 'Wegscheuchen' }, a: function () { return { en: 'The kid wanders off. Maybe to a rival team...', de: 'Das Kind trottet davon. Vielleicht zu einem Rivalen...' }; } }
       ]
     },
@@ -4996,8 +5676,8 @@ RCM.Events = (function () {
       setup: function (c) { c.m = eco(110); },
       text: { en: 'The fan club wants a festival at your garage: bouncy castle, sausages, autographs. It costs {m}.', de: 'Der Fanclub wünscht sich ein Fest an deiner Garage: Hüpfburg, Würstchen, Autogramme. Kostet {m}.' },
       choices: [
-        { l: { en: 'Throw a party ({m})', de: 'Party schmeißen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRep(5); drivers().forEach(function (d) { addMorale(d, 5); }); return { en: 'Legendary party! Reputation +5, drivers happy.', de: 'Legendäre Party! Ruf +5, Fahrer glücklich.' }; } },
-        { l: { en: 'Not this time', de: 'Diesmal nicht' }, a: function () { addRep(-1); return { en: 'The fans are a bit disappointed. Reputation -1.', de: 'Die Fans sind etwas enttäuscht. Ruf -1.' }; } }
+        { l: { en: 'Throw a party ({m})', de: 'Party schmeißen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRep(5); addFans(0.08); drivers().forEach(function (d) { addMorale(d, 5); }); return { en: 'Legendary party! Reputation +5, lots of new fans, drivers happy.', de: 'Legendäre Party! Ruf +5, viele neue Fans, Fahrer glücklich.' }; } },
+        { l: { en: 'Not this time', de: 'Diesmal nicht' }, a: function () { addRep(-1); addFans(-0.03); return { en: 'The fans are a bit disappointed. Reputation -1, some fans drift away.', de: 'Die Fans sind etwas enttäuscht. Ruf -1, ein paar Fans wenden sich ab.' }; } }
       ]
     },
     {
@@ -5138,6 +5818,58 @@ RCM.Events = (function () {
         } },
         { l: { en: 'Keep the moustache', de: 'Schnurrbart behalten' }, a: function () { addRep(2); return { en: 'The moustache car becomes a fan hit. {r} are annoyed. Reputation +2.', de: 'Das Schnurrbart-Auto wird zum Fanliebling. {r} ärgern sich. Ruf +2.' }; } }
       ]
+    },
+    // ----- driver market: a rival approaches one of our drivers (prio: checked first) -----
+    {
+      id: 'drvPoach', prio: 0.35, gap: 4, title: { en: 'Transfer rumours', de: 'Wechselgerüchte' },
+      when: function () { return !!(M() && M().poachCandidate()); },
+      setup: function (c) {
+        var d = M().poachCandidate(), tm = M().bidTeam();
+        c.d = d; c.d2 = M().mateOf(d); c.r = tm.name; c.teamId = tm.id;
+        M().ord(d).poach = true;
+        c.m = Math.round(G().driverSalary(d) * 5);
+        c.m2v = M().sellFee(d); c.m2 = U.money(c.m2v);
+        c.why = d.contract <= 1 ? 1 : 0;
+      },
+      text: { en: '{r} want {d} and have made an offer behind our back. {d} is tempted. What do you do?', de: '{r} wollen {d} und haben hinter unserem Rücken ein Angebot gemacht. {d} ist in Versuchung. Was tust du?' },
+      choices: [
+        { l: { en: 'Better contract ({m})', de: 'Besserer Vertrag ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); c.d.contract += 2; addMorale(c.d, 12); return { en: '{d} stays: two more seasons and a big smile.', de: '{d} bleibt: zwei Saisons mehr und ein breites Grinsen.' }; } },
+        { l: { en: 'Promise number one', de: 'Nummer eins versprechen' }, when: function (c) { return !!c.d2; }, a: function (c) {
+          S().no1 = c.d.id; c.d.contract += 1; addMorale(c.d, 12); addMorale(c.d2, -10);
+          return { en: '{d} stays as our number one (+1 season). {d2} is not pleased.', de: '{d} bleibt als unsere Nummer eins (+1 Saison). {d2} ist nicht begeistert.' };
+        } },
+        { l: { en: 'Sell now (+{m2})', de: 'Jetzt verkaufen (+{m2})' }, a: function (c) {
+          M().sellToRival(c.d, c.teamId);
+          return { en: '{d} joins {r} for {m2}. The seat is free: fee-free rookies are on the market.', de: '{d} wechselt für {m2} zu {r}. Das Cockpit ist frei: Auf dem Markt gibt es Nachwuchsfahrer ohne Ablöse.' };
+        } },
+        { l: { en: 'Let them go at season end', de: 'Zum Saisonende gehen lassen' }, a: function (c) {
+          c.d.leaving = c.teamId;
+          return { en: '{d} races for us until the season ends, then joins {r}.', de: '{d} fährt bis Saisonende für uns und wechselt dann zu {r}.' };
+        } }
+      ]
+    },
+    // ----- team orders: the faster driver wants equal treatment (prio) -----
+    {
+      id: 'equalDemand', prio: 1, gap: 2, title: { en: 'Equal treatment!', de: 'Gleichbehandlung!' },
+      when: function () { return !!(M() && M().demandCandidate()); },
+      setup: function (c) {
+        var d = M().demandCandidate();
+        c.d = d; c.d2 = M().mateOf(d); M().ord(d).dem = true;
+        c.m = eco(80);
+        c.n = M().slighted(d);
+      },
+      text: { en: '{d} has more points than {d2}, but had to give way {n} times this season. "Either we race as equals, or I am off when my contract ends!"', de: '{d} hat mehr Punkte als {d2}, musste aber diese Saison schon {n}-mal zurückstecken. „Entweder wir fahren gleichberechtigt, oder ich bin weg, wenn mein Vertrag ausläuft!“' },
+      choices: [
+        { l: { en: 'Promise equal treatment', de: 'Gleichbehandlung versprechen' }, a: function (c) {
+          M().ord(c.d).promise = true; if (S().no1 === c.d2.id) S().no1 = null; addMorale(c.d, 8);
+          return { en: '{d} is pleased. Better not order them to give way again...', de: '{d} ist zufrieden. Besser keine Stallorder mehr gegen {d}...' };
+        } },
+        { l: { en: 'Calm them down ({m})', de: 'Beruhigen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addMorale(c.d, 5); return { en: 'A bonus and a long talk. {d} grumbles, but stays.', de: 'Ein Bonus und ein langes Gespräch. {d} murrt, bleibt aber.' }; } },
+        { l: { en: 'The orders stand', de: 'Die Stallorder bleibt' }, a: function (c) {
+          c.d.noExtend = true; addMorale(c.d, -10);
+          return { en: '{d} slams the door: no contract extension with us. Only a title could change that.', de: '{d} knallt die Tür zu: keine Vertragsverlängerung mit uns. Nur ein Titel könnte das ändern.' };
+        } }
+      ]
     }
   ];
 
@@ -5156,12 +5888,29 @@ RCM.Events = (function () {
     var s = S();
     if (!s || s.pending || s.stats.races < 2) return false;
     s.evLast = s.evLast || {};
-    if (!U.R.chance(0.42)) return false;
     var ds = drivers();
     if (!ds.length) return false;
-    var pool = EVENTS.filter(function (e) { return (!e.when || e.when()) && (s.stats.races - (s.evLast[e.id] || -99)) > 8; });
-    if (!pool.length) return false;
-    var e = U.R.pick(pool);
+    // Urgent story moments (poaching, team-order revolt) come first.
+    var prio = EVENTS.filter(function (e) { return e.prio && (s.stats.races - (s.evLast[e.id] || -99)) > (e.gap || 4) && e.when(); });
+    var e = null;
+    prio.forEach(function (x) { if (!e && U.R.chance(x.prio)) e = x; });
+    if (!e) {
+      if (!U.R.chance(0.42)) return false;
+      var pool = EVENTS.filter(function (e) { return !e.prio && (!e.when || e.when()) && (s.stats.races - (s.evLast[e.id] || -99)) > 8; });
+      if (!pool.length) return false;
+      e = U.R.pick(pool);
+    }
+    return start(e);
+  }
+  // Start a given event now (also used by tests). Returns true if it can run.
+  function force(id) {
+    var s = S(), e = EVENTS.filter(function (x) { return x.id === id; })[0];
+    if (!s || !e || (e.when && !e.when()) || !drivers().length) return false;
+    s.evLast = s.evLast || {};
+    return start(e);
+  }
+  function start(e) {
+    var s = S(), ds = drivers();
     var c = { d: U.R.pick(ds) };
     c.d2 = ds.filter(function (x) { return x !== c.d; })[0] || null;
     if (e.setup) e.setup(c);
@@ -5177,14 +5926,14 @@ RCM.Events = (function () {
     var e = current.e, c = current.c;
     return {
       title: L(e.title), text: fill(L(e.text), c),
-      choices: e.choices.map(function (ch) { return { label: fill(L(ch.l), c), disabled: !!ch.cost && S().money < c.mv }; })
+      choices: e.choices.map(function (ch) { return { label: fill(L(ch.l), c), disabled: !!ch.cost && S().money < c.mv, hidden: !!ch.when && !ch.when(c) }; })
     };
   }
 
   function choose(i) {
     if (!current) return null;
     var e = current.e, c = current.c, ch = e.choices[i];
-    if (!ch) return null;
+    if (!ch || (ch.when && !ch.when(c))) return null;
     if (ch.cost && S().money < c.mv) return { error: RCM.t('Not enough money.') };
     if (e.id === 'poach') c.e = S().staff.engineer.name;
     var res = ch.a(c);
@@ -5196,7 +5945,7 @@ RCM.Events = (function () {
     return { text: text };
   }
 
-  return { roll: roll, view: view, choose: choose, get pending() { return !!current; }, EVENTS: EVENTS };
+  return { roll: roll, force: force, view: view, choose: choose, get pending() { return !!current; }, EVENTS: EVENTS };
 })();
 
 </script>
@@ -8990,7 +9739,7 @@ RCM.UI = (function () {
     if (!v) return;
     A.sfx('radio');
     modal(`<h2>${esc(v.title)}</h2><p class="center">${esc(v.text)}</p>
-      ${v.choices.map((c, i) => `<button class="btn ${i ? 'alt' : ''} ${c.disabled ? 'disabled' : ''}" data-act="evChoice" data-i="${i}">${esc(c.label)}</button>`).join('')}`, 'event');
+      ${v.choices.map((c, i) => c.hidden ? '' : `<button class="btn ${i ? 'alt' : ''} ${c.disabled ? 'disabled' : ''}" data-act="evChoice" data-i="${i}">${esc(c.label)}</button>`).join('')}`, 'event');
   }
 
   function closeModal() { modalEl.classList.remove('open'); modalEl.innerHTML = ''; }
@@ -9312,6 +10061,122 @@ RCM.UI = (function () {
     return `<div class="stats2">${statBar('Pace', d.pace, t)}${statBar('Consist.', d.consistency, t)}${statBar('Racecraft', d.racecraft, t)}${statBar('Tyres', d.tyres, t)}</div>`;
   }
 
+  // ---------- management depth: damage, fans, transfers, team orders, junior team ----------
+  const M = RCM.Mgmt;
+  const num = (n) => Math.round(n).toLocaleString(I.lang === 'de' ? 'de-DE' : 'en-US');
+  const dec = (n) => n.toLocaleString(I.lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 });
+  // Damage per car with repair buttons (results screen, CAR tab). fresh: report.damage of the last race.
+  function damageCard(fresh) {
+    const s = S();
+    if (!M.anyDamage()) return '';
+    let h = `<div class="card dmg-card"><h3>${icon('warning', 'h')}${T('CAR DAMAGE')}</h3>`;
+    [0, 1].forEach((k) => {
+      const v = M.damageOf(k);
+      if (!v) return;
+      const d = s.drivers[k], fx = M.damageEffect(k), nw = (fresh || []).find((x) => x.k === k);
+      const full = M.repairCost(k), part = M.repairCost(k, true), light = v < M.LIGHT;
+      h += `<div class="dmg-row"><div class="dmg-top"><b>${T('Car {0}', k + 1)}</b><span class="muted xs grow">${d ? esc(d.name) : ''}</span><b class="${light ? 'warn-c' : 'neg'}">${v}%</b></div>
+        <div class="dmg-bar"><i style="width:${v}%" class="${light ? 'light' : ''}"></i></div>
+        ${nw ? `<div class="xs">${T(nw.cause === 'Contact' ? '+{0}% from heavy contact this race.' : '+{0}% from this race ({1}).', nw.add, T(nw.cause))}</div>` : ''}
+        <div class="xs muted">${T('About {0}% slower, breakdown risk +{1}%.', dec(fx.pace), fx.fail)}${light ? ' ' + T('Light damage: racing on is a gamble.') : ''}</div>
+        <div class="btn-row"><button class="btn small ${s.money < full ? 'disabled' : ''}" data-act="repair" data-k="${k}">${T('REPAIR {0}', money(full))}</button>${v > 1 ? `<button class="btn small alt ${s.money < part ? 'disabled' : ''}" data-act="repair" data-k="${k}" data-p="1">${T('PATCH UP {0}', money(part))}</button>` : ''}</div></div>`;
+    });
+    return h + `<div class="muted xs">${T('Patching up fixes half the damage. Pit Garage and pit crew chief make repairs cheaper.')}</div></div>`;
+  }
+  // One warning line per damaged car (weekend screens).
+  function dmgWarn(k) {
+    const v = M.damageOf(k);
+    if (!v) return '';
+    const fx = M.damageEffect(k), full = M.repairCost(k);
+    return `<div class="dmg-warn xs"><span class="grow">&#9888;&#65039; ${T('Damage {0}%: about {1}% slower, more breakdowns.', v, dec(fx.pace))}</span><button class="btn-mini ${S().money < full ? 'disabled' : ''}" data-act="repair" data-k="${k}">${T('REPAIR {0}', money(full))}</button></div>`;
+  }
+  const MERCH_HINT = { low: 'Cheap shirts: less income now, more new fans.', mid: 'Normal prices: a fair balance.', high: 'Premium prices: more income now, but fans grow slowly and drift away faster.' };
+  function fansCard() {
+    const s = S(), tr = M.fanTrend(5);
+    return `<div class="card fans-card"><h3>${icon('star', 'h')}${T('FANS')}</h3>
+      <div class="fan-top"><b class="fan-n">${num(s.fans)}</b><span class="${tr >= 0 ? 'pos' : 'neg'}">${tr >= 0 ? '&#9650; +' : '&#9660; &minus;'}${num(Math.abs(tr))}</span><span class="muted xs">${T('last 5 races')}</span></div>
+      <div class="fin"><span>${T('Merchandise per race')}</span><span class="pos">+${money(M.merchIncome())}</span></div>
+      <div class="lbl xs muted">${T('Merch prices')}</div>${seg('merch', s.merch, [['low', T('LOW')], ['mid', T('NORMAL')], ['high', T('HIGH')]])}
+      <div class="xs">${T(MERCH_HINT[s.merch] || MERCH_HINT.mid)}</div>
+      <div class="muted xs mt">${T('Fans grow with good results, wins, trophies, beating the rivals, Fan Favourites and the Marketing Office, and slowly drift away after poor races. More fans mean better sponsor offers.')}</div></div>`;
+  }
+  const ST_CLS = { equal: '', no1: 'pos', no2: 'muted', unhappy2: 'neg' };
+  function statusLine(d) {
+    const st = M.teamStatus(d), o = d.to || {};
+    const tags = [];
+    if (d.leaving) { const tm = M.aiTeam(d.leaving); tags.push(`<span class="neg">${T('Leaves for {0} at season end', esc(tm ? tm.name : '?'))}</span>`); }
+    if (d.noExtend) tags.push(`<span class="neg">${T('Refuses to extend')}</span>`);
+    const n = (o.y || 0) + (o.h || 0);
+    return `<div class="ord-line xs">${T('Status in team:')} <b class="${ST_CLS[st]}">${M.statusText(d)}</b>${n ? ` <span class="muted">&middot; ${plural(n, 'gave way {0}x', 'gave way {0}x')}</span>` : ''}${tags.length ? '<div>' + tags.join(' &middot; ') + '</div>' : ''}</div>`;
+  }
+  // Rival bid on a market signing: one sealed offer.
+  function bidModal(d, seat) {
+    const bid = d.bid;
+    const opt = (ri, label) => `<button class="btn ${ri ? '' : 'alt'}" data-act="bidOffer" data-id="${d.id}" data-seat="${seat}" data-r="${ri}">${T(label, money(M.bidFee(d, ri)))}<span class="bid-ch">${T('chance about {0}%', Math.round(M.bidChance(d, ri) * 100))}</span></button>`;
+    modal(`<h2>${T('BIDDING WAR')}</h2><p class="center">${T('{0} want {1} too. You can make one sealed offer:', esc(bid.name), esc(d.first + ' ' + d.last))}</p>
+      ${opt(0, 'Fee +15%: {0}')}${opt(1, 'Big offer +40%: {0}')}
+      <button class="btn alt" data-act="closeModal">${T('WALK AWAY')}</button>
+      <p class="muted xs center">${T('Reputation, a higher class and a better car than theirs improve your chances. If you lose, the driver joins them.')}</p>`, 'event');
+  }
+  let openRival = null, showRivals = false;
+  function rivalMarket() {
+    const s = S(), rows = M.rivalDrivers();
+    let h = `<div class="card list rival-mk"><div class="card-head"><h3>${icon('team', 'h')}${T('RIVAL DRIVERS')}</h3><button class="link" data-act="rvShow">${showRivals ? T('Hide') + ' &#9650;' : T('Show ({0})', rows.length) + ' &#9660;'}</button></div>
+      <div class="muted xs">${T('Buy a driver out of a rival team, at a premium on their value. The rival signs a replacement.')}</div>`;
+    if (!showRivals) return h + '</div>';
+    h += rows.map(({ d, tm, fee }) => {
+      const open = openRival === d.id;
+      return `<div class="mk ${open ? 'open' : ''}">
+        <div class="mk-row" role="button" aria-expanded="${open}" data-act="rvToggle" data-id="${d.id}">${face(d, 36)}
+          <span class="mk-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs nowrap-el"><span class="stripe-i" style="background:${tm.c1}"></span>${esc(tm.name)}${tm.nemesis ? ' &#9876;&#65039;' : ''}</span></span>
+          <span class="mk-fee">${money(fee)}<span class="muted xs">${T('{0}/race', money(G.driverSalary(d)))}</span></span>
+          <span class="dr-rating sm">${G.rating(d)}</span><span class="chev">${open ? '&#9650;' : '&#9660;'}</span></div>
+        ${open ? `<div class="mk-detail">${statGrid(d)}${traitList(d)}
+          <div class="dr-tags"><span>${T('Age {0}', d.age)}</span><span>${T('Buy-out {0}', money(fee))}</span><span>${T('Salary {0}/race', money(G.driverSalary(d)))}</span></div>
+          <div class="btn-row">
+            <button class="btn small ${s.money < fee ? 'disabled' : ''}" data-act="buyout" data-id="${d.id}" data-seat="0">${T('BUY → SEAT 1')}</button>
+            <button class="btn small ${s.money < fee ? 'disabled' : ''}" data-act="buyout" data-id="${d.id}" data-seat="1">${T('BUY → SEAT 2')}</button>
+          </div></div>` : ''}</div>`;
+    }).join('');
+    return h + '</div>';
+  }
+  function juniorScreen() {
+    const s = S(), j = M.junior();
+    if (!M.juniorUnlocked() && !j) return `<div class="card center">${icon('warning', 'big')}<h3>${T('JUNIOR TEAM')}</h3><p class="xs">${T('Unlocks in class {0}.', M.JR_FROM + 1)}</p></div>`;
+    if (!j) {
+      const fee = M.juniorOpenFee();
+      return `<div class="card jr-card"><h3>${icon('team', 'h')}${T('JUNIOR TEAM')}</h3>
+        <p class="xs">${T('Run a junior squad in the {0}: two young drivers (age {1} or younger) race there after each of your races. They develop faster and can move up to your race team at any time, for free.', D.CLASSES[M.juniorClass()].name, M.JR_AGE)}</p>
+        <div class="fin"><span>${T('Setup fee')}</span><span class="neg">-${money(fee)}</span></div>
+        <div class="fin"><span>${T('Running costs')}</span><span class="neg">${T('-{0}/race', money(Math.round(G.econ() * 30)))}</span></div>
+        <button class="btn big ${s.money < fee ? 'disabled' : ''}" data-act="jrOpen">${T('OPEN JUNIOR TEAM')}</button></div>`;
+    }
+    let h = `<div class="card jr-card"><div class="card-head"><h3>${icon('team', 'h')}${T('JUNIOR TEAM')}</h3><span class="muted xs">${D.CLASSES[j.ci].short}</span></div>
+      <div class="xs">${j.last ? esc(j.last.line) + (j.last.prize ? ` <span class="pos">+${money(j.last.prize)}</span>` : '') : T('First junior race after your next race.')}</div>
+      <div class="muted xs">${T('Running costs {0}/race', money(M.juniorCost()))}${j.titles ? ' &middot; ' + plural(j.titles, '{0} junior title', '{0} junior titles') : ''}</div></div>`;
+    [0, 1].forEach((k) => {
+      const d = j.drivers[k];
+      if (!d) {
+        h += `<div class="card empty-seat jr-empty"><h3>${T('JUNIOR SEAT {0}: EMPTY', k + 1)}</h3><p class="muted xs">${T('Sign a driver aged {0} or younger in the market (JUNIOR button), or give a hopeful kid a test.', M.JR_AGE)}</p>
+          <button class="btn small" data-act="sub" data-s="team" data-k="market">${T('DRIVER MARKET')} &#9654;</button></div>`;
+        return;
+      }
+      h += `<div class="card driver jr-driver"><div class="dr-head">${face(d, 40)}
+          <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('Potential')} ${potStars(d)}</span></div>
+          <div class="dr-rating">${G.rating(d)}</div></div>
+        ${traitChips(d)}
+        <div class="btn-row">
+          <button class="btn small" data-act="jrPromote" data-k="${k}" data-seat="0">${T('UP → SEAT 1')}</button>
+          <button class="btn small" data-act="jrPromote" data-k="${k}" data-seat="1">${T('UP → SEAT 2')}</button>
+          <button class="btn small danger" data-act="jrRelease" data-k="${k}">${T('RELEASE')}</button></div></div>`;
+    });
+    const tbl = M.juniorTable();
+    h += `<div class="card"><h3>${icon('flag', 'h')}${T('JUNIOR STANDINGS')}</h3><div class="table">${tbl.map((x, i) => `<div class="tr ${x.me ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${x.c1}"></span><span class="n">${esc(x.name)}</span><span class="pts">${x.pts}</span></div>`).join('')}</div>
+      <div class="muted xs">${T('A junior title brings reputation and a bonus from the board.')}</div></div>
+      <button class="btn alt danger-t" data-act="jrClose">${T('CLOSE JUNIOR TEAM')}</button>`;
+    return h;
+  }
+
   SCREENS.hq = function () {
     const s = S(), c = G.cls();
     let html = '';
@@ -9341,6 +10206,7 @@ RCM.UI = (function () {
           </div>
         </div>
         ${specialBanner(ev)}
+        ${M.anyDamage() ? `<div class="dmg-alert" role="button" data-act="goSub" data-tab="car" data-k="upgrades">&#9888;&#65039; ${T('Car damage: {0}. Repair in the CAR tab, or race on and gamble.', [0, 1].map((k) => M.damageOf(k) + '%').join(' / '))}</div>` : ''}
         ${ready ? `<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>
           <button class="btn alt tt-btn" data-act="timeTrial">&#9201; ${T('TIME TRIAL')}</button>` : `<button class="btn big warn" data-act="goSub" data-tab="team" data-k="market">${T('HIRE 2 DRIVERS FIRST')}</button>`}
       </div>`;
@@ -9356,7 +10222,7 @@ RCM.UI = (function () {
     const teams = G.sortedTeams();
     const myPos = teams.findIndex((t) => t.isPlayer) + 1;
     const myPts = (s.standings.teams.player || { pts: 0 }).pts;
-    const net = G.sponsorIncome() - G.costsPerRace().total;
+    const net = G.sponsorIncome() + M.merchIncome() - G.costsPerRace().total;
     const slots = G.sponsorSlots();
     html += `<div class="tiles">
       <div class="tile" role="button" data-act="goSub" data-tab="season" data-k="standings">${icon('flag', 'tile-ico')}<span class="k">${T('TEAM STANDING')}</span><span class="v">${ord(myPos)}</span><span class="muted xs">${T('{0} pts · top 3 = promotion', myPts)}</span></div>
@@ -9374,7 +10240,10 @@ RCM.UI = (function () {
   SCREENS.team = function () {
     const s = S();
     const empty = !s.drivers[0] || !s.drivers[1];
-    let html = subBar('team', [['drivers', T('DRIVERS')], ['staff', T('STAFF')], ['market', T('MARKET'), empty ? '!' : '']]);
+    const tabs = [['drivers', T('DRIVERS')], ['staff', T('STAFF')], ['market', T('MARKET'), empty ? '!' : '']];
+    if (M.juniorUnlocked() || M.junior()) tabs.push(['junior', T('JUNIORS')]);
+    let html = subBar('team', tabs);
+    if (sub.team === 'junior') return html + juniorScreen();
     if (sub.team === 'drivers') {
       [0, 1].forEach((seat) => {
         const d = s.drivers[seat];
@@ -9389,9 +10258,10 @@ RCM.UI = (function () {
           </div>
           ${statGrid(d)}
           ${traitList(d)}
+          ${statusLine(d)}
           <div class="dr-tags"><span>${T('Potential')} ${potStars(d)}</span><span>${T('Mood')} ${driverFace(d.morale)}</span><span>${T('{0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
           <div class="btn-row">
-            <button class="btn small" data-act="extend" data-seat="${seat}">${T('EXTEND +2 ({0})', money(Math.round(G.driverSalary(d) * 4)))}</button>
+            <button class="btn small ${M.extendBlock(d) ? 'disabled' : ''}" data-act="extend" data-seat="${seat}">${T('EXTEND +2 ({0})', money(Math.round(G.driverSalary(d) * 4)))}</button>
             <button class="btn small danger" data-act="release" data-seat="${seat}">${T('RELEASE ({0})', money(G.releaseFee(d)))}</button>
           </div>
         </div>`;
@@ -9424,9 +10294,10 @@ RCM.UI = (function () {
             <div class="btn-row">
               <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="0">${T('HIRE → SEAT 1')}</button>
               <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="1">${T('HIRE → SEAT 2')}</button>
+              ${M.juniorFree() && M.canJunior(d) ? `<button class="btn small alt" data-act="jrSign" data-id="${d.id}">${T('JUNIOR')}</button>` : ''}
             </div></div>` : ''}
         </div>`;
-      }).join('') + `</div><div class="muted center xs">${T('Tap a driver for stats and contract.')}</div>`;
+      }).join('') + `</div><div class="muted center xs">${T('Tap a driver for stats and contract.')}</div>` + rivalMarket();
     }
     return html;
   };
@@ -9522,6 +10393,7 @@ RCM.UI = (function () {
     if (sub.car === 'research') return html + researchScreen();
     if (sub.car === 'upgrades') {
       const slots = G.projectSlots(), nR = G.projectRaces();
+      html += damageCard();
       html += `<div class="muted xs center note-line">${T('Projects {0}/{1}: {2} races, 30% cheaper, +{3} RP.', rd.projects.length, slots, nR, G.PROJ_RP)}</div>`;
       D.PARTS.forEach((p) => {
         const lvl = s.car[p.id];
@@ -9662,15 +10534,18 @@ RCM.UI = (function () {
     let html = subBar('office', [['finances', T('FINANCES')], ['sponsors', T('SPONSORS') + ` <small>${s.sponsors.length}/${slots}</small>`, canSign ? '!' : '']]);
     if (sub.office === 'finances') {
       const costs = G.costsPerRace();
-      const inc = G.sponsorIncome();
+      const inc = G.sponsorIncome(), merch = M.merchIncome();
       html += `<div class="card"><h3>${icon('money', 'h')}${T('FINANCES PER RACE')}</h3>
         <div class="fin"><span>${T('Sponsors')}</span><span class="pos">+${money(inc)}</span></div>
+        <div class="fin"><span>${T('Merchandise')}</span><span class="pos">+${money(merch)}</span></div>
         <div class="fin"><span>${T('Prize money (P1 → P12)')}</span><span class="pos">${money(G.prize(1))} &rarr; ${money(G.prize(12))}</span></div>
         <div class="fin"><span>${T('Driver salaries')}</span><span class="neg">-${money(costs.drivers)}</span></div>
         <div class="fin"><span>${T('Staff salaries')}</span><span class="neg">-${money(costs.staff)}</span></div>
         <div class="fin"><span>${T('Upkeep & running costs')}</span><span class="neg">-${money(costs.upkeep)}</span></div>
-        <div class="fin total"><span>${T('Net before prizes')}</span><span class="${inc - costs.total < 0 ? 'neg' : 'pos'}">${money(inc - costs.total)}</span></div>
+        ${costs.junior ? `<div class="fin"><span>${T('Junior team')}</span><span class="neg">-${money(costs.junior)}</span></div>` : ''}
+        <div class="fin total"><span>${T('Net before prizes')}</span><span class="${inc + merch - costs.total < 0 ? 'neg' : 'pos'}">${money(inc + merch - costs.total)}</span></div>
       </div>
+      ${fansCard()}
       <div class="card"><h3>${icon('star', 'h')}${T('REPUTATION')}</h3><div class="rep"><span style="width:${Math.round(s.rep)}%"></span></div>
         <div class="muted xs">${T('{0}/100 · Better results attract richer sponsors.', Math.round(s.rep))}</div></div>`;
       return html;
@@ -9903,7 +10778,7 @@ RCM.UI = (function () {
       const p = ps.prep[k], pr = ps.prac[k];
       html += `<div class="card prep">
         <div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span><span class="muted xs">${T('Best')}</span><b class="lapv">${lapTxt(pr.best)}</b></div>
-        <div class="prep-traits">${traitChips(d, hotTraits('prep'))}</div>${traitHint(d, hotTraits('prep').filter((x) => x !== 'quali'))}`;
+        <div class="prep-traits">${traitChips(d, hotTraits('prep'))}</div>${traitHint(d, hotTraits('prep').filter((x) => x !== 'quali'))}${dmgWarn(k)}`;
       DIMS.forEach((dim) => {
         const h = hint[dim], v = p.setup[dim];
         const band = `background:linear-gradient(90deg,#45456a ${h.lo}%,#3fbf6a ${h.lo}%,#3fbf6a ${h.hi}%,#45456a ${h.hi}%)`;
@@ -10002,7 +10877,7 @@ RCM.UI = (function () {
       <div class="muted xs">${T('Auto settings are fine. Tweak them to gain an edge.')}</div></div>`;
     [0, 1].forEach((k) => {
       const d = s.drivers[k], p = weekend.prep[k], pl = p.plan;
-      html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`, 'race')}`;
+      html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`, 'race')}${dmgWarn(k)}`;
       if (r.tires) {
         const comps = ['S', 'M', 'H'].concat(r.weather ? ['W'] : []);
         const life = G.tyreLife(d);
@@ -10107,14 +10982,19 @@ RCM.UI = (function () {
       html += `<div class="card rival-res ${nm.won ? 'won' : 'lost'}">&#9876;&#65039; <b>${esc(nm.name)}</b>: ${nm.won ? T('beaten! ({0} vs {1})', pos(nm.me), pos(nm.them)) : T('ahead of us ({0} vs {1})', pos(nm.them), pos(nm.me))}${nm.bet ? ' &middot; ' + (nm.won ? T('bet won: +{0}', money(nm.bet * 2)) : T('bet lost')) : ''}</div>`;
     }
     html += debriefCard();
+    html += damageCard(rep.damage);
     html += `<div class="card"><h3>${icon('money', 'h')}${T('PAYDAY')}</h3>
       <div class="fin"><span>${T('Prize money')}</span><span class="pos">+${money(rep.prize)}</span></div>
       <div class="fin"><span>${T('Sponsors')}</span><span class="pos">+${money(rep.sponsor)}</span></div>
       ${rep.bonus ? `<div class="fin"><span>${T('Sponsor bonuses')}</span><span class="pos">+${money(rep.bonus)}</span></div>` : ''}
       ${rep.lines.map((l) => `<div class="muted xs">${esc(l)}</div>`).join('')}
+      ${rep.merch ? `<div class="fin"><span>${T('Merchandise')}</span><span class="pos">+${money(rep.merch)}</span></div>` : ''}
+      ${rep.junior && rep.junior.prize ? `<div class="fin"><span>${T('Junior team prize money')}</span><span class="pos">+${money(rep.junior.prize)}</span></div>` : ''}
       <div class="fin"><span>${T('Salaries & upkeep')}</span><span class="neg">-${money(rep.costs)}</span></div>
       <div class="fin total"><span>${T('Net')}</span><span class="${net < 0 ? 'neg' : 'pos'}">${money(net)}</span></div>
       <div class="fin"><span>${T('Reputation')}</span><span>${rep.repDelta >= 0 ? '+' : ''}${rep.repDelta}</span></div>
+      ${rep.fans != null ? `<div class="fin"><span>${T('Fans')}</span><span class="${rep.fans < 0 ? 'neg' : 'pos'}">${rep.fans >= 0 ? '+' : '&minus;'}${num(Math.abs(rep.fans))} <span class="muted xs">(${num(S().fans)})</span></span></div>` : ''}
+      ${rep.junior ? `<div class="muted xs jr-line">&#127793; ${esc(rep.junior.line)}</div>` : ''}
       ${rep.rp != null ? `<div class="fin"><span>${T('Research points')}</span><span class="pos">+${rep.rp.toFixed(1)}</span></div>` : ''}
       ${(rep.projectsDone || []).map((p) => `<div class="muted xs">&#128295; ${T('Project finished: {0} +1 level', T(D.PARTS.find((x) => x.id === p).name))}</div>`).join('')}
     </div>
@@ -10364,9 +11244,34 @@ RCM.UI = (function () {
       const seat = +el.dataset.seat;
       const cur = s.drivers[seat];
       const id = el.dataset.id;
-      if (cur) { ask(T('Replace {0}? A release fee of {1} will be paid.', esc(cur.name), money(G.releaseFee(cur))), 'REPLACE', () => hired(G.hireDriver(id, seat))); return; }
-      hired(G.hireDriver(id, seat));
+      // A rival may bid for the same driver: then one sealed offer decides.
+      const go = () => { const d = s.market.find((m) => m.id === id); if (d && M.bidFor(d)) { A.sfx('radio'); bidModal(d, seat); return; } hired(G.hireDriver(id, seat)); };
+      if (cur) { ask(T('Replace {0}? A release fee of {1} will be paid.', esc(cur.name), money(G.releaseFee(cur))), 'REPLACE', go); return; }
+      go();
     },
+    bidOffer: (el) => {
+      const r = M.resolveBid(el.dataset.id, +el.dataset.seat, +el.dataset.r);
+      if (r.err) { A.sfx('error'); toast(r.err, true); return; }
+      if (r.won) { closeModal(); A.sfx('coin'); openMarket = null; setSub('team', 'drivers'); render(); toast(T('Offer accepted! The driver signs for us.')); return; }
+      A.sfx('error'); openMarket = null;
+      modal(`<h2>${T('BIDDING WAR')}</h2><p class="center">${T('{0} offered more. The driver signs for them.', esc(r.team))}</p><button class="btn" data-act="evDone">OK</button>`, 'event');
+    },
+    rvShow: () => { A.sfx('click'); showRivals = !showRivals; render(); },
+    rvToggle: (el) => { A.sfx('click'); openRival = openRival === el.dataset.id ? null : el.dataset.id; render(); },
+    buyout: (el) => {
+      const s = S(), seat = +el.dataset.seat, id = el.dataset.id, cur = s.drivers[seat];
+      const row = M.rivalDrivers().find((x) => x.d.id === id);
+      if (!row) return;
+      const txt = T('Buy {0} out of {1} for {2}?', esc(row.d.name), esc(row.tm.name), money(row.fee)) + (cur ? ' ' + T('{0} will be released ({1}).', esc(cur.name), money(G.releaseFee(cur))) : '');
+      ask(txt, 'BUY OUT', () => { if (result(M.buyOut(id, seat), 'Driver signed!')) { openRival = null; setSub('team', 'drivers'); render(); } });
+    },
+    repair: (el) => result(M.repair(+el.dataset.k, el.dataset.p === '1'), 'Car repaired!'),
+    merch: (el) => { A.sfx('click'); M.setMerch(el.dataset.k); render(); },
+    jrOpen: () => result(M.openJunior(), 'Junior team founded!'),
+    jrClose: () => ask(T('Close the junior team? Its drivers go back to the market.'), 'CLOSE', () => result(M.closeJunior(), 'Junior team closed.')),
+    jrSign: (el) => { if (result(M.signJunior(el.dataset.id), 'Welcome to the junior team!')) { openMarket = null; setSub('team', 'junior'); render(); } },
+    jrPromote: (el) => { if (result(M.promoteJunior(+el.dataset.k, +el.dataset.seat), 'Promoted to the race team!')) { setSub('team', 'drivers'); render(); } },
+    jrRelease: (el) => { const d = M.junior().drivers[+el.dataset.k]; ask(T('Release {0} from the junior team?', esc(d.name)), 'RELEASE', () => result(M.releaseJunior(+el.dataset.k), 'Driver released.')); },
     release: (el) => {
       const seat = +el.dataset.seat;
       const d = S().drivers[seat];

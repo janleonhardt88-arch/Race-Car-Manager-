@@ -60,7 +60,7 @@ RCM.UI = (function () {
     if (!v) return;
     A.sfx('radio');
     modal(`<h2>${esc(v.title)}</h2><p class="center">${esc(v.text)}</p>
-      ${v.choices.map((c, i) => `<button class="btn ${i ? 'alt' : ''} ${c.disabled ? 'disabled' : ''}" data-act="evChoice" data-i="${i}">${esc(c.label)}</button>`).join('')}`, 'event');
+      ${v.choices.map((c, i) => c.hidden ? '' : `<button class="btn ${i ? 'alt' : ''} ${c.disabled ? 'disabled' : ''}" data-act="evChoice" data-i="${i}">${esc(c.label)}</button>`).join('')}`, 'event');
   }
 
   function closeModal() { modalEl.classList.remove('open'); modalEl.innerHTML = ''; }
@@ -382,6 +382,122 @@ RCM.UI = (function () {
     return `<div class="stats2">${statBar('Pace', d.pace, t)}${statBar('Consist.', d.consistency, t)}${statBar('Racecraft', d.racecraft, t)}${statBar('Tyres', d.tyres, t)}</div>`;
   }
 
+  // ---------- management depth: damage, fans, transfers, team orders, junior team ----------
+  const M = RCM.Mgmt;
+  const num = (n) => Math.round(n).toLocaleString(I.lang === 'de' ? 'de-DE' : 'en-US');
+  const dec = (n) => n.toLocaleString(I.lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 });
+  // Damage per car with repair buttons (results screen, CAR tab). fresh: report.damage of the last race.
+  function damageCard(fresh) {
+    const s = S();
+    if (!M.anyDamage()) return '';
+    let h = `<div class="card dmg-card"><h3>${icon('warning', 'h')}${T('CAR DAMAGE')}</h3>`;
+    [0, 1].forEach((k) => {
+      const v = M.damageOf(k);
+      if (!v) return;
+      const d = s.drivers[k], fx = M.damageEffect(k), nw = (fresh || []).find((x) => x.k === k);
+      const full = M.repairCost(k), part = M.repairCost(k, true), light = v < M.LIGHT;
+      h += `<div class="dmg-row"><div class="dmg-top"><b>${T('Car {0}', k + 1)}</b><span class="muted xs grow">${d ? esc(d.name) : ''}</span><b class="${light ? 'warn-c' : 'neg'}">${v}%</b></div>
+        <div class="dmg-bar"><i style="width:${v}%" class="${light ? 'light' : ''}"></i></div>
+        ${nw ? `<div class="xs">${T(nw.cause === 'Contact' ? '+{0}% from heavy contact this race.' : '+{0}% from this race ({1}).', nw.add, T(nw.cause))}</div>` : ''}
+        <div class="xs muted">${T('About {0}% slower, breakdown risk +{1}%.', dec(fx.pace), fx.fail)}${light ? ' ' + T('Light damage: racing on is a gamble.') : ''}</div>
+        <div class="btn-row"><button class="btn small ${s.money < full ? 'disabled' : ''}" data-act="repair" data-k="${k}">${T('REPAIR {0}', money(full))}</button>${v > 1 ? `<button class="btn small alt ${s.money < part ? 'disabled' : ''}" data-act="repair" data-k="${k}" data-p="1">${T('PATCH UP {0}', money(part))}</button>` : ''}</div></div>`;
+    });
+    return h + `<div class="muted xs">${T('Patching up fixes half the damage. Pit Garage and pit crew chief make repairs cheaper.')}</div></div>`;
+  }
+  // One warning line per damaged car (weekend screens).
+  function dmgWarn(k) {
+    const v = M.damageOf(k);
+    if (!v) return '';
+    const fx = M.damageEffect(k), full = M.repairCost(k);
+    return `<div class="dmg-warn xs"><span class="grow">&#9888;&#65039; ${T('Damage {0}%: about {1}% slower, more breakdowns.', v, dec(fx.pace))}</span><button class="btn-mini ${S().money < full ? 'disabled' : ''}" data-act="repair" data-k="${k}">${T('REPAIR {0}', money(full))}</button></div>`;
+  }
+  const MERCH_HINT = { low: 'Cheap shirts: less income now, more new fans.', mid: 'Normal prices: a fair balance.', high: 'Premium prices: more income now, but fans grow slowly and drift away faster.' };
+  function fansCard() {
+    const s = S(), tr = M.fanTrend(5);
+    return `<div class="card fans-card"><h3>${icon('star', 'h')}${T('FANS')}</h3>
+      <div class="fan-top"><b class="fan-n">${num(s.fans)}</b><span class="${tr >= 0 ? 'pos' : 'neg'}">${tr >= 0 ? '&#9650; +' : '&#9660; &minus;'}${num(Math.abs(tr))}</span><span class="muted xs">${T('last 5 races')}</span></div>
+      <div class="fin"><span>${T('Merchandise per race')}</span><span class="pos">+${money(M.merchIncome())}</span></div>
+      <div class="lbl xs muted">${T('Merch prices')}</div>${seg('merch', s.merch, [['low', T('LOW')], ['mid', T('NORMAL')], ['high', T('HIGH')]])}
+      <div class="xs">${T(MERCH_HINT[s.merch] || MERCH_HINT.mid)}</div>
+      <div class="muted xs mt">${T('Fans grow with good results, wins, trophies, beating the rivals, Fan Favourites and the Marketing Office, and slowly drift away after poor races. More fans mean better sponsor offers.')}</div></div>`;
+  }
+  const ST_CLS = { equal: '', no1: 'pos', no2: 'muted', unhappy2: 'neg' };
+  function statusLine(d) {
+    const st = M.teamStatus(d), o = d.to || {};
+    const tags = [];
+    if (d.leaving) { const tm = M.aiTeam(d.leaving); tags.push(`<span class="neg">${T('Leaves for {0} at season end', esc(tm ? tm.name : '?'))}</span>`); }
+    if (d.noExtend) tags.push(`<span class="neg">${T('Refuses to extend')}</span>`);
+    const n = (o.y || 0) + (o.h || 0);
+    return `<div class="ord-line xs">${T('Status in team:')} <b class="${ST_CLS[st]}">${M.statusText(d)}</b>${n ? ` <span class="muted">&middot; ${plural(n, 'gave way {0}x', 'gave way {0}x')}</span>` : ''}${tags.length ? '<div>' + tags.join(' &middot; ') + '</div>' : ''}</div>`;
+  }
+  // Rival bid on a market signing: one sealed offer.
+  function bidModal(d, seat) {
+    const bid = d.bid;
+    const opt = (ri, label) => `<button class="btn ${ri ? '' : 'alt'}" data-act="bidOffer" data-id="${d.id}" data-seat="${seat}" data-r="${ri}">${T(label, money(M.bidFee(d, ri)))}<span class="bid-ch">${T('chance about {0}%', Math.round(M.bidChance(d, ri) * 100))}</span></button>`;
+    modal(`<h2>${T('BIDDING WAR')}</h2><p class="center">${T('{0} want {1} too. You can make one sealed offer:', esc(bid.name), esc(d.first + ' ' + d.last))}</p>
+      ${opt(0, 'Fee +15%: {0}')}${opt(1, 'Big offer +40%: {0}')}
+      <button class="btn alt" data-act="closeModal">${T('WALK AWAY')}</button>
+      <p class="muted xs center">${T('Reputation, a higher class and a better car than theirs improve your chances. If you lose, the driver joins them.')}</p>`, 'event');
+  }
+  let openRival = null, showRivals = false;
+  function rivalMarket() {
+    const s = S(), rows = M.rivalDrivers();
+    let h = `<div class="card list rival-mk"><div class="card-head"><h3>${icon('team', 'h')}${T('RIVAL DRIVERS')}</h3><button class="link" data-act="rvShow">${showRivals ? T('Hide') + ' &#9650;' : T('Show ({0})', rows.length) + ' &#9660;'}</button></div>
+      <div class="muted xs">${T('Buy a driver out of a rival team, at a premium on their value. The rival signs a replacement.')}</div>`;
+    if (!showRivals) return h + '</div>';
+    h += rows.map(({ d, tm, fee }) => {
+      const open = openRival === d.id;
+      return `<div class="mk ${open ? 'open' : ''}">
+        <div class="mk-row" role="button" aria-expanded="${open}" data-act="rvToggle" data-id="${d.id}">${face(d, 36)}
+          <span class="mk-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs nowrap-el"><span class="stripe-i" style="background:${tm.c1}"></span>${esc(tm.name)}${tm.nemesis ? ' &#9876;&#65039;' : ''}</span></span>
+          <span class="mk-fee">${money(fee)}<span class="muted xs">${T('{0}/race', money(G.driverSalary(d)))}</span></span>
+          <span class="dr-rating sm">${G.rating(d)}</span><span class="chev">${open ? '&#9650;' : '&#9660;'}</span></div>
+        ${open ? `<div class="mk-detail">${statGrid(d)}${traitList(d)}
+          <div class="dr-tags"><span>${T('Age {0}', d.age)}</span><span>${T('Buy-out {0}', money(fee))}</span><span>${T('Salary {0}/race', money(G.driverSalary(d)))}</span></div>
+          <div class="btn-row">
+            <button class="btn small ${s.money < fee ? 'disabled' : ''}" data-act="buyout" data-id="${d.id}" data-seat="0">${T('BUY → SEAT 1')}</button>
+            <button class="btn small ${s.money < fee ? 'disabled' : ''}" data-act="buyout" data-id="${d.id}" data-seat="1">${T('BUY → SEAT 2')}</button>
+          </div></div>` : ''}</div>`;
+    }).join('');
+    return h + '</div>';
+  }
+  function juniorScreen() {
+    const s = S(), j = M.junior();
+    if (!M.juniorUnlocked() && !j) return `<div class="card center">${icon('warning', 'big')}<h3>${T('JUNIOR TEAM')}</h3><p class="xs">${T('Unlocks in class {0}.', M.JR_FROM + 1)}</p></div>`;
+    if (!j) {
+      const fee = M.juniorOpenFee();
+      return `<div class="card jr-card"><h3>${icon('team', 'h')}${T('JUNIOR TEAM')}</h3>
+        <p class="xs">${T('Run a junior squad in the {0}: two young drivers (age {1} or younger) race there after each of your races. They develop faster and can move up to your race team at any time, for free.', D.CLASSES[M.juniorClass()].name, M.JR_AGE)}</p>
+        <div class="fin"><span>${T('Setup fee')}</span><span class="neg">-${money(fee)}</span></div>
+        <div class="fin"><span>${T('Running costs')}</span><span class="neg">${T('-{0}/race', money(Math.round(G.econ() * 30)))}</span></div>
+        <button class="btn big ${s.money < fee ? 'disabled' : ''}" data-act="jrOpen">${T('OPEN JUNIOR TEAM')}</button></div>`;
+    }
+    let h = `<div class="card jr-card"><div class="card-head"><h3>${icon('team', 'h')}${T('JUNIOR TEAM')}</h3><span class="muted xs">${D.CLASSES[j.ci].short}</span></div>
+      <div class="xs">${j.last ? esc(j.last.line) + (j.last.prize ? ` <span class="pos">+${money(j.last.prize)}</span>` : '') : T('First junior race after your next race.')}</div>
+      <div class="muted xs">${T('Running costs {0}/race', money(M.juniorCost()))}${j.titles ? ' &middot; ' + plural(j.titles, '{0} junior title', '{0} junior titles') : ''}</div></div>`;
+    [0, 1].forEach((k) => {
+      const d = j.drivers[k];
+      if (!d) {
+        h += `<div class="card empty-seat jr-empty"><h3>${T('JUNIOR SEAT {0}: EMPTY', k + 1)}</h3><p class="muted xs">${T('Sign a driver aged {0} or younger in the market (JUNIOR button), or give a hopeful kid a test.', M.JR_AGE)}</p>
+          <button class="btn small" data-act="sub" data-s="team" data-k="market">${T('DRIVER MARKET')} &#9654;</button></div>`;
+        return;
+      }
+      h += `<div class="card driver jr-driver"><div class="dr-head">${face(d, 40)}
+          <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('Potential')} ${potStars(d)}</span></div>
+          <div class="dr-rating">${G.rating(d)}</div></div>
+        ${traitChips(d)}
+        <div class="btn-row">
+          <button class="btn small" data-act="jrPromote" data-k="${k}" data-seat="0">${T('UP → SEAT 1')}</button>
+          <button class="btn small" data-act="jrPromote" data-k="${k}" data-seat="1">${T('UP → SEAT 2')}</button>
+          <button class="btn small danger" data-act="jrRelease" data-k="${k}">${T('RELEASE')}</button></div></div>`;
+    });
+    const tbl = M.juniorTable();
+    h += `<div class="card"><h3>${icon('flag', 'h')}${T('JUNIOR STANDINGS')}</h3><div class="table">${tbl.map((x, i) => `<div class="tr ${x.me ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${x.c1}"></span><span class="n">${esc(x.name)}</span><span class="pts">${x.pts}</span></div>`).join('')}</div>
+      <div class="muted xs">${T('A junior title brings reputation and a bonus from the board.')}</div></div>
+      <button class="btn alt danger-t" data-act="jrClose">${T('CLOSE JUNIOR TEAM')}</button>`;
+    return h;
+  }
+
   SCREENS.hq = function () {
     const s = S(), c = G.cls();
     let html = '';
@@ -411,6 +527,7 @@ RCM.UI = (function () {
           </div>
         </div>
         ${specialBanner(ev)}
+        ${M.anyDamage() ? `<div class="dmg-alert" role="button" data-act="goSub" data-tab="car" data-k="upgrades">&#9888;&#65039; ${T('Car damage: {0}. Repair in the CAR tab, or race on and gamble.', [0, 1].map((k) => M.damageOf(k) + '%').join(' / '))}</div>` : ''}
         ${ready ? `<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>
           <button class="btn alt tt-btn" data-act="timeTrial">&#9201; ${T('TIME TRIAL')}</button>` : `<button class="btn big warn" data-act="goSub" data-tab="team" data-k="market">${T('HIRE 2 DRIVERS FIRST')}</button>`}
       </div>`;
@@ -426,7 +543,7 @@ RCM.UI = (function () {
     const teams = G.sortedTeams();
     const myPos = teams.findIndex((t) => t.isPlayer) + 1;
     const myPts = (s.standings.teams.player || { pts: 0 }).pts;
-    const net = G.sponsorIncome() - G.costsPerRace().total;
+    const net = G.sponsorIncome() + M.merchIncome() - G.costsPerRace().total;
     const slots = G.sponsorSlots();
     html += `<div class="tiles">
       <div class="tile" role="button" data-act="goSub" data-tab="season" data-k="standings">${icon('flag', 'tile-ico')}<span class="k">${T('TEAM STANDING')}</span><span class="v">${ord(myPos)}</span><span class="muted xs">${T('{0} pts · top 3 = promotion', myPts)}</span></div>
@@ -444,7 +561,10 @@ RCM.UI = (function () {
   SCREENS.team = function () {
     const s = S();
     const empty = !s.drivers[0] || !s.drivers[1];
-    let html = subBar('team', [['drivers', T('DRIVERS')], ['staff', T('STAFF')], ['market', T('MARKET'), empty ? '!' : '']]);
+    const tabs = [['drivers', T('DRIVERS')], ['staff', T('STAFF')], ['market', T('MARKET'), empty ? '!' : '']];
+    if (M.juniorUnlocked() || M.junior()) tabs.push(['junior', T('JUNIORS')]);
+    let html = subBar('team', tabs);
+    if (sub.team === 'junior') return html + juniorScreen();
     if (sub.team === 'drivers') {
       [0, 1].forEach((seat) => {
         const d = s.drivers[seat];
@@ -459,9 +579,10 @@ RCM.UI = (function () {
           </div>
           ${statGrid(d)}
           ${traitList(d)}
+          ${statusLine(d)}
           <div class="dr-tags"><span>${T('Potential')} ${potStars(d)}</span><span>${T('Mood')} ${driverFace(d.morale)}</span><span>${T('{0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
           <div class="btn-row">
-            <button class="btn small" data-act="extend" data-seat="${seat}">${T('EXTEND +2 ({0})', money(Math.round(G.driverSalary(d) * 4)))}</button>
+            <button class="btn small ${M.extendBlock(d) ? 'disabled' : ''}" data-act="extend" data-seat="${seat}">${T('EXTEND +2 ({0})', money(Math.round(G.driverSalary(d) * 4)))}</button>
             <button class="btn small danger" data-act="release" data-seat="${seat}">${T('RELEASE ({0})', money(G.releaseFee(d)))}</button>
           </div>
         </div>`;
@@ -494,9 +615,10 @@ RCM.UI = (function () {
             <div class="btn-row">
               <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="0">${T('HIRE → SEAT 1')}</button>
               <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="1">${T('HIRE → SEAT 2')}</button>
+              ${M.juniorFree() && M.canJunior(d) ? `<button class="btn small alt" data-act="jrSign" data-id="${d.id}">${T('JUNIOR')}</button>` : ''}
             </div></div>` : ''}
         </div>`;
-      }).join('') + `</div><div class="muted center xs">${T('Tap a driver for stats and contract.')}</div>`;
+      }).join('') + `</div><div class="muted center xs">${T('Tap a driver for stats and contract.')}</div>` + rivalMarket();
     }
     return html;
   };
@@ -592,6 +714,7 @@ RCM.UI = (function () {
     if (sub.car === 'research') return html + researchScreen();
     if (sub.car === 'upgrades') {
       const slots = G.projectSlots(), nR = G.projectRaces();
+      html += damageCard();
       html += `<div class="muted xs center note-line">${T('Projects {0}/{1}: {2} races, 30% cheaper, +{3} RP.', rd.projects.length, slots, nR, G.PROJ_RP)}</div>`;
       D.PARTS.forEach((p) => {
         const lvl = s.car[p.id];
@@ -732,15 +855,18 @@ RCM.UI = (function () {
     let html = subBar('office', [['finances', T('FINANCES')], ['sponsors', T('SPONSORS') + ` <small>${s.sponsors.length}/${slots}</small>`, canSign ? '!' : '']]);
     if (sub.office === 'finances') {
       const costs = G.costsPerRace();
-      const inc = G.sponsorIncome();
+      const inc = G.sponsorIncome(), merch = M.merchIncome();
       html += `<div class="card"><h3>${icon('money', 'h')}${T('FINANCES PER RACE')}</h3>
         <div class="fin"><span>${T('Sponsors')}</span><span class="pos">+${money(inc)}</span></div>
+        <div class="fin"><span>${T('Merchandise')}</span><span class="pos">+${money(merch)}</span></div>
         <div class="fin"><span>${T('Prize money (P1 → P12)')}</span><span class="pos">${money(G.prize(1))} &rarr; ${money(G.prize(12))}</span></div>
         <div class="fin"><span>${T('Driver salaries')}</span><span class="neg">-${money(costs.drivers)}</span></div>
         <div class="fin"><span>${T('Staff salaries')}</span><span class="neg">-${money(costs.staff)}</span></div>
         <div class="fin"><span>${T('Upkeep & running costs')}</span><span class="neg">-${money(costs.upkeep)}</span></div>
-        <div class="fin total"><span>${T('Net before prizes')}</span><span class="${inc - costs.total < 0 ? 'neg' : 'pos'}">${money(inc - costs.total)}</span></div>
+        ${costs.junior ? `<div class="fin"><span>${T('Junior team')}</span><span class="neg">-${money(costs.junior)}</span></div>` : ''}
+        <div class="fin total"><span>${T('Net before prizes')}</span><span class="${inc + merch - costs.total < 0 ? 'neg' : 'pos'}">${money(inc + merch - costs.total)}</span></div>
       </div>
+      ${fansCard()}
       <div class="card"><h3>${icon('star', 'h')}${T('REPUTATION')}</h3><div class="rep"><span style="width:${Math.round(s.rep)}%"></span></div>
         <div class="muted xs">${T('{0}/100 · Better results attract richer sponsors.', Math.round(s.rep))}</div></div>`;
       return html;
@@ -973,7 +1099,7 @@ RCM.UI = (function () {
       const p = ps.prep[k], pr = ps.prac[k];
       html += `<div class="card prep">
         <div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span><span class="muted xs">${T('Best')}</span><b class="lapv">${lapTxt(pr.best)}</b></div>
-        <div class="prep-traits">${traitChips(d, hotTraits('prep'))}</div>${traitHint(d, hotTraits('prep').filter((x) => x !== 'quali'))}`;
+        <div class="prep-traits">${traitChips(d, hotTraits('prep'))}</div>${traitHint(d, hotTraits('prep').filter((x) => x !== 'quali'))}${dmgWarn(k)}`;
       DIMS.forEach((dim) => {
         const h = hint[dim], v = p.setup[dim];
         const band = `background:linear-gradient(90deg,#45456a ${h.lo}%,#3fbf6a ${h.lo}%,#3fbf6a ${h.hi}%,#45456a ${h.hi}%)`;
@@ -1072,7 +1198,7 @@ RCM.UI = (function () {
       <div class="muted xs">${T('Auto settings are fine. Tweak them to gain an edge.')}</div></div>`;
     [0, 1].forEach((k) => {
       const d = s.drivers[k], p = weekend.prep[k], pl = p.plan;
-      html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`, 'race')}`;
+      html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`, 'race')}${dmgWarn(k)}`;
       if (r.tires) {
         const comps = ['S', 'M', 'H'].concat(r.weather ? ['W'] : []);
         const life = G.tyreLife(d);
@@ -1177,14 +1303,19 @@ RCM.UI = (function () {
       html += `<div class="card rival-res ${nm.won ? 'won' : 'lost'}">&#9876;&#65039; <b>${esc(nm.name)}</b>: ${nm.won ? T('beaten! ({0} vs {1})', pos(nm.me), pos(nm.them)) : T('ahead of us ({0} vs {1})', pos(nm.them), pos(nm.me))}${nm.bet ? ' &middot; ' + (nm.won ? T('bet won: +{0}', money(nm.bet * 2)) : T('bet lost')) : ''}</div>`;
     }
     html += debriefCard();
+    html += damageCard(rep.damage);
     html += `<div class="card"><h3>${icon('money', 'h')}${T('PAYDAY')}</h3>
       <div class="fin"><span>${T('Prize money')}</span><span class="pos">+${money(rep.prize)}</span></div>
       <div class="fin"><span>${T('Sponsors')}</span><span class="pos">+${money(rep.sponsor)}</span></div>
       ${rep.bonus ? `<div class="fin"><span>${T('Sponsor bonuses')}</span><span class="pos">+${money(rep.bonus)}</span></div>` : ''}
       ${rep.lines.map((l) => `<div class="muted xs">${esc(l)}</div>`).join('')}
+      ${rep.merch ? `<div class="fin"><span>${T('Merchandise')}</span><span class="pos">+${money(rep.merch)}</span></div>` : ''}
+      ${rep.junior && rep.junior.prize ? `<div class="fin"><span>${T('Junior team prize money')}</span><span class="pos">+${money(rep.junior.prize)}</span></div>` : ''}
       <div class="fin"><span>${T('Salaries & upkeep')}</span><span class="neg">-${money(rep.costs)}</span></div>
       <div class="fin total"><span>${T('Net')}</span><span class="${net < 0 ? 'neg' : 'pos'}">${money(net)}</span></div>
       <div class="fin"><span>${T('Reputation')}</span><span>${rep.repDelta >= 0 ? '+' : ''}${rep.repDelta}</span></div>
+      ${rep.fans != null ? `<div class="fin"><span>${T('Fans')}</span><span class="${rep.fans < 0 ? 'neg' : 'pos'}">${rep.fans >= 0 ? '+' : '&minus;'}${num(Math.abs(rep.fans))} <span class="muted xs">(${num(S().fans)})</span></span></div>` : ''}
+      ${rep.junior ? `<div class="muted xs jr-line">&#127793; ${esc(rep.junior.line)}</div>` : ''}
       ${rep.rp != null ? `<div class="fin"><span>${T('Research points')}</span><span class="pos">+${rep.rp.toFixed(1)}</span></div>` : ''}
       ${(rep.projectsDone || []).map((p) => `<div class="muted xs">&#128295; ${T('Project finished: {0} +1 level', T(D.PARTS.find((x) => x.id === p).name))}</div>`).join('')}
     </div>
@@ -1434,9 +1565,34 @@ RCM.UI = (function () {
       const seat = +el.dataset.seat;
       const cur = s.drivers[seat];
       const id = el.dataset.id;
-      if (cur) { ask(T('Replace {0}? A release fee of {1} will be paid.', esc(cur.name), money(G.releaseFee(cur))), 'REPLACE', () => hired(G.hireDriver(id, seat))); return; }
-      hired(G.hireDriver(id, seat));
+      // A rival may bid for the same driver: then one sealed offer decides.
+      const go = () => { const d = s.market.find((m) => m.id === id); if (d && M.bidFor(d)) { A.sfx('radio'); bidModal(d, seat); return; } hired(G.hireDriver(id, seat)); };
+      if (cur) { ask(T('Replace {0}? A release fee of {1} will be paid.', esc(cur.name), money(G.releaseFee(cur))), 'REPLACE', go); return; }
+      go();
     },
+    bidOffer: (el) => {
+      const r = M.resolveBid(el.dataset.id, +el.dataset.seat, +el.dataset.r);
+      if (r.err) { A.sfx('error'); toast(r.err, true); return; }
+      if (r.won) { closeModal(); A.sfx('coin'); openMarket = null; setSub('team', 'drivers'); render(); toast(T('Offer accepted! The driver signs for us.')); return; }
+      A.sfx('error'); openMarket = null;
+      modal(`<h2>${T('BIDDING WAR')}</h2><p class="center">${T('{0} offered more. The driver signs for them.', esc(r.team))}</p><button class="btn" data-act="evDone">OK</button>`, 'event');
+    },
+    rvShow: () => { A.sfx('click'); showRivals = !showRivals; render(); },
+    rvToggle: (el) => { A.sfx('click'); openRival = openRival === el.dataset.id ? null : el.dataset.id; render(); },
+    buyout: (el) => {
+      const s = S(), seat = +el.dataset.seat, id = el.dataset.id, cur = s.drivers[seat];
+      const row = M.rivalDrivers().find((x) => x.d.id === id);
+      if (!row) return;
+      const txt = T('Buy {0} out of {1} for {2}?', esc(row.d.name), esc(row.tm.name), money(row.fee)) + (cur ? ' ' + T('{0} will be released ({1}).', esc(cur.name), money(G.releaseFee(cur))) : '');
+      ask(txt, 'BUY OUT', () => { if (result(M.buyOut(id, seat), 'Driver signed!')) { openRival = null; setSub('team', 'drivers'); render(); } });
+    },
+    repair: (el) => result(M.repair(+el.dataset.k, el.dataset.p === '1'), 'Car repaired!'),
+    merch: (el) => { A.sfx('click'); M.setMerch(el.dataset.k); render(); },
+    jrOpen: () => result(M.openJunior(), 'Junior team founded!'),
+    jrClose: () => ask(T('Close the junior team? Its drivers go back to the market.'), 'CLOSE', () => result(M.closeJunior(), 'Junior team closed.')),
+    jrSign: (el) => { if (result(M.signJunior(el.dataset.id), 'Welcome to the junior team!')) { openMarket = null; setSub('team', 'junior'); render(); } },
+    jrPromote: (el) => { if (result(M.promoteJunior(+el.dataset.k, +el.dataset.seat), 'Promoted to the race team!')) { setSub('team', 'drivers'); render(); } },
+    jrRelease: (el) => { const d = M.junior().drivers[+el.dataset.k]; ask(T('Release {0} from the junior team?', esc(d.name)), 'RELEASE', () => result(M.releaseJunior(+el.dataset.k), 'Driver released.')); },
     release: (el) => {
       const seat = +el.dataset.seat;
       const d = S().drivers[seat];
