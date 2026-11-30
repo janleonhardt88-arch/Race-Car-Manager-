@@ -58,10 +58,16 @@ RCM.Game = (function () {
     return 'Team ' + U.uid().slice(0, 3);
   }
 
-  function genAITeams(ci, r) {
+  // carry: rival identities (from S.story.rivals) that enter this class with
+  // you: they keep id, name, colours and boss, but get a new car and drivers.
+  function genAITeams(ci, r, carry) {
     var c = D.CLASSES[ci];
+    carry = (carry || []).slice(0, 5);
     var used = {}; used[S.team.name] = 1;
-    var colors = D.TEAM_COLORS.filter(function (x) { return x !== S.team.c1; });
+    var reg = S.story ? S.story.rivals : {};
+    for (var rk in reg) used[reg[rk].name] = 1;
+    var taken = carry.map(function (x) { return x.c1; });
+    var colors = D.TEAM_COLORS.filter(function (x) { return x !== S.team.c1 && taken.indexOf(x) < 0; });
     r.shuffle(colors);
     var teams = [];
     S.ai = teams;
@@ -73,12 +79,19 @@ RCM.Game = (function () {
     for (var pk in S.car) { base += S.car[pk]; np++; }
     base = np ? base / np : 1;
     S.classBase = base;
+    // Carried rivals take random strength slots.
+    var slots = r.shuffle([0, 1, 2, 3, 4]);
+    var byIdx = {};
+    carry.forEach(function (x, k) { byIdx[slots[k]] = x; });
+    var ci2 = 0;
     for (var i = 0; i < 5; i++) {
       var s = strengths[i];
-      var t = {
-        id: 'ai' + i + '_' + U.uid().slice(0, 4), name: teamName(r, ci, used), c1: colors[i], c2: U.shade(colors[i], -60),
-        strength: s, car: {}, drivers: []
+      var idt = byIdx[i];
+      var t = idt ? { id: idt.id, name: idt.name, c1: idt.c1, c2: idt.c2 || U.shade(idt.c1, -60), boss: idt.boss, strength: s, car: {}, drivers: [] } : {
+        id: 'ai' + i + '_' + U.uid().slice(0, 4), name: teamName(r, ci, used), c1: colors[ci2], c2: U.shade(colors[ci2], -60),
+        boss: bossName(r), strength: s, car: {}, drivers: []
       };
+      if (!idt) ci2++;
       D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(base + AI_CAR_SPREAD * (s - 0.5) + aiEdge(ci) + r.range(-0.6, 0.6)), 0, 10); });
       t.spec = genAISpec(r, s);
       for (var k = 0; k < 2; k++) {
@@ -87,9 +100,11 @@ RCM.Game = (function () {
         t.drivers.push(dr);
       }
       teams.push(t);
+      regRival(t, ci);
     }
     return teams;
   }
+  function bossName(r) { var n = genName(r); return n.first + ' ' + n.last; }
 
   // Rival research spec: a random branch per area (some areas left open),
   // stronger teams research a bit deeper. Re-rolled every season, so each
@@ -243,7 +258,8 @@ RCM.Game = (function () {
       drivers: [], market: [], staff: {}, staffMarket: {}, sponsors: [], sponsorOffers: [],
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
-      legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0
+      legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0,
+      story: newStory()
     };
     var hf = perks.facility || 0;
     for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf * 4);
@@ -256,13 +272,16 @@ RCM.Game = (function () {
     S.drivers = [genDriver(r, c.tier, { bias: -2, age: r.int(12, 15), spread: 3 }), genDriver(r, c.tier, { bias: -3, age: r.int(12, 15), spread: 3 })];
     S.drivers.forEach(function (d) { d.contract = 2; d.potential = Math.max(d.potential, rating(d) + 25); });
     setupClass(r, true);
-    news(t('Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.', S.team.name, c.name));
+    S.drivers.forEach(function (d) { hofDriver(d); });
+    news(t('Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.', S.team.name, c.name), 'title');
+    var tm = r.pick(S.ai);
+    rivalQuote(tm, r.pick(D.QUOTES.taunt.early));
     save();
     return S;
   }
 
-  function setupClass(r, fresh) {
-    S.ai = genAITeams(S.classIdx, r);
+  function setupClass(r, fresh, carry) {
+    S.ai = genAITeams(S.classIdx, r, carry);
     S.market = genMarket(r);
     S.staffMarket = genStaffMarket(r);
     S.sponsorOffers = genSponsorOffers(r);
@@ -346,7 +365,7 @@ RCM.Game = (function () {
     S.car[p.part] = Math.min(10, maxPartLevel(), S.car[p.part] + 1);
     R.rp = Math.round((R.rp + PROJ_RP) * 10) / 10;
     var nm = t(D.PARTS.filter(function (x) { return x.id === p.part; })[0].name);
-    news(t('Development project finished: {0} is now level {1} (+{2} research points).', nm, S.car[p.part], PROJ_RP));
+    news(t('Development project finished: {0} is now level {1} (+{2} research points).', nm, S.car[p.part], PROJ_RP), 'car');
   }
   // Spend research points to bring a project one race forward.
   function rushProject(part) {
@@ -634,7 +653,7 @@ RCM.Game = (function () {
     var c = facilityCost(id);
     if (S.money < c) return t('Not enough money.');
     S.money -= c; S.fac[id]++;
-    news(t('{0} upgraded to level {1}.', t(D.FACILITIES.filter(function (f) { return f.id === id; })[0].name), S.fac[id]));
+    news(t('{0} upgraded to level {1}.', t(D.FACILITIES.filter(function (f) { return f.id === id; })[0].name), S.fac[id]), 'car');
     save(); return null;
   }
 
@@ -659,11 +678,11 @@ RCM.Game = (function () {
     if (S.money < total) return t('Not enough money ({0} needed).', U.money(total));
     S.money -= total;
     S.market.splice(idx, 1);
-    if (cur) { cur.contract = 1; S.market.push(cur); news(t('{0} has been released.', cur.name)); }
+    if (cur) { cur.contract = 1; S.market.push(cur); news(t('{0} has been released.', cur.name), 'team'); }
     d.morale = 70;
     delete d.free; delete d.formerTeam;
     S.drivers[seat] = d;
-    news(t('{0} signs for {1}!', d.first + ' ' + d.last, S.team.name));
+    news(t('{0} signs for {1}!', d.first + ' ' + d.last, S.team.name), 'team');
     save(); return null;
   }
 
@@ -674,7 +693,7 @@ RCM.Game = (function () {
     if (S.money < fee) return t('Not enough money to pay the release fee.');
     S.money -= fee;
     S.drivers[seat] = null;
-    news(t('{0} has been released.', d.name));
+    news(t('{0} has been released.', d.name), 'team');
     save(); return null;
   }
 
@@ -684,7 +703,7 @@ RCM.Game = (function () {
     var fee = Math.round(driverSalary(d) * 4);
     if (S.money < fee) return t('Not enough money.');
     S.money -= fee; d.contract += 2; d.morale = Math.min(100, d.morale + 10);
-    news(t('{0} extends the contract by 2 seasons.', d.name));
+    news(t('{0} extends the contract by 2 seasons.', d.name), 'team');
     save(); return null;
   }
 
@@ -713,7 +732,7 @@ RCM.Game = (function () {
     S.money += o.signing;
     S.sponsors.push(o);
     rescaleOffers();
-    news(t('{0} is now sponsoring the team! Signing bonus {1}.', o.name, U.money(o.signing)));
+    news(t('{0} is now sponsoring the team! Signing bonus {1}.', o.name, U.money(o.signing)), 'money');
     save(); return null;
   }
 
@@ -766,7 +785,7 @@ RCM.Game = (function () {
       sp.racesLeft--;
     });
     var expired = S.sponsors.filter(function (s) { return s.racesLeft <= 0; });
-    expired.forEach(function (s) { news(t('Sponsor deal with {0} has ended.', s.name)); });
+    expired.forEach(function (s) { news(t('Sponsor deal with {0} has ended.', s.name), 'money'); });
     S.sponsors = S.sponsors.filter(function (s) { return s.racesLeft > 0; });
     rescaleOffers();
 
@@ -797,10 +816,12 @@ RCM.Game = (function () {
 
     var trk = RCM.Track.get(S.classIdx, ev.track);
     var bestTxt = best === 99 ? t('a double DNF') : RCM.I18N.ordinal(best);
-    news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points));
+    news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points), 'race');
+
+    var r = U.rng();
+    storyAfterRace(res, report, r);
 
     // Refresh some offers.
-    var r = U.rng();
     if (S.raceIdx % 2 === 1) {
       S.sponsorOffers = genSponsorOffers(r);
       // Rotate a few market drivers: random ones leave, random ones arrive
@@ -817,6 +838,7 @@ RCM.Game = (function () {
     S.raceIdx++;
     S.lastResult = report;
     if (S.raceIdx >= S.calendar.length) S.pending = { type: 'seasonEnd' };
+    else rollEvent(r);
     save();
     return report;
   }
@@ -903,13 +925,14 @@ RCM.Game = (function () {
     if (sum.teamPos === 1) { S.stats.titles++; S.rep = Math.min(100, S.rep + 8); }
     if (sum.driverChamp) {
       var ch = S.drivers.filter(function (d) { return d && d.id === sum.drivers[0].id; })[0];
-      if (ch) ch.titles++;
+      if (ch) { ch.titles++; hofDriver(ch); }
     }
     S.history.push({
       year: S.year, classIdx: S.classIdx, teamPos: sum.teamPos, driverChamp: sum.driverChamp, champName: sum.champName,
       pts: (S.standings.teams.player || { pts: 0 }).pts
     });
-    news(t('{0} {1}: {2} in the team championship.', S.year, cls().name, RCM.I18N.ordinal(sum.teamPos)) + (sum.teamPos === 1 ? t(' CHAMPIONS!') : ''));
+    news(t('{0} {1}: {2} in the team championship.', S.year, cls().name, RCM.I18N.ordinal(sum.teamPos)) + (sum.teamPos === 1 ? t(' CHAMPIONS!') : ''), 'title');
+    storySeasonEnd(sum);
 
     // Ageing, retirement, contracts.
     var expired = [];
@@ -930,9 +953,11 @@ RCM.Game = (function () {
       }
     });
 
-    var promoted = false;
+    var promoted = false, carry = null;
     if (choice === 'promote' && sum.canPromote && S.money >= sum.nextEntry) {
       S.money -= sum.nextEntry;
+      setRecord('fastPromo', S.classSeasons, { from: S.classIdx });
+      carry = pickCarry(sum, r);
       S.classIdx++;
       promoted = true;
       S.stats.promotions++;
@@ -946,7 +971,7 @@ RCM.Game = (function () {
       rd().projects = [];
       S.sponsors = [];
       S.rep = Math.max(5, S.rep * 0.7);
-      news(t('PROMOTED to the {0}! {1}', cls().name, t(cls().desc)));
+      news(t('PROMOTED to the {0}! {1}', cls().name, t(cls().desc)), 'title');
     } else {
       S.classSeasons++;
     }
@@ -954,7 +979,13 @@ RCM.Game = (function () {
     S.year++;
     S.seasonNo++;
     if (promoted) {
-      setupClass(r, false);
+      setupClass(r, false, carry);
+      (carry || []).forEach(function (x) {
+        var tm = activeAI(x.id);
+        if (x.follow) { news(t('{0} have been promoted too. They followed you to the {1}!', x.name, cls().name), 'rival'); rivalQuote(tm, r.pick(D.QUOTES.follow)); }
+        else news(t('Old rivals return: {0} are back in the {1}. Head-to-head: {2}-{3}.', x.name, cls().name, x.rw, x.rl), 'rival');
+        delete x.follow;
+      });
     } else {
       // AI teams evolve.
       S.ai.forEach(function (t) {
@@ -991,6 +1022,427 @@ RCM.Game = (function () {
     S.pending = null;
     save();
     return { promoted: promoted };
+  }
+
+  // ---------- story & world: rivals, nemesis, duels, events, records ----------
+  // S.story = {
+  //   rivals: { id: { id, name, c1, c2, boss, met: [classIdx], seasons, rw, rl (races
+  //            you / they finished ahead), sw, sl (seasons ahead / behind), titles } },
+  //   nemesis, ev (pending event { id, vars }), evLast, evQueue, evSeen, bet,
+  //   records: { key: { v, y, ci, ... } }, streak, season (wins/pod/dnf this season),
+  //   hof: { drivers: {...}, staff: {...} }, champs: [{ y, ci, team, tc, tp, drv, dteam, dp }] }
+  function newStory() {
+    return { rivals: {}, nemesis: null, ev: null, evLast: -9, evQueue: [], evSeen: {}, bet: null, records: {}, ann: {},
+      streak: { win: 0, pod: 0 }, season: { wins: 0, pod: 0, dnf: 0 }, hof: { drivers: {}, staff: {} }, champs: [] };
+  }
+  function story() { if (!S.story || typeof S.story !== 'object') S.story = newStory(); return S.story; }
+  // Old saves: fill missing fields, give rivals a boss, register them.
+  function initStory() {
+    var st = story(), d = newStory();
+    for (var k in d) {
+      if (Array.isArray(d[k]) ? !Array.isArray(st[k]) : (st[k] === undefined || (d[k] !== null && typeof st[k] !== typeof d[k]))) st[k] = d[k];
+    }
+    if (!st.hof.drivers) st.hof.drivers = {};
+    if (!st.hof.staff) st.hof.staff = {};
+    (S.ai || []).forEach(function (tm) { if (!tm.boss) tm.boss = bossName(U.rng(U.hashStr(String(tm.id)))); regRival(tm, S.classIdx); });
+    (S.drivers || []).forEach(function (dr) { if (dr) { if (dr.podiums == null) dr.podiums = 0; hofDriver(dr); } });
+    if (st.ev && !evById(st.ev.id)) st.ev = null;
+  }
+  function regRival(tm, ci) {
+    if (!S.story) return null;
+    var reg = S.story.rivals, x = reg[tm.id];
+    if (!x) x = reg[tm.id] = { id: tm.id, name: tm.name, c1: tm.c1, c2: tm.c2, boss: tm.boss || '?', met: [], seasons: 0, rw: 0, rl: 0, sw: 0, sl: 0, titles: 0 };
+    if (ci != null && x.met.indexOf(ci) < 0) x.met.push(ci);
+    return x;
+  }
+  function rivalById(id) { return S.story && S.story.rivals[id] || null; }
+  function activeAI(id) { for (var i = 0; i < S.ai.length; i++) if (S.ai[i].id === id) return S.ai[i]; return null; }
+  function rivalQuote(tm, q) {
+    if (!tm) return;
+    news(t('{0} boss {1}: "{2}"', tm.name, tm.boss || '?', t(q, S.team.name)), 'rival');
+  }
+
+  // Nemesis: the rival that beat you most often, plus a bonus for being close
+  // in this season's points. Needs a few encounters first.
+  function nemesisScore(x) {
+    var sc = x.rl + x.sl * 3 - x.rw * 0.25;
+    var tm = activeAI(x.id);
+    if (tm) {
+      var my = (S.standings.teams.player || { pts: 0 }).pts, th = (S.standings.teams[x.id] || { pts: 0 }).pts;
+      sc += Math.max(0, 5 - Math.abs(my - th) / 6);
+    }
+    return sc;
+  }
+  function nemesis() { var id = S.story && S.story.nemesis; return id ? rivalById(id) : null; }
+  function updateNemesis(r) {
+    var st = story(), best = null, bs = -1e9;
+    for (var id in st.rivals) {
+      var x = st.rivals[id];
+      if (x.rw + x.rl < 3) continue;
+      var sc = nemesisScore(x);
+      if (sc > bs) { bs = sc; best = x; }
+    }
+    // Small hysteresis: the current nemesis keeps the title when it is close.
+    if (st.nemesis && best && best.id !== st.nemesis && rivalById(st.nemesis) && nemesisScore(rivalById(st.nemesis)) >= bs - 1.5) best = rivalById(st.nemesis);
+    if (best && best.id !== st.nemesis) {
+      st.nemesis = best.id;
+      news(t('{0} is your new nemesis! Head-to-head: {1}-{2}.', best.name, best.rw, best.rl), 'rival');
+      rivalQuote(activeAI(best.id) || best, r.pick(D.QUOTES.nemesis));
+      return true;
+    }
+    return false;
+  }
+
+  // Closest championship rival for each of your drivers, with a running duel tally.
+  function aiDriverById(id) {
+    for (var i = 0; i < S.ai.length; i++) for (var j = 0; j < S.ai[i].drivers.length; j++) if (S.ai[i].drivers[j].id === id) return { d: S.ai[i].drivers[j], tm: S.ai[i] };
+    return null;
+  }
+  function updateDuels(res) {
+    var pos = {};
+    res.forEach(function (rr) { pos[rr.id] = rr.dnf ? 99 : rr.pos; });
+    var st = S.standings.drivers;
+    S.drivers.forEach(function (d) {
+      if (!d || pos[d.id] == null) return;
+      var du = d.duel;
+      if (du && pos[du.id] != null && !(pos[d.id] === 99 && pos[du.id] === 99)) {
+        if (pos[d.id] < pos[du.id]) du.w++; else du.l++;
+      }
+      var my = (st[d.id] || { pts: 0 }).pts;
+      var cand = null, cd = 1e9;
+      S.ai.forEach(function (tm) {
+        tm.drivers.forEach(function (x) {
+          var dd = Math.abs((st[x.id] || { pts: 0 }).pts - my) + (pos[x.id] != null ? Math.abs(pos[x.id] - pos[d.id]) * 0.1 : 5);
+          if (dd < cd) { cd = dd; cand = { x: x, tm: tm }; }
+        });
+      });
+      if (!cand) return;
+      var cur = du && aiDriverById(du.id);
+      var curGap = cur ? Math.abs((st[du.id] || { pts: 0 }).pts - my) : 1e9;
+      if (!cur || (curGap > 20 && cd < curGap - 10)) {
+        d.duel = { id: cand.x.id, name: cand.x.name, team: cand.tm.name, c1: cand.tm.c1, w: 0, l: 0 };
+      } else { du.name = cur.d.name; du.team = cur.tm.name; du.c1 = cur.tm.c1; }
+    });
+  }
+
+  // Records. Higher is better unless low: true.
+  var REC_LOW = { fastPromo: 1 };
+  function setRecord(key, v, extra) {
+    var st = story(), rec = st.records[key];
+    var better = !rec || (REC_LOW[key] ? v < rec.v : v > rec.v);
+    if (!better) return false;
+    var old = rec ? rec.v : null;
+    var o = { v: v, y: S.year, ci: S.classIdx };
+    for (var k in extra || {}) o[k] = extra[k];
+    st.records[key] = o;
+    // Announce once per season and record (not the very first value).
+    var tag = S.year + ':' + S.classIdx;
+    if (old != null && (old > 0 || REC_LOW[key]) && st.ann[key] !== tag) {
+      st.ann[key] = tag;
+      news(recordText(key, o), 'record');
+    }
+    return true;
+  }
+  function recordText(key, o) {
+    switch (key) {
+      case 'winsSeason': return t('New team record: {0} wins in one season!', o.v);
+      case 'ptsSeason': return t('New team record: {0} points in one season!', o.v);
+      case 'comeback': return t('New team record: {0} climbed {1} places (P{2} to P{3})!', o.who, o.v, o.from, o.to);
+      case 'winStreak': return t('New team record: {0} wins in a row!', o.v);
+      case 'podStreak': return t('New team record: {0} podiums in a row!', o.v);
+      case 'fastPromo': return t('New team record: promoted after just {0} season(s)!', o.v);
+      case 'dnfSeason': return t('Dubious new record: {0} retirements in one season.', o.v);
+    }
+    return '';
+  }
+
+  // Hall of fame entries survive after drivers and staff leave.
+  function hofDriver(d) {
+    if (!d || !S.story) return null;
+    var h = S.story.hof.drivers[d.id];
+    if (!h) h = S.story.hof.drivers[d.id] = { name: d.first + ' ' + d.last, helmet: d.helmet, starts: 0, wins: 0, podiums: 0, titles: 0, pts: 0, best: 99, y0: S.year, y1: S.year, ci: S.classIdx };
+    h.starts = Math.max(h.starts, d.starts || 0); h.wins = Math.max(h.wins, d.wins || 0); h.titles = Math.max(h.titles, d.titles || 0);
+    h.podiums = Math.max(h.podiums, d.podiums || 0); h.y1 = S.year; h.ci = Math.max(h.ci, S.classIdx);
+    return h;
+  }
+  function hofScore(h) { return h.titles * 10 + h.wins * 3 + h.podiums + h.pts / 50; }
+  function hallOfFame() {
+    var st = story(), drs = [], sts = [];
+    for (var k in st.hof.drivers) drs.push(st.hof.drivers[k]);
+    for (k in st.hof.staff) sts.push(st.hof.staff[k]);
+    drs.sort(function (a, b) { return hofScore(b) - hofScore(a); });
+    sts.sort(function (a, b) { return b.titles * 3 + b.seasons + b.rating * 0.3 - (a.titles * 3 + a.seasons + a.rating * 0.3); });
+    return { drivers: drs, staff: sts, champs: st.champs.slice().reverse() };
+  }
+
+  // Called from applyResult after points and money are booked.
+  function storyAfterRace(res, report, r) {
+    var st = story();
+    var mine = res.filter(function (x) { return x.isPlayer; });
+    var best = Math.min.apply(null, mine.map(function (x) { return x.dnf ? 99 : x.pos; }).concat([99]));
+    var won = best === 1, pod = best <= 3;
+    // Season counters, streaks, records.
+    if (won) st.season.wins++;
+    if (pod) st.season.pod++;
+    mine.forEach(function (x) { if (x.dnf) st.season.dnf++; });
+    st.streak.win = won ? st.streak.win + 1 : 0;
+    st.streak.pod = pod ? st.streak.pod + 1 : 0;
+    if (st.season.wins) setRecord('winsSeason', st.season.wins);
+    var pts = (S.standings.teams.player || { pts: 0 }).pts;
+    if (pts) setRecord('ptsSeason', pts);
+    if (st.streak.win >= 2) setRecord('winStreak', st.streak.win);
+    if (st.streak.pod >= 2) setRecord('podStreak', st.streak.pod);
+    if (st.season.dnf >= 2) setRecord('dnfSeason', st.season.dnf);
+    var trk = RCM.Track.get(S.classIdx, S.calendar[S.raceIdx].track).name;
+    mine.forEach(function (x) {
+      if (!x.dnf && x.grid && x.grid - x.pos >= 3) setRecord('comeback', x.grid - x.pos, { who: x.name, from: x.grid, to: x.pos, track: trk });
+    });
+    // Driver career stats and hall of fame.
+    mine.forEach(function (x) {
+      var d = S.drivers.filter(function (q) { return q && q.id === x.id; })[0];
+      if (!d) return;
+      if (!x.dnf && x.pos <= 3) d.podiums = (d.podiums || 0) + 1;
+      d.careerPts = (d.careerPts || 0) + (x.points || 0);
+      var h = hofDriver(d);
+      h.pts = d.careerPts;
+      if (!x.dnf) h.best = Math.min(h.best, x.pos);
+    });
+    // Head-to-head against every rival team (best car vs best car).
+    var tbest = {};
+    res.forEach(function (x) { if (!x.isPlayer) tbest[x.teamId] = Math.min(tbest[x.teamId] || 99, x.dnf ? 99 : x.pos); });
+    for (var id in tbest) {
+      var rv = regRival(activeAI(id) || { id: id, name: '?' }, S.classIdx);
+      if (best < tbest[id]) rv.rw++; else if (best > tbest[id]) rv.rl++;
+    }
+    // Bet from an earlier event.
+    if (st.bet) {
+      var b = st.bet; st.bet = null;
+      if (tbest[b.rid] != null && best !== tbest[b.rid]) {
+        if (best < tbest[b.rid]) { S.money += b.stake; news(t('Bet won! {0} pays you {1}.', b.name, U.money(b.stake)), 'event'); }
+        else { S.money -= b.stake; news(t('Bet lost. You pay {0} to {1}.', U.money(b.stake), b.name), 'event'); }
+      }
+    }
+    updateDuels(res);
+    var newNem = updateNemesis(r);
+    // Rival quotes now and then.
+    if (!newNem && r.chance(0.3)) {
+      var nm = nemesis(), ntm = nm && activeAI(nm.id);
+      if (ntm && tbest[ntm.id] != null && tbest[ntm.id] < best && r.chance(0.7)) rivalQuote(ntm, r.pick(D.QUOTES.gloat));
+      else if (ntm && tbest[ntm.id] != null && best < tbest[ntm.id] && r.chance(0.6)) rivalQuote(ntm, r.pick(D.QUOTES.sour));
+      else rivalQuote(r.pick(S.ai), r.pick(D.QUOTES.taunt[era(S.classIdx)]));
+    }
+  }
+
+  // Season end: champions, season head-to-heads, staff hall of fame.
+  function storySeasonEnd(sum) {
+    var st = story();
+    var champTeam = sum.teams[0], champDrv = sum.drivers[0];
+    if (champTeam) {
+      var dt = champDrv ? teamById(champDrv.teamId) : null;
+      st.champs.push({ y: S.year, ci: S.classIdx, team: champTeam.name, tc: champTeam.c1, tp: !!champTeam.isPlayer,
+        drv: champDrv ? champDrv.name : '-', dteam: dt ? dt.name : '-', dc: dt ? dt.c1 : '#888', dp: !!sum.driverChamp });
+      if (st.champs.length > 150) st.champs.shift();
+      if (!champTeam.isPlayer) { var rv = rivalById(champTeam.id); if (rv) rv.titles++; }
+    }
+    sum.teams.forEach(function (tm, i) {
+      if (tm.isPlayer) return;
+      var x = rivalById(tm.id); if (!x) return;
+      x.seasons++;
+      if (i + 1 > sum.teamPos) x.sw++; else x.sl++;
+    });
+    if (champDrv) {
+      if (sum.driverChamp) news(t('{0} is the {1} drivers\' champion!', champDrv.name, cls().name), 'title');
+      else news(t('{0} ({1}) wins the {2} drivers\' title.', champDrv.name, teamById(champDrv.teamId).name, cls().name), 'title');
+    }
+    for (var role in S.staff) {
+      var sf = S.staff[role]; if (!sf) continue;
+      var key = sf.id || sf.name;
+      var h = st.hof.staff[key] || (st.hof.staff[key] = { name: sf.name, role: role, rating: sf.rating, seasons: 0, titles: 0 });
+      h.seasons++; h.rating = Math.max(h.rating, sf.rating);
+      if (sum.teamPos === 1) h.titles++;
+    }
+    st.season = { wins: 0, pod: 0, dnf: 0 };
+  }
+
+  // Which rival teams come along when you move up: some of this season's top
+  // teams get promoted too, and now and then an old rival reappears.
+  function pickCarry(sum, r) {
+    var st = story(), out = [];
+    sum.teams.filter(function (x) { return !x.isPlayer; }).slice(0, 3).forEach(function (x) {
+      var rv = rivalById(x.id);
+      if (rv && out.length < 2 && r.chance(0.45)) { rv.follow = true; out.push(rv); }
+    });
+    var cur = {}; S.ai.forEach(function (x) { cur[x.id] = 1; });
+    var old = [];
+    for (var id in st.rivals) if (!cur[id] && st.rivals[id].met.length) old.push(st.rivals[id]);
+    if (old.length && r.chance(0.3)) {
+      old.sort(function (a, b) { return (b.rw + b.rl) - (a.rw + a.rl); });
+      var back = old[Math.min(old.length - 1, r.int(0, 2))];
+      back.follow = false; out.push(back);
+    }
+    return out;
+  }
+
+  // ----- events between races -----
+  var EV_CHANCE = 0.4, EV_CHANCE_AFTER = 0.1;
+  function evById(id) { for (var i = 0; i < D.EVENTS.length; i++) if (D.EVENTS[i].id === id) return D.EVENTS[i]; return null; }
+  function evNeedOk(e) {
+    return (e.need || []).every(function (n) {
+      if (n === 'sponsor') return S.sponsors.length > 0;
+      if (n === 'two') return !!(S.drivers[0] && S.drivers[1]);
+      if (n === 'eng') return !!S.staff.engineer;
+      if (n === 'rival') return S.ai.length > 0;
+      return true;
+    }) && S.drivers.some(function (d) { return d; });
+  }
+  function evEligible(e) {
+    if (e.chainOnly) return false;
+    if (e.era !== 'any' && e.era !== era(S.classIdx)) return false;
+    return evNeedOk(e);
+  }
+  function makeVars(e, r, old) {
+    old = old || {};
+    var seats = [0, 1].filter(function (k) { return S.drivers[k]; });
+    var seat = old.did && S.drivers.some(function (d) { return d && d.id === old.did; }) ? S.drivers.findIndex(function (d) { return d && d.id === old.did; }) : r.pick(seats);
+    var d = S.drivers[seat], d2 = S.drivers[1 - seat];
+    var nm = nemesis(), ntm = nm && activeAI(nm.id);
+    var tm = old.rid && activeAI(old.rid) ? activeAI(old.rid) : (ntm && r.chance(0.6) ? ntm : r.pick(S.ai));
+    var sp = S.sponsors.length ? r.pick(S.sponsors) : null;
+    var parts = D.PARTS.map(function (p) { return p.id; });
+    var neg = (e.opts || []).some(function (o) { return (o.lose && o.lose.part < 0) || (o.fx && o.fx.part < 0); });
+    var okParts = parts.filter(function (p) { return neg ? S.car[p] > 0 : S.car[p] < maxPartLevel(); });
+    var part = old.part || r.pick(okParts.length ? okParts : parts);
+    var ev = S.calendar[S.raceIdx];
+    return {
+      seat: seat, did: d ? d.id : null, d: d ? d.name : '?', d2: d2 ? d2.name : '?', rid: tm ? tm.id : null, rival: tm ? tm.name : '?', boss: tm ? tm.boss : '?',
+      eng: S.staff.engineer ? S.staff.engineer.name : '?', sp: sp ? sp.name : '?', part: part,
+      track: ev ? RCM.Track.get(S.classIdx, ev.track).name : '', stake: Math.round(1.5 * econ() * 100)
+    };
+  }
+  function rollEvent(r) {
+    var st = story();
+    if (st.ev || S.pending) return null;
+    var n = S.stats.races;
+    for (var i = 0; i < st.evQueue.length; i++) {
+      var q = st.evQueue[i];
+      if (q.at > n) continue;
+      st.evQueue.splice(i, 1);
+      var qe = evById(q.id);
+      if (qe && evNeedOk(qe)) { st.ev = { id: q.id, vars: makeVars(qe, r, q.vars) }; st.evLast = n; return st.ev; }
+      i--;
+    }
+    if (!r.chance(n - st.evLast <= 1 ? EV_CHANCE_AFTER : EV_CHANCE)) return null;
+    var pool = D.EVENTS.filter(evEligible);
+    if (!pool.length) return null;
+    var tot = 0, w = pool.map(function (e) { var x = 1 / (1 + 2 * (st.evSeen[e.id] || 0)); tot += x; return x; });
+    var roll = r.range(0, tot), pick = pool[pool.length - 1];
+    for (i = 0; i < pool.length; i++) { roll -= w[i]; if (roll <= 0) { pick = pool[i]; break; } }
+    st.evSeen[pick.id] = (st.evSeen[pick.id] || 0) + 1;
+    st.ev = { id: pick.id, vars: makeVars(pick, r) };
+    st.evLast = n;
+    return st.ev;
+  }
+  // Fill {d}, {rival}, ... in an (already translated) text.
+  function evFill(s, v) {
+    return String(s).replace(/\{(d2|d|rival|boss|eng|sp|track|part|stake)\}/g, function (m, k) {
+      if (k === 'part') return t(D.PARTS.filter(function (p) { return p.id === v.part; })[0].name);
+      if (k === 'stake') return U.money(v.stake);
+      return v[k] == null ? '?' : v[k];
+    });
+  }
+  function evDriver(v, which) {
+    var d = S.drivers.filter(function (x) { return x && x.id === v.did; })[0] || S.drivers[v.seat] || null;
+    if (which === 2) return S.drivers.filter(function (x) { return x && x !== d; })[0] || null;
+    return d;
+  }
+  // Effects as a list of chips { k, v, who } (amounts already in money etc).
+  function fxChips(fx, v) {
+    var out = [];
+    if (!fx) return out;
+    var M = econ() * 100;
+    if (fx.money) out.push({ k: 'money', v: Math.round(fx.money * M) });
+    if (fx.partPay) out.push({ k: 'money', v: Math.round(fx.partPay * upgradeCost(v.part)) });
+    if (fx.bet) out.push({ k: 'bet', v: Math.round(fx.bet * M) });
+    if (fx.rep) out.push({ k: 'rep', v: fx.rep });
+    if (fx.mor) out.push({ k: 'mor', v: fx.mor, who: v.d });
+    if (fx.mor2) out.push({ k: 'mor', v: fx.mor2, who: v.d2 });
+    if (fx.morAll) out.push({ k: 'mor', v: fx.morAll, who: '*' });
+    if (fx.pot) out.push({ k: 'pot', v: fx.pot, who: v.d });
+    if (fx.rp) out.push({ k: 'rp', v: fx.rp });
+    if (fx.part) out.push({ k: 'part', v: fx.part, who: v.part });
+    if (fx.spon) out.push(S.sponsors.length ? { k: 'spon', v: Math.round(fx.spon * 100) } : { k: 'rep', v: Math.round(fx.spon * 20) });
+    if (fx.eng) out.push({ k: 'eng', v: fx.eng });
+    return out;
+  }
+  function eventView() {
+    var st = story();
+    if (!st.ev) return null;
+    var e = evById(st.ev.id), v = st.ev.vars;
+    if (!e) { st.ev = null; return null; }
+    return {
+      id: e.id, icon: e.icon, era: e.era, title: evFill(t(e.title), v), text: evFill(t(e.text), v),
+      opts: e.opts.map(function (o) {
+        return { label: evFill(t(o.l), v), chips: fxChips(o.fx, v), p: o.p || null, win: o.p ? fxChips(o.win, v) : null, lose: o.p ? fxChips(o.lose, v) : null };
+      })
+    };
+  }
+  function applyFx(fx, v, out) {
+    if (!fx) return;
+    var M = econ() * 100, d = evDriver(v), d2 = evDriver(v, 2), R = rd();
+    var add = function (k, val, who) { out.push({ k: k, v: val, who: who }); };
+    if (fx.money) { var m = Math.round(fx.money * M); S.money += m; add('money', m); }
+    if (fx.partPay) { var pp = Math.round(fx.partPay * upgradeCost(v.part)); S.money += pp; add('money', pp); }
+    if (fx.rep) { S.rep = U.clamp(S.rep + fx.rep, 0, 100); add('rep', fx.rep); }
+    if (fx.mor && d) { d.morale = U.clamp(d.morale + fx.mor, 5, 100); add('mor', fx.mor, d.name); }
+    if (fx.mor2 && d2) { d2.morale = U.clamp(d2.morale + fx.mor2, 5, 100); add('mor', fx.mor2, d2.name); }
+    if (fx.morAll) { S.drivers.forEach(function (x) { if (x) x.morale = U.clamp(x.morale + fx.morAll, 5, 100); }); add('mor', fx.morAll, '*'); }
+    if (fx.pot && d) { d.potential = U.clamp(d.potential + fx.pot, 10, 99); add('pot', fx.pot, d.name); }
+    if (fx.rp) { R.rp = Math.max(0, Math.round((R.rp + fx.rp) * 10) / 10); add('rp', fx.rp); }
+    if (fx.part) {
+      var before = S.car[v.part];
+      S.car[v.part] = U.clamp(before + fx.part, 0, Math.max(before, maxPartLevel()));
+      if (S.car[v.part] !== before) add('part', S.car[v.part] - before, v.part);
+    }
+    if (fx.spon) {
+      if (S.sponsors.length) { S.sponsors.forEach(function (sp) { sp.perRace = Math.round(sp.perRace * (1 + fx.spon)); }); add('spon', Math.round(fx.spon * 100)); }
+      else { var rp = Math.round(fx.spon * 20); S.rep = U.clamp(S.rep + rp, 0, 100); add('rep', rp); }
+    }
+    if (fx.eng && S.staff.engineer) {
+      var e0 = S.staff.engineer.rating;
+      S.staff.engineer.rating = U.clamp(e0 + fx.eng, 1, 10);
+      if (S.staff.engineer.rating !== e0) add('eng', S.staff.engineer.rating - e0);
+    }
+    if (fx.bet && v.rid) { story().bet = { rid: v.rid, name: v.rival, stake: Math.round(fx.bet * M) }; add('bet', Math.round(fx.bet * M)); }
+    if (fx.chain) story().evQueue.push({ id: fx.chain, at: S.stats.races + U.R.int(2, 4), vars: { did: v.did, rid: v.rid, part: v.part } });
+  }
+  // Resolve the pending event with choice i. Returns { title, text, chips, ok }.
+  function resolveEvent(i, rng) {
+    var st = story();
+    if (!st.ev) return null;
+    var e = evById(st.ev.id), v = st.ev.vars;
+    var o = e && e.opts[i];
+    if (!o) { st.ev = null; save(); return null; }
+    var r = rng || U.R, out = [], txt = o.r, ok = null;
+    applyFx(o.fx, v, out);
+    if (o.p) {
+      ok = r.chance(o.p);
+      applyFx(ok ? o.win : o.lose, v, out);
+      txt = ok ? o.rw : o.rl;
+    }
+    st.ev = null;
+    var title = evFill(t(e.title), v), text = evFill(t(txt || ''), v);
+    news(title + ': ' + text, 'event');
+    save();
+    return { title: title, text: text, chips: out, ok: ok, icon: e.icon };
+  }
+
+  function storySummary() {
+    var st = story(), nm = nemesis();
+    var duels = S.drivers.filter(function (d) { return d && d.duel; }).map(function (d) { return { me: d.name, du: d.duel }; });
+    var rivals = [];
+    for (var id in st.rivals) { var x = st.rivals[id]; if (x.rw + x.rl > 0 || activeAI(id)) rivals.push(x); }
+    rivals.sort(function (a, b) { return (activeAI(b.id) ? 1000 : 0) + b.rw + b.rl - ((activeAI(a.id) ? 1000 : 0) + a.rw + a.rl); });
+    return { nemesis: nm, nemesisActive: !!(nm && activeAI(nm.id)), duels: duels, rivals: rivals, records: st.records };
   }
 
   // ---------- legacy ----------
@@ -1030,10 +1482,11 @@ RCM.Game = (function () {
   }
 
   // ---------- misc ----------
-  function news(text) {
+  // cat: race | rival | event | record | title | team | money | car (default: info)
+  function news(text, cat) {
     if (!S) return;
-    S.news.unshift({ y: S.year, r: S.raceIdx, text: text });
-    if (S.news.length > 40) S.news.length = 40;
+    S.news.unshift({ y: S.year, r: S.raceIdx, text: text, cat: cat || 'info' });
+    if (S.news.length > 60) S.news.length = 60;
   }
 
   function save() {
@@ -1056,6 +1509,8 @@ RCM.Game = (function () {
       (S.ai || []).forEach(function (tm) { if (!tm.spec) tm.spec = genAISpec(U.rng(U.hashStr(String(tm.id))), tm.strength || 0.5); });
       // Older saves: guarantee fee-free drivers so empty seats can always be filled.
       if (S.market) ensureFreeAgents(U.rng());
+      // Story & world (new): rivals registry, events, records, hall of fame.
+      initStory();
       return S;
     } catch (e) { return null; }
   }
@@ -1091,6 +1546,9 @@ RCM.Game = (function () {
     specLevels: specLevels, researchCost: researchCost, buyResearch: buyResearch, respecCost: respecCost, respec: respec,
     rpBase: rpBase, rpGain: rpGain, projectSlots: projectSlots, projectRaces: projectRaces, projectCost: projectCost,
     projectOf: projectOf, startProject: startProject, rushProject: rushProject, trackSuit: trackSuit, genAISpec: genAISpec,
-    RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP
+    RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP,
+    eventView: eventView, resolveEvent: resolveEvent, rollEvent: rollEvent, evById: evById, storySummary: storySummary,
+    hallOfFame: hallOfFame, recordText: recordText, nemesis: nemesis, rivalById: rivalById, activeAI: activeAI, initStory: initStory,
+    forceEvent: function (id) { var e = evById(id) || D.EVENTS[0]; story().ev = { id: e.id, vars: makeVars(e, U.R) }; save(); return story().ev; }
   };
 })();

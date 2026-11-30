@@ -286,7 +286,56 @@ RCM.UI = (function () {
     return `<div class="seg">${items.map(([k, label]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-k="${k}" ${extra || ''}>${label}</button>`).join('')}</div>`;
   }
 
-  let newsOpen = false, openMarket = null, standView = 'teams', lvTarget = 'c1';
+  let newsOpen = false, newsFilter = 'all', openMarket = null, standView = 'teams', lvTarget = 'c1', hallOpen = 'records';
+
+  // ---------- story & world helpers ----------
+  const NEWS_ICON = { race: '&#127937;', rival: '&#128483;&#65039;', event: '&#127922;', record: '&#128200;', title: '&#127942;', team: '&#129309;', money: '&#128176;', car: '&#128295;', info: '&#128240;' };
+  const NEWS_FILTERS = [['all', 'All'], ['race', 'Races'], ['rival', 'Rivals'], ['event', 'Events'], ['record', 'Records']];
+  function newsItem(n) {
+    const c = NEWS_ICON[n.cat] ? n.cat : 'info';
+    return `<li class="nw c-${c}"><span class="ni">${NEWS_ICON[c]}</span><span>${esc(n.text)}</span></li>`;
+  }
+  const signed = (v) => (v > 0 ? '+' : '&minus;') + Math.abs(v);
+  // One effect chip of an event choice / outcome.
+  function chip(c) {
+    const good = c.k === 'bet' ? null : c.v > 0;
+    const cl = good == null ? '' : good ? 'up' : 'dn';
+    let txt;
+    switch (c.k) {
+      case 'money': txt = (c.v >= 0 ? '+' : '&minus;') + money(Math.abs(c.v)); break;
+      case 'bet': txt = '&#127922; ' + T('Stake {0}', money(c.v)); break;
+      case 'rep': txt = '&#11088; ' + T('Rep') + ' ' + signed(c.v); break;
+      case 'mor': txt = driverFace(c.v > 0 ? 80 : 20) + ' ' + T('Mood') + ' ' + signed(c.v) + ' <small>' + (c.who === '*' ? T('all') : esc(c.who)) + '</small>'; break;
+      case 'pot': txt = '&#128200; ' + T('Potential') + ' ' + signed(c.v) + ' <small>' + esc(c.who) + '</small>'; break;
+      case 'rp': txt = '&#128300; ' + T('{0} RP', signed(c.v)); break;
+      case 'part': { const p = D.PARTS.find((x) => x.id === c.who); txt = '&#128295; ' + T(p ? p.name : 'Car') + ' ' + signed(c.v); break; }
+      case 'spon': txt = '&#129309; ' + T('Sponsors') + ' ' + signed(c.v) + '%'; break;
+      case 'eng': txt = '&#128295; ' + T('Engineer') + ' ' + signed(c.v) + '&#9733;'; break;
+      default: txt = '';
+    }
+    return `<span class="chip ${cl}">${txt}</span>`;
+  }
+  const chips = (list) => list && list.length ? list.map(chip).join('') : `<span class="chip">${T('Nothing happens')}</span>`;
+
+  function eventModal() {
+    const ev = G.eventView();
+    if (!ev) return false;
+    A.sfx('click');
+    modal(`<div class="ev-head"><span class="ev-ico">${ev.icon}</span><div class="grow"><div class="ev-kick">${T('BETWEEN RACES')}</div><h2>${esc(ev.title)}</h2></div></div>
+      <p class="ev-text">${esc(ev.text)}</p>
+      <div class="ev-opts">${ev.opts.map((o, i) => `<button class="ev-opt" data-act="evPick" data-i="${i}"><b>${esc(o.label)}</b>
+        <span class="chips">${o.chips.length || !o.p ? chips(o.chips) : ''}</span>
+        ${o.p ? `<span class="risk"><i class="pos">${Math.round(o.p * 100)}%</i>${chips(o.win)}</span><span class="risk"><i class="neg">${100 - Math.round(o.p * 100)}%</i>${chips(o.lose)}</span>` : ''}</button>`).join('')}</div>`, 'event');
+    return true;
+  }
+  function eventResult(r) {
+    A.sfx(r.ok === false ? 'error' : 'coin');
+    modal(`<div class="ev-head"><span class="ev-ico">${r.icon}</span><div class="grow"><div class="ev-kick">${T('OUTCOME')}</div><h2>${esc(r.title)}</h2></div></div>
+      ${r.ok != null ? `<div class="ev-luck ${r.ok ? 'pos' : 'neg'}">${T(r.ok ? 'IT WORKED!' : 'IT BACKFIRED!')}</div>` : ''}
+      <p class="ev-text">${esc(r.text)}</p><div class="chips ev-res">${chips(r.chips)}</div>
+      <button class="btn big" data-act="evDone">${T('OK')}</button>`, 'event');
+  }
+  function h2h(w, l) { return `<b class="${w > l ? 'pos' : w < l ? 'neg' : ''}">${w}&ndash;${l}</b>`; }
 
   // portrait with the helmet colour as a small badge
   function face(d, size) {
@@ -303,6 +352,10 @@ RCM.UI = (function () {
     let html = '';
     if (s.tutorial < TIPS.length) {
       html += `<div class="tip"><div class="tip-icon">&#128161;</div><div class="tip-text">${T(TIPS[s.tutorial])}</div><button class="btn-mini" data-act="tipNext">OK</button></div>`;
+    }
+    const evp = G.eventView();
+    if (evp && !(s.pending && s.pending.type === 'seasonEnd')) {
+      html += `<div class="card ev-card" role="button" data-act="evOpen"><span class="ev-ico">${evp.icon}</span><div class="grow"><div class="ev-kick">${T('BETWEEN RACES')}</div><b>${esc(evp.title)}</b></div><button class="btn small">${T('DECIDE')}</button></div>`;
     }
     if (s.pending && s.pending.type === 'seasonEnd') {
       html += `<div class="card highlight"><h3>${T('SEASON COMPLETE')}</h3><p>${T('The {0} {1} season is over. Time for the verdict!', s.year, c.name)}</p>
@@ -338,16 +391,25 @@ RCM.UI = (function () {
     const myPts = (s.standings.teams.player || { pts: 0 }).pts;
     const net = G.sponsorIncome() - G.costsPerRace().total;
     const slots = G.sponsorSlots();
-    html += `<div class="tiles">
-      <div class="tile" role="button" data-act="goSub" data-tab="season" data-k="standings">${icon('flag', 'tile-ico')}<span class="k">${T('TEAM STANDING')}</span><span class="v">${ord(myPos)}</span><span class="muted xs">${T('{0} pts · top 3 = promotion', myPts)}</span></div>
+    // Driver championship: your best driver and the leader.
+    const drs = G.sortedDrivers();
+    const myD = drs.findIndex((d) => d.teamId === 'player') + 1;
+    const lead = drs[0];
+    const sm = G.storySummary(), nem = sm.nemesis;
+    html += `<div class="tiles t6">
+      <div class="tile" role="button" data-act="goStand" data-k="teams">${icon('flag', 'tile-ico')}<span class="k">${T('TEAM STANDING')}</span><span class="v">${ord(myPos)}</span><span class="muted xs">${T('{0} pts · top 3 = promotion', myPts)}</span></div>
+      <div class="tile" role="button" data-act="goStand" data-k="drivers">${icon('star', 'tile-ico')}<span class="k">${T('DRIVER STANDING')}</span><span class="v">${myD ? ord(myD) : '-'}</span><span class="muted xs ell">${lead && lead.pts ? (lead.teamId === 'player' ? '&#128081; ' : '') + T('Leader: {0} ({1})', esc(lead.name), lead.pts) : T('No points yet')}</span></div>
+      <div class="tile" role="button" data-act="goHall" data-k="rivals"><span class="tile-ico emo">&#128520;</span><span class="k">${T('NEMESIS')}</span>${nem ? `<span class="v sm ell"><i class="stripe-dot" style="background:${nem.c1}"></i>${esc(nem.name)}</span><span class="muted xs">${T('Head-to-head')} ${h2h(nem.rw, nem.rl)}</span>` : `<span class="v sm">&mdash;</span><span class="muted xs">${T('Not decided yet')}</span>`}</div>
       <div class="tile" role="button" data-act="goSub" data-tab="office" data-k="finances">${icon('money', 'tile-ico')}<span class="k">${T('PER RACE')}</span><span class="v ${net < 0 ? 'neg' : 'pos'}">${money(net)}</span><span class="muted xs">${T('before prize money')}</span></div>
       <div class="tile" role="button" data-act="goSub" data-tab="season" data-k="ladder">${icon('upgrade', 'tile-ico')}<span class="k">${T('CAREER LADDER')}</span><span class="v">${s.classIdx + 1}<small>/${D.CLASSES.length}</small></span><span class="pbar"><span style="width:${Math.round((s.classIdx + 1) / D.CLASSES.length * 100)}%"></span></span></div>
       <div class="tile" role="button" data-act="goSub" data-tab="office" data-k="sponsors">${icon('shield', 'tile-ico')}<span class="k">${T('SPONSORS')}</span><span class="v">${s.sponsors.length}<small>/${slots}</small></span><span class="muted xs">${plural(s.sponsorOffers.length, '{0} offer', '{0} offers')}</span></div>
     </div>`;
-    const all = s.news.slice(0, 8);
+    const pool = newsOpen && newsFilter !== 'all' ? s.news.filter((n) => n.cat === newsFilter) : s.news;
+    const all = pool.slice(0, newsOpen ? 12 : 8);
     const shown = newsOpen ? all : all.slice(0, 2);
-    html += `<div class="card news-card"><div class="card-head"><h3>${T('NEWS')}</h3>${all.length > 2 ? `<button class="link" data-act="newsToggle">${newsOpen ? T('Less') + ' &#9650;' : T('All ({0})', all.length) + ' &#9660;'}</button>` : ''}</div>
-      <ul class="news">${shown.map((n) => `<li>${esc(n.text)}</li>`).join('')}</ul></div>`;
+    html += `<div class="card news-card"><div class="card-head"><h3>${T('NEWS')}</h3>${s.news.length > 2 ? `<button class="link" data-act="newsToggle">${newsOpen ? T('Less') + ' &#9650;' : T('All ({0})', Math.min(12, s.news.length)) + ' &#9660;'}</button>` : ''}</div>
+      ${newsOpen ? `<div class="news-f">${NEWS_FILTERS.map(([k, l]) => `<button class="${newsFilter === k ? 'on' : ''}" data-act="newsFilter" data-k="${k}">${k === 'all' ? '' : NEWS_ICON[k] + ' '}${T(l)}</button>`).join('')}</div>` : ''}
+      <ul class="news">${shown.length ? shown.map(newsItem).join('') : `<li class="muted">${T('Nothing here yet.')}</li>`}</ul></div>`;
     return html;
   };
 
@@ -364,9 +426,10 @@ RCM.UI = (function () {
         }
         html += `<div class="card driver">
           <div class="dr-head">${face(d, 44)}
-            <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('{0} starts', d.starts)} &middot; ${T('{0} wins', d.wins)}${d.titles ? ' &middot; ' + T('{0} titles', d.titles) : ''}</span></div>
+            <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('{0} starts', d.starts)} &middot; ${T('{0} wins', d.wins)} &middot; ${T('{0} podiums', d.podiums || 0)}${d.titles ? ' &middot; ' + T('{0} titles', d.titles) : ''}</span></div>
             <div class="dr-rating">${G.rating(d)}</div>
           </div>
+          ${d.duel ? `<div class="xs duel">&#9876;&#65039; ${T('Rival')}: <i class="stripe-dot" style="background:${d.duel.c1}"></i><b>${esc(d.duel.name)}</b> <span class="muted">${esc(d.duel.team)}</span> <span class="grow"></span>${h2h(d.duel.w, d.duel.l)}</div>` : ''}
           ${statGrid(d)}
           <div class="dr-tags"><span>${T('Potential')} ${potStars(d)}</span><span>${T('Mood')} ${driverFace(d.morale)}</span><span>${T('{0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
           <div class="btn-row">
@@ -670,7 +733,7 @@ RCM.UI = (function () {
 
   SCREENS.season = function () {
     const s = S();
-    const tabs = [['standings', T('STANDINGS')], ['calendar', T('CALENDAR')], ['ladder', T('LADDER')], ['history', T('HISTORY')]];
+    const tabs = [['standings', T('STANDINGS')], ['calendar', T('CALENDAR')], ['ladder', T('LADDER')], ['history', T('HISTORY')], ['hall', T('HALL')]];
     let html = subBar('season', tabs);
     const tab = sub.season;
     if (tab === 'calendar') {
@@ -687,16 +750,27 @@ RCM.UI = (function () {
           <div class="cal-res">${res}</div></div>`;
       }).join('') + '</div>';
     } else if (tab === 'standings') {
-      html += seg('standView', standView, [['teams', T('TEAMS')], ['drivers', T('DRIVERS')]]);
+      const teams = G.sortedTeams(), drs = G.sortedDrivers();
+      const nemId = s.story && s.story.nemesis;
+      const duelIds = s.drivers.filter((d) => d && d.duel).map((d) => d.duel.id);
+      const myT = teams.findIndex((t) => t.isPlayer), myD = drs.findIndex((d) => d.teamId === 'player');
+      const gap = (a, b) => b ? (a.pts - b.pts > 0 ? '+' : a.pts === b.pts ? '&plusmn;' : '&minus;') + Math.abs(a.pts - b.pts) : '';
+      // Both championships at a glance; the tables below switch.
+      html += `<div class="leaders">
+        <div class="ld ${standView === 'teams' ? 'on' : ''}" role="button" data-act="standView" data-k="teams"><span class="k">${T('TEAMS')}</span><b class="ell"><i class="stripe-dot" style="background:${teams[0].c1}"></i>${esc(teams[0].name)}</b><span class="xs">${T('You: {0}', ord(myT + 1))} ${myT > 0 ? '<span class="muted">' + gap(teams[myT], teams[0]) + '</span>' : '&#127942;'}</span></div>
+        <div class="ld ${standView === 'drivers' ? 'on' : ''}" role="button" data-act="standView" data-k="drivers"><span class="k">${T('DRIVERS')}</span><b class="ell"><i class="stripe-dot" style="background:${G.teamById(drs[0].teamId).c1}"></i>${esc(drs[0].name)}</b><span class="xs">${myD >= 0 ? T('You: {0}', ord(myD + 1)) + ' ' + (myD > 0 ? '<span class="muted">' + gap(drs[myD], drs[0]) + '</span>' : '&#128081;') : ''}</span></div>
+      </div>`;
       if (standView === 'drivers') {
-        html += '<div class="card table">' + G.sortedDrivers().map((d, i) => {
+        html += '<div class="card table">' + drs.map((d, i) => {
           const t = G.teamById(d.teamId);
-          return `<div class="tr ${d.teamId === 'player' ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(d.name)}<span class="muted xs"> ${esc(t.name)}</span></span><span class="w">${d.wins ? d.wins + 'W' : ''}</span><span class="pts">${d.pts}</span></div>`;
-        }).join('') + '</div>';
+          return `<div class="tr ${d.teamId === 'player' ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${duelIds.includes(d.id) ? '&#9876;&#65039; ' : ''}${esc(d.name)}<span class="muted xs"> ${esc(t.name)}</span></span><span class="w">${d.wins ? d.wins + 'W' : d.podiums ? d.podiums + 'P' : ''}</span><span class="pts">${d.pts}</span></div>`;
+        }).join('') + `<div class="muted xs tbl-note">${T('&#9876;&#65039; = your drivers\' closest rivals. The leader is crowned driver champion.')}</div></div>`;
       } else {
-        html += '<div class="card table">' + G.sortedTeams().map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''} ${i < 3 ? 'promo' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(t.name)}</span><span class="w">${t.wins ? t.wins + 'W' : ''}</span><span class="pts">${t.pts}</span></div>`).join('') +
-          `<div class="muted xs tbl-note">${T('Top 3 teams receive a promotion offer.')}</div></div>`;
+        html += '<div class="card table">' + teams.map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''} ${i < 3 ? 'promo' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${t.id === nemId ? '&#128520; ' : ''}${esc(t.name)}</span><span class="w">${t.wins ? t.wins + 'W' : ''}</span><span class="pts">${t.pts}</span></div>`).join('') +
+          `<div class="muted xs tbl-note">${T('Top 3 teams receive a promotion offer.')}${nemId ? ' ' + T('&#128520; = your nemesis.') : ''}</div></div>`;
       }
+    } else if (tab === 'hall') {
+      html += hallScreen();
     } else if (tab === 'ladder') {
       html += classBanner(s.classIdx);
       html += '<div class="card list ladder-list">' + D.CLASSES.map((k, i) => {
@@ -724,10 +798,59 @@ RCM.UI = (function () {
     return `<div class="card class-banner" style="background-image:linear-gradient(180deg,rgba(10,10,18,0) 30%,rgba(10,10,18,0.92)),url(${eraArt(ci)})"><div class="cb-text"><span class="xs">${T('Class {0} of {1}', ci + 1, D.CLASSES.length)}</span><b>${c.name}</b><span class="xs">${T(c.desc)}</span><span class="xs muted">${ruleTags(c)}</span></div></div>`;
   }
   function trophyCabinet() {
-    const won = S().history.filter((h) => h.teamPos <= 3);
+    // Team trophies (top 3) plus a starred trophy for every drivers' title.
+    const won = [];
+    S().history.forEach((h) => {
+      if (h.teamPos <= 3) won.push({ h: h, k: trophyFor(h.teamPos, h.classIdx), drv: false });
+      if (h.driverChamp) won.push({ h: h, k: trophyFor(1, h.classIdx), drv: true });
+    });
     return `<div class="card cabinet"><h3>${icon('season', 'h')}${T('TROPHY CABINET')}</h3>${won.length
-      ? `<div class="shelf">${won.map((h) => `<div class="tro">${trophyImg(trophyFor(h.teamPos, h.classIdx))}<span>${h.year}</span><span class="muted">${D.CLASSES[h.classIdx].short}</span></div>`).join('')}</div>`
+      ? `<div class="shelf">${won.map((x) => `<div class="tro ${x.drv ? 'drv' : ''}" title="${x.drv ? T('Driver champion: {0}', esc(x.h.champName)) : ''}">${trophyImg(x.k)}${x.drv ? '<i class="tro-star">&#11088;</i>' : ''}<span>${x.h.year}</span><span class="muted">${x.drv ? esc(String(x.h.champName).split(' ').pop()) : D.CLASSES[x.h.classIdx].short}</span></div>`).join('')}</div>`
       : `<div class="shelf empty">${[0, 1, 2].map((k) => trophyImg(k, 'ghost')).join('')}</div><div class="muted xs center">${T('Finish in the top 3 of a season to win a trophy.')}</div>`}</div>`;
+  }
+
+  // ---------- hall: records, rivals, hall of fame, champions ----------
+  const REC_ROWS = [
+    ['winsSeason', 'Most wins in a season'], ['ptsSeason', 'Most points in a season'], ['comeback', 'Biggest comeback'],
+    ['winStreak', 'Longest win streak'], ['podStreak', 'Longest podium streak'], ['fastPromo', 'Fastest promotion'], ['dnfSeason', 'Most retirements in a season']
+  ];
+  function recordRow(key, label, rec) {
+    if (!rec) return `<div class="rec"><span class="grow">${T(label)}</span><span class="muted">&ndash;</span></div>`;
+    const c = D.CLASSES[rec.ci] ? D.CLASSES[rec.ci].short : '';
+    let v = rec.v, det = `${rec.y} ${c}`;
+    if (key === 'comeback') { v = '+' + rec.v; det = `${esc(rec.who)} P${rec.from}&rarr;P${rec.to} &middot; ${esc(rec.track || '')} ${rec.y}`; }
+    if (key === 'fastPromo') { v = plural(rec.v, '{0} season', '{0} seasons'); det = `${D.CLASSES[rec.from] ? D.CLASSES[rec.from].name : ''} ${rec.y}`; }
+    return `<div class="rec ${key === 'dnfSeason' ? 'dub' : ''}"><span class="grow">${T(label)}<span class="muted xs">${det}</span></span><b>${v}</b></div>`;
+  }
+  const ROLE_NAME = (r) => { const x = D.STAFF_ROLES.find((q) => q.id === r); return x ? T(x.name) : r; };
+  function hallScreen() {
+    const s = S(), sm = G.storySummary(), hof = G.hallOfFame();
+    const sec = (k, ic, title, body, extra) => {
+      const open = hallOpen === k;
+      return `<div class="card hall ${open ? 'open' : ''}"><div class="hall-h" role="button" aria-expanded="${open}" data-act="hallToggle" data-k="${k}"><span class="hi">${ic}</span><b class="grow">${T(title)}</b><span class="muted xs">${extra || ''}</span><span class="chev">${open ? '&#9650;' : '&#9660;'}</span></div>${open ? `<div class="hall-b">${body()}</div>` : ''}</div>`;
+    };
+    const nRec = Object.keys(sm.records).length;
+    let html = sec('records', '&#128200;', 'TEAM RECORDS', () => REC_ROWS.map(([k, l]) => recordRow(k, l, sm.records[k])).join(''), `${nRec}/${REC_ROWS.length}`);
+    html += sec('rivals', '&#128520;', 'RIVALS', () => {
+      const n = sm.nemesis;
+      let b = n ? `<div class="nem"><div class="nem-top"><i class="stripe-dot big" style="background:${n.c1}"></i><span class="grow"><span class="k">${T('NEMESIS')}</span><b>${esc(n.name)}</b><span class="muted xs">${T('Boss: {0}', esc(n.boss))}${sm.nemesisActive ? '' : ' &middot; ' + T('not in your class')}</span></span></div>
+        <div class="nem-st xs"><span>${T('Races')} ${h2h(n.rw, n.rl)}</span><span>${T('Seasons')} ${h2h(n.sw, n.sl)}</span><span>${T('Their titles')} <b>${n.titles}</b></span></div></div>`
+        : `<div class="muted xs">${T('No nemesis yet. Race a few times and one will find you.')}</div>`;
+      if (sm.duels.length) b += `<div class="lbl xs muted">${T('DRIVER DUELS')}</div>` + sm.duels.map((x) => `<div class="rv xs"><b>${esc(x.me)}</b> <span class="muted">vs</span> <i class="stripe-dot" style="background:${x.du.c1}"></i>${esc(x.du.name)} <span class="muted ell">${esc(x.du.team)}</span><span class="grow"></span>${h2h(x.du.w, x.du.l)}</div>`).join('');
+      b += `<div class="lbl xs muted">${T('HEAD-TO-HEAD (RACES · SEASONS)')}</div>` + sm.rivals.slice(0, 10).map((x) => `<div class="rv xs ${G.activeAI(x.id) ? '' : 'old'}"><i class="stripe-dot" style="background:${x.c1}"></i><span class="ell grow">${x.id === (n && n.id) ? '&#128520; ' : ''}${esc(x.name)}${x.met.length > 1 ? ` <span class="muted">&times;${x.met.length}</span>` : ''}</span>${h2h(x.rw, x.rl)}<span class="muted">&middot;</span>${h2h(x.sw, x.sl)}</div>`).join('');
+      return b + `<div class="muted xs">${T('&times;N = met in N classes. Some rivals move up with you, old ones come back.')}</div>`;
+    }, sm.nemesis ? `&#128520; ${esc(sm.nemesis.name)}` : '');
+    html += sec('fame', '&#127775;', 'HALL OF FAME', () => {
+      let b = `<div class="lbl xs muted">${T('DRIVERS')}</div>`;
+      b += hof.drivers.length ? hof.drivers.slice(0, 5).map((h, i) => `<div class="rv xs"><span class="p">${i + 1}</span><span class="helmet sm" style="background:${h.helmet}"></span><b class="ell grow">${esc(h.name)}</b><span>${h.titles ? '&#128081;' + h.titles + ' ' : ''}${T('{0}W', h.wins)} ${T('{0}P', h.podiums)} <span class="muted">${T('{0} starts', h.starts)}</span></span></div>`).join('') : `<div class="muted xs">&ndash;</div>`;
+      b += `<div class="lbl xs muted">${T('STAFF')}</div>`;
+      b += hof.staff.length ? hof.staff.slice(0, 3).map((h) => `<div class="rv xs"><span class="grow ell"><b>${esc(h.name)}</b><br><span class="muted">${ROLE_NAME(h.role)}</span></span><span>${stars(Math.min(10, h.rating), 10).replace('stars', 'stars sm')}</span><span>${plural(h.seasons, '{0} season', '{0} seasons')}${h.titles ? ' &#127942;' + h.titles : ''}</span></div>`).join('') : `<div class="muted xs">${T('Staff join the hall after a full season.')}</div>`;
+      return b;
+    });
+    html += sec('champs', '&#127942;', 'CHAMPIONS', () => hof.champs.length ? hof.champs.slice(0, 12).map((c) => `<div class="ch xs"><span class="cy">${c.y}<br><span class="muted">${D.CLASSES[c.ci].short}</span></span>
+      <span class="grow"><span class="${c.tp ? 'pos' : ''}"><i class="stripe-dot" style="background:${c.tc}"></i>${esc(c.team)}</span><br><span class="${c.dp ? 'pos' : 'muted'}">&#11088; ${esc(c.drv)} <span class="muted">(${esc(c.dteam)})</span></span></span></div>`).join('')
+      : `<div class="muted xs">${T('Champions are crowned at the end of each season.')}</div>`, hof.champs.length ? String(hof.champs.length) : '');
+    return html;
   }
 
   // ---------- race weekend ----------
@@ -1012,7 +1135,14 @@ RCM.UI = (function () {
     lvTarget: (el) => { A.sfx('click'); lvTarget = el.dataset.k; lvRefreshCard(); },
     sub: (el) => { A.sfx('click'); setSub(el.dataset.s, el.dataset.k); render(); screenEl.scrollTop = 0; },
     goSub: (el) => { A.sfx('click'); closeModal(); lvDraft = null; setSub(el.dataset.tab, el.dataset.k); show(el.dataset.tab); },
-    newsToggle: () => { A.sfx('click'); newsOpen = !newsOpen; render(); },
+    newsToggle: () => { A.sfx('click'); newsOpen = !newsOpen; if (!newsOpen) newsFilter = 'all'; render(); },
+    newsFilter: (el) => { A.sfx('click'); newsFilter = el.dataset.k; render(); },
+    evOpen: () => { eventModal(); },
+    evPick: (el) => { const r = G.resolveEvent(+el.dataset.i); if (!r) { closeModal(); render(); return; } eventResult(r); render(); },
+    evDone: () => { A.sfx('click'); closeModal(); render(); },
+    goStand: (el) => { A.sfx('click'); standView = el.dataset.k; setSub('season', 'standings'); show('season'); },
+    goHall: (el) => { A.sfx('click'); closeModal(); hallOpen = el.dataset.k; setSub('season', 'hall'); show('season'); },
+    hallToggle: (el) => { A.sfx('click'); hallOpen = hallOpen === el.dataset.k ? null : el.dataset.k; render(); },
     mkToggle: (el) => { A.sfx('click'); openMarket = openMarket === el.dataset.id ? null : el.dataset.id; render(); },
     standView: (el) => { A.sfx('click'); standView = el.dataset.k; render(); },
     lvSave: () => {
@@ -1127,6 +1257,7 @@ RCM.UI = (function () {
     askNo: () => { const a = pendingAsk; pendingAsk = null; closeModal(); A.sfx('back'); if (a && a.no) a.no(); },
     seasonTab: (el) => { A.sfx('click'); setSub('season', el.dataset.t); render(); },
     weekend: () => {
+      if (eventModal()) return; // decide the pending event first
       A.sfx('click');
       const ps = G.practiceState();
       weekend = { ps: ps, prep: ps.prep };
@@ -1222,6 +1353,7 @@ RCM.UI = (function () {
       A.playMusic('garage');
       show('hq');
       if (s.pending && s.pending.type === 'seasonEnd') seasonEndModal();
+      else eventModal();
     },
     seasonEnd: () => { A.sfx('click'); seasonEndModal(); },
     closeToTeam: () => { closeModal(); show('team'); },
@@ -1314,7 +1446,7 @@ RCM.UI = (function () {
       if (!A._started && !introActive) { A._started = true; A.playMusic(current === 'title' ? 'menu' : 'garage'); }
       const t = e.target.closest('[data-act]');
       if (!t) {
-        if (e.target === modalEl && !modalEl.querySelector('.season-end, .ask')) closeModal();
+        if (e.target === modalEl && !modalEl.querySelector('.season-end, .ask, .event')) closeModal();
         return;
       }
       if (t.classList.contains('disabled') && t.dataset.act !== 'nextSeason') { A.sfx('error'); toast(T('Not enough money.'), true); return; }

@@ -513,6 +513,85 @@ canvas.spr { image-rendering: pixelated; }
 .radio-prompt .rp-btns button.def { border-color: #8fd4ff; }
 .radio-prompt .rp-bar { height: 3px; background: #8fd4ff; margin-top: 6px; transform-origin: left; }
 
+/* ---------- Story & World: events, rivals, hall ---------- */
+.ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.stripe-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: 0; flex: none; }
+.stripe-dot.big { width: 14px; height: 30px; border-radius: 3px; margin-right: 8px; }
+/* HQ tiles: six compact tiles */
+.tiles.t6 .tile { min-height: 70px; padding: 8px 9px; gap: 2px; }
+.tiles.t6 .ico.tile-ico { width: 24px; height: 24px; top: 6px; right: 6px; }
+.tiles.t6 .tile .muted.xs { font-size: 11.5px; }
+.tile .k { padding-right: 26px; }
+.tile .v.sm { font-family: var(--ui); font-size: 14px; font-weight: 700; line-height: 1.25; padding-right: 2px; }
+.tile-ico.emo { position: absolute; top: 5px; right: 6px; font-size: 20px; line-height: 1; }
+.tile .ell { display: block; }
+/* news */
+.news { list-style: none; padding: 0; }
+.news li.nw { display: flex; gap: 6px; align-items: flex-start; padding: 3px 0 3px 6px; border-left: 3px solid var(--line); }
+.news li .ni { flex: none; width: 18px; text-align: center; font-size: 13px; line-height: 1.35; }
+.news li.c-rival { border-left-color: #b04fe0; } .news li.c-event { border-left-color: #2ad4d4; }
+.news li.c-record { border-left-color: var(--good); } .news li.c-title { border-left-color: var(--accent); } .news li.c-race { border-left-color: #8a8aa8; }
+.news li.c-rival span:last-child { font-style: italic; }
+.news-f { display: flex; gap: 3px; margin: 6px 0 2px; overflow-x: auto; scrollbar-width: none; }
+.news-f button { flex: none; font: 600 11.5px var(--ui); padding: 5px 8px; min-height: 30px; background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; color: var(--muted); }
+.news-f button.on { background: var(--card2); color: var(--text); border-color: var(--accent); }
+/* event card + modal */
+.ev-card { display: flex; align-items: center; gap: 8px; border-color: #2ad4d4; background: linear-gradient(180deg, #1f3440, var(--card)); cursor: pointer; }
+.ev-card .btn { width: auto; margin: 0; padding: 9px 10px; flex: none; }
+.ev-ico { font-size: 30px; line-height: 1; flex: none; }
+.ev-kick { font-family: var(--pixel); font-size: 7.5px; color: #2ad4d4; letter-spacing: 0.5px; margin-bottom: 3px; }
+.ev-head { display: flex; align-items: center; gap: 10px; }
+.modal-box.event { border-color: #2ad4d4; }
+.modal-box.event h2 { text-align: left; margin: 0; font-size: 12px; }
+.ev-text { margin: 10px 0; font-size: 15px; }
+.ev-opts { display: flex; flex-direction: column; gap: 6px; }
+.ev-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; width: 100%; padding: 9px 10px; background: var(--card2); border: 1px solid var(--line); border-radius: var(--r-sm); font: 15px/1.25 var(--ui); color: var(--text); }
+.ev-opt:active { border-color: var(--accent); transform: translateY(1px); }
+.ev-opt b { color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.chips:empty { display: none; }
+.chip { display: inline-flex; align-items: center; gap: 3px; font: 600 12px/1.2 var(--ui); padding: 2px 6px; border-radius: 10px; background: #15151f; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.chip small { font-weight: 400; opacity: 0.8; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+.chip.up { color: var(--good); border-color: #2c6b40; } .chip.dn { color: #ff7a6e; border-color: #7a2e2a; }
+.risk { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.risk > i { font: 700 11px var(--ui); font-style: normal; min-width: 30px; }
+.ev-luck { text-align: center; font-family: var(--pixel); font-size: 10px; margin: 10px 0 0; }
+.ev-res { justify-content: center; margin-bottom: 4px; }
+/* driver duel line */
+.duel { display: flex; align-items: center; gap: 4px; margin: 2px 0 6px; padding: 4px 6px; background: var(--bg2); border-radius: var(--r-sm); }
+/* standings leaders */
+.leaders { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-bottom: var(--s2); }
+.ld { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; min-width: 0; }
+.ld.on { border-color: var(--accent); background: linear-gradient(180deg, #2d2a1c, var(--bg2)); }
+.ld .k { font-family: var(--pixel); font-size: 7.5px; color: var(--muted); }
+.ld b { font-size: 14px; }
+/* hall */
+.hall { padding: 0; }
+.hall-h { display: flex; align-items: center; gap: 8px; padding: 10px; min-height: 44px; cursor: pointer; }
+.hall-h b { font-family: var(--pixel); font-size: 9px; color: var(--accent); }
+.hall-h .muted.xs { max-width: 42%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hall-h .hi { font-size: 16px; }
+.hall-b { padding: 0 10px 10px; }
+.hall-b .lbl { margin: 8px 0 3px; }
+.rec { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #2e2e48; }
+.rec .grow { display: flex; flex-direction: column; font-size: 13.5px; }
+.rec b { font-family: var(--pixel); font-size: 10px; color: var(--accent); white-space: nowrap; }
+.rec.dub b { color: #ff7a6e; }
+.rv { display: flex; align-items: center; gap: 5px; padding: 4px 0; border-bottom: 1px solid #2e2e48; }
+.rv.old { opacity: 0.6; }
+.rv .p { width: 14px; font-family: var(--pixel); font-size: 8px; color: var(--muted); }
+.stars.sm .star { width: 6px; height: 6px; }
+.nem { background: linear-gradient(180deg, #34203f, var(--bg2)); border: 1px solid #b04fe0; border-radius: var(--r-sm); padding: 8px; }
+.nem-top { display: flex; align-items: center; }
+.nem-top .grow { display: flex; flex-direction: column; }
+.nem-top .k { font-family: var(--pixel); font-size: 7.5px; color: #d58cff; }
+.nem-st { display: flex; justify-content: space-between; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.ch { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid #2e2e48; }
+.ch .cy { width: 40px; flex: none; font-weight: 700; }
+/* driver-title trophies */
+.cabinet .tro { position: relative; }
+.cabinet .tro-star { position: absolute; top: 0; right: 4px; font-style: normal; font-size: 14px; filter: drop-shadow(0 1px 1px #000); }
+
 </style>
 </head>
 <body>
@@ -1103,7 +1182,358 @@ RCM.I18N = (function () {
     'Development project finished: {0} is now level {1} (+{2} research points).': 'Entwicklungsprojekt fertig: {0} ist jetzt Stufe {1} (+{2} Forschungspunkte).',
     'Development projects cancelled for the new car. Refund: {0}.': 'Entwicklungsprojekte für das neue Auto abgebrochen. Erstattung: {0}.',
     'Projects (races left): {0}': 'Projekte (Rennen übrig): {0}', 'No development project running': 'Kein Entwicklungsprojekt aktiv',
-    'Project finished: {0} +1 level': 'Projekt fertig: {0} +1 Stufe'
+    'Project finished: {0} +1 level': 'Projekt fertig: {0} +1 Stufe',
+    // ----- story & world -----
+    "Lemonade Stand": "Limonadenstand",
+    "{d} wants to run a lemonade stand in the paddock to pay for new wheels. Mum has already bought the lemons.": "{d} will im Fahrerlager Limonade verkaufen, um neue Räder zu bezahlen. Mama hat die Zitronen schon gekauft.",
+    "Sell, sell, sell!": "Verkaufen, verkaufen!",
+    "Sticky profits! The judges complain about the wasps.": "Klebrige Gewinne! Die Rennleitung beschwert sich über die Wespen.",
+    "Racing comes first": "Rennen gehen vor",
+    "{d} sulks for a minute, then practises cornering with a lemon in each hand.": "{d} schmollt kurz und übt dann Kurven mit einer Zitrone in jeder Hand.",
+    "Paddock Dog": "Fahrerlager-Hund",
+    "A scruffy dog has adopted the team and refuses to leave. It has already eaten a spark plug.": "Ein zotteliger Hund hat das Team adoptiert und will nicht mehr gehen. Eine Zündkerze hat er schon gefressen.",
+    "Make it the mascot": "Er wird Maskottchen",
+    "Sir Barksalot gets a tiny helmet. The fans go wild.": "Sir Bellalot bekommt einen winzigen Helm. Die Fans drehen durch.",
+    "Find its owner": "Besitzer suchen",
+    "A small reward from the owner. The drivers are heartbroken.": "Ein kleiner Finderlohn. Die Fahrer sind untröstlich.",
+    "The Great Gnome Heist": "Der große Gartenzwerg-Coup",
+    "{rival} has \"borrowed\" your lucky garden gnome. Their boss {boss} denies everything.": "{rival} hat sich euren Glücks-Gartenzwerg „ausgeliehen“. Chef {boss} streitet alles ab.",
+    "Stage a rescue mission": "Rettungsmission starten",
+    "Gnome rescued at midnight! Morale is sky-high.": "Zwerg um Mitternacht befreit! Die Stimmung ist bombig.",
+    "Caught climbing their fence. Mum had to come and get you.": "Beim Klettern über den Zaun erwischt. Mama musste euch abholen.",
+    "Buy a new gnome": "Neuen Zwerg kaufen",
+    "The new gnome looks shifty. Nobody trusts it.": "Der neue Zwerg guckt verdächtig. Keiner traut ihm.",
+    "Homework Crisis": "Hausaufgaben-Krise",
+    "{d}'s teacher calls: no more racing until the maths homework is done.": "Die Lehrerin von {d} ruft an: Kein Rennen mehr, bis die Mathe-Hausaufgaben fertig sind.",
+    "Hire a tutor": "Nachhilfe bezahlen",
+    "{d} now understands racing lines AND fractions.": "{d} versteht jetzt Ideallinien UND Bruchrechnen.",
+    "Homework in the pits": "Hausaufgaben in der Box",
+    "Done between heats. Mostly. The teacher is impressed.": "Zwischen den Läufen erledigt. Größtenteils. Die Lehrerin ist beeindruckt.",
+    "Forge a sick note": "Entschuldigung fälschen",
+    "Nobody noticed. {d} is thrilled.": "Keiner hat es gemerkt. {d} ist begeistert.",
+    "The note was signed \"A. Parent\". Busted.": "Unterschrieben mit „Ein Elternteil“. Erwischt.",
+    "Grandpa's Engine": "Opas Motor",
+    "Grandpa found an old engine in his shed. \"Runs on diesel and spite,\" he says.": "Opa hat einen alten Motor im Schuppen gefunden. „Läuft mit Diesel und Trotz“, sagt er.",
+    "Bolt it on!": "Anschrauben!",
+    "It works! {part} +1. Grandpa is unbearable now.": "Er läuft! {part} +1. Opa ist jetzt unerträglich.",
+    "It exploded in a cloud of pipe smoke. New parts needed.": "Er explodierte in einer Wolke aus Pfeifenrauch. Neue Teile nötig.",
+    "Sell it for scrap": "Zum Schrott damit",
+    "Grandpa sighs. The team feels like traitors.": "Opa seufzt. Das Team fühlt sich wie Verräter.",
+    "Bike Pump Sabotage": "Luftpumpen-Sabotage",
+    "Someone let the air out of your tyres overnight. The footprints lead to {rival}'s treehouse.": "Jemand hat über Nacht die Luft aus euren Reifen gelassen. Die Fußspuren führen zum Baumhaus von {rival}.",
+    "Complain to the officials": "Bei der Rennleitung petzen",
+    "{rival} pays for new tyres. You are now known as the tattletales.": "{rival} zahlt neue Reifen. Ihr gilt jetzt als Petzen.",
+    "Water balloon revenge": "Wasserbomben-Rache",
+    "Direct hit! {boss} is soaked. Worth it.": "Volltreffer! {boss} ist klatschnass. Hat sich gelohnt.",
+    "You hit a race official instead. Oops.": "Ihr habt stattdessen einen Rennkommissar getroffen. Hoppla.",
+    "Rise above it": "Darüber stehen",
+    "Very mature. Very boring. The press approves.": "Sehr erwachsen. Sehr langweilig. Die Presse ist angetan.",
+    "Ice Cream Deal": "Eiswagen-Deal",
+    "The ice cream van offers cash if your drivers race in waffle-cone helmets.": "Der Eiswagen zahlt bar, wenn eure Fahrer mit Waffelhörnchen-Helmen fahren.",
+    "Deal! Cones on!": "Deal! Hörnchen auf!",
+    "Easy money. Your drivers smell of vanilla for a week.": "Leicht verdientes Geld. Die Fahrer riechen eine Woche nach Vanille.",
+    "Politely decline": "Höflich ablehnen",
+    "The van drives off playing a very sad tune.": "Der Eiswagen fährt mit einer sehr traurigen Melodie davon.",
+    "Talent Show": "Talentshow",
+    "The village talent show wants your drivers on stage. First prize: free pizza for a year.": "Die Dorf-Talentshow will eure Fahrer auf der Bühne. Hauptpreis: ein Jahr lang Gratis-Pizza.",
+    "Enter (and dance)": "Mitmachen (und tanzen)",
+    "A standing ovation for the \"Pit Stop Shuffle\"!": "Stehende Ovationen für den „Boxenstopp-Shuffle“!",
+    "{d} tripped over the microphone cable. On camera.": "{d} ist über das Mikrofonkabel gestolpert. Vor laufender Kamera.",
+    "We are racers, not dancers": "Wir sind Rennfahrer, keine Tänzer",
+    "The village is disappointed. {d} is relieved.": "Das Dorf ist enttäuscht. {d} ist erleichtert.",
+    "The Agent": "Der Berater",
+    "{d} has hired an agent. The agent wears sunglasses indoors and wants more money.": "{d} hat jetzt einen Berater. Er trägt drinnen Sonnenbrille und will mehr Geld.",
+    "Pay a loyalty bonus": "Treueprämie zahlen",
+    "{d} is happy. The agent buys more sunglasses.": "{d} ist glücklich. Der Berater kauft mehr Sonnenbrillen.",
+    "Refuse": "Ablehnen",
+    "{d} slams the motorhome door. The press likes your backbone.": "{d} knallt die Tür des Motorhomes zu. Die Presse mag dein Rückgrat.",
+    "Promise a raise later": "Später mehr versprechen",
+    "\"Later\" is a wonderful word. For now.": "„Später“ ist ein wunderbares Wort. Vorerst.",
+    "The Agent Returns": "Der Berater ist zurück",
+    "\"You promised.\" The agent of {d} is back. Still wearing the sunglasses.": "„Sie haben es versprochen.“ Der Berater von {d} ist wieder da. Immer noch mit Sonnenbrille.",
+    "Pay up": "Zahlen",
+    "Promise kept. {d} sends you a thank-you emoji.": "Versprechen gehalten. {d} schickt dir ein Danke-Emoji.",
+    "Stall again": "Weiter hinhalten",
+    "The agent leaks the story. Awkward.": "Der Berater steckt die Geschichte der Presse. Peinlich.",
+    "Paparazzi!": "Paparazzi!",
+    "Photos show {d} at a party the night before the race, wearing the trophy as a hat.": "Fotos zeigen {d} am Abend vor dem Rennen auf einer Party, mit dem Pokal als Hut.",
+    "Fine the driver": "Fahrer bestrafen",
+    "Discipline restored. {d} is furious.": "Disziplin wiederhergestellt. {d} ist stinksauer.",
+    "Laugh it off online": "Online drüber lachen",
+    "The trophy hat becomes a meme. Merch sells out!": "Der Pokal-Hut wird ein Meme. Das Merch ist ausverkauft!",
+    "The sponsors are not laughing.": "Die Sponsoren lachen nicht mit.",
+    "Deny everything": "Alles abstreiten",
+    "\"That was a different trophy.\" Nobody believes you.": "„Das war ein anderer Pokal.“ Keiner glaubt dir.",
+    "Sponsor Stunt": "Sponsoren-Stunt",
+    "{sp} wants {d} to jump a car over twelve buses for a TV advert.": "{sp} will, dass {d} für einen Werbespot mit dem Auto über zwölf Busse springt.",
+    "Do the jump": "Springen!",
+    "Twelve buses! {sp} pays a bonus on every race.": "Zwölf Busse! {sp} zahlt bei jedem Rennen einen Bonus.",
+    "Eleven buses. The twelfth is now a convertible.": "Elf Busse. Der zwölfte ist jetzt ein Cabrio.",
+    "Use a stunt double": "Stuntdouble nehmen",
+    "The double has a fake moustache. {sp} is mostly happy.": "Das Double trägt einen falschen Schnurrbart. {sp} ist halbwegs zufrieden.",
+    "{d} is relieved. {sp} is grumpy.": "{d} ist erleichtert. {sp} ist beleidigt.",
+    "Mad Mechanic": "Verrückter Mechaniker",
+    "Your mechanic has invented a \"turbo flux valve\". It is mostly duct tape. It might be genius.": "Dein Mechaniker hat ein „Turbo-Flux-Ventil“ erfunden. Es ist hauptsächlich Klebeband. Vielleicht ist es genial.",
+    "Fund the prototype": "Prototyp finanzieren",
+    "Genius! The engineers learn a lot (+3 RP).": "Genial! Die Ingenieure lernen eine Menge (+3 FP).",
+    "It was just duct tape after all.": "Es war doch nur Klebeband.",
+    "Sell the patent": "Patent verkaufen",
+    "A rival team buys it. The mechanic sulks in the tyre store.": "Ein Rivale kauft es. Der Mechaniker schmollt im Reifenlager.",
+    "Poacher Alert": "Abwerbe-Alarm",
+    "{rival} is trying to poach your engineer {eng}. {boss} has offered a company hovercraft.": "{rival} will deinen Ingenieur {eng} abwerben. {boss} bietet ein Firmen-Luftkissenboot.",
+    "Counter-offer": "Gegenangebot",
+    "{eng} stays, and is extra motivated.": "{eng} bleibt und ist extra motiviert.",
+    "Let them go (for a fee)": "Gehen lassen (gegen Ablöse)",
+    "{eng} leaves. {rival} pays a juicy compensation fee.": "{eng} geht. {rival} zahlt eine saftige Ablöse.",
+    "Appeal to loyalty": "An die Treue appellieren",
+    "{eng} stays out of love for the team. Sniff.": "{eng} bleibt aus Liebe zum Team. Schnief.",
+    "Loyalty lost to the hovercraft.": "Die Treue verlor gegen das Luftkissenboot.",
+    "Fan Club": "Fanclub",
+    "A fan club has formed! Matching T-shirts, a newsletter and very strong opinions about tyres.": "Ein Fanclub hat sich gegründet! Passende T-Shirts, ein Newsletter und sehr starke Meinungen zu Reifen.",
+    "Fund a fan zone": "Fanzone finanzieren",
+    "The fan zone is packed. Someone brought a brass band.": "Die Fanzone ist voll. Jemand hat eine Blaskapelle mitgebracht.",
+    "Send signed photos": "Autogrammkarten schicken",
+    "The drivers sign 500 photos and feel like rock stars.": "Die Fahrer unterschreiben 500 Karten und fühlen sich wie Rockstars.",
+    "Ignore them": "Ignorieren",
+    "The next newsletter is titled \"BETRAYAL\".": "Der nächste Newsletter heißt „VERRAT“.",
+    "Storm Warning": "Sturmwarnung",
+    "A storm is forecast for the next race weekend. The insurance salesman is smiling.": "Fürs nächste Rennwochenende ist ein Sturm angesagt. Der Versicherungsvertreter lächelt.",
+    "Buy insurance": "Versicherung kaufen",
+    "Covered. The salesman smiles even wider.": "Abgesichert. Der Vertreter lächelt noch breiter.",
+    "Risk it": "Riskieren",
+    "The storm misses. You spend the savings on doughnuts.": "Der Sturm zieht vorbei. Das gesparte Geld geht für Donuts drauf.",
+    "The hospitality tent is now in the next county.": "Das Hospitality-Zelt steht jetzt im Nachbarlandkreis.",
+    "Live TV Interview": "Live-TV-Interview",
+    "A reporter asks {d}: \"Is your car rubbish, or are you?\"": "Ein Reporter fragt {d}: „Ist Ihr Auto Schrott oder sind Sie es?“",
+    "\"The car is a rocket!\"": "„Das Auto ist eine Rakete!“",
+    "The sponsors love it. {d} secretly disagrees.": "Die Sponsoren lieben es. {d} sieht das insgeheim anders.",
+    "\"We will win next time!\"": "„Nächstes Mal gewinnen wir!“",
+    "Confidence! The fans believe again.": "Selbstvertrauen! Die Fans glauben wieder dran.",
+    "The clip is replayed every time you lose. Ouch.": "Der Clip läuft jetzt nach jeder Niederlage. Autsch.",
+    "\"No comment.\"": "„Kein Kommentar.“",
+    "Boring, but safe.": "Langweilig, aber sicher.",
+    "Simulator Glitch": "Simulator-Panne",
+    "The simulator crashed and {d} spent all night racing a virtual goat. Lap times went up.": "Der Simulator ist abgestürzt und {d} hat die ganze Nacht gegen eine virtuelle Ziege gekämpft. Die Rundenzeiten sind besser geworden.",
+    "Keep goat mode": "Ziegenmodus behalten",
+    "Goat mode becomes official training. {d} has never been sharper.": "Der Ziegenmodus wird offizielles Training. {d} war noch nie so scharf.",
+    "Factory reset": "Werkseinstellungen",
+    "The data is useful. {d} misses the goat.": "Die Daten sind nützlich. {d} vermisst die Ziege.",
+    "Documentary Crew": "Doku-Team",
+    "A streaming service wants a fly-on-the-wall series about your team. Swearing will be bleeped.": "Ein Streamingdienst will eine Doku-Serie über dein Team drehen. Flüche werden überpiept.",
+    "Roll cameras!": "Kamera läuft!",
+    "Season one is a hit. Your engineer is now famous.": "Staffel eins ist ein Hit. Dein Ingenieur ist jetzt berühmt.",
+    "Episode 3 shows you crying over a spreadsheet.": "Folge 3 zeigt dich weinend vor einer Tabelle.",
+    "Not interested": "Kein Interesse",
+    "They film the team next door instead. Their show flops.": "Sie filmen stattdessen das Team nebenan. Die Serie floppt.",
+    "Alien Sponsor": "Alien-Sponsor",
+    "A sponsor from the Andromeda galaxy offers a fortune. Their contract is written in smells.": "Ein Sponsor aus der Andromeda-Galaxie bietet ein Vermögen. Der Vertrag ist in Gerüchen geschrieben.",
+    "Sign it (sniff)": "Unterschreiben (schnupper)",
+    "It smelled like money. Lots of money.": "Es roch nach Geld. Nach sehr viel Geld.",
+    "Turns out you sold them the team bus.": "Wie sich zeigt, habt ihr ihnen den Teambus verkauft.",
+    "Hire a translator": "Übersetzer anheuern",
+    "A fair deal, smell by smell.": "Ein fairer Deal, Geruch für Geruch.",
+    "The translator only spoke Old Martian.": "Der Übersetzer sprach nur Altmarsianisch.",
+    "Decline politely": "Höflich ablehnen",
+    "The aliens leave a polite smell of disappointment.": "Die Aliens hinterlassen einen höflichen Geruch der Enttäuschung.",
+    "Robot Strike": "Roboter-Streik",
+    "The pit robots have unionised. They demand oil breaks and the right to wear tiny hats.": "Die Boxen-Roboter haben eine Gewerkschaft gegründet. Sie fordern Ölpausen und das Recht auf winzige Hüte.",
+    "Accept their demands": "Forderungen erfüllen",
+    "Happy robots, faster stops, better data.": "Glückliche Roboter, schnellere Stopps, bessere Daten.",
+    "Reboot them": "Neu starten",
+    "Reboot complete. They forgot all about it.": "Neustart fertig. Sie haben alles vergessen.",
+    "They rebooted into \"sulk mode\". Lawsuit incoming.": "Sie sind im „Schmollmodus“ hochgefahren. Klage folgt.",
+    "Tiny hats for all": "Winzige Hüte für alle",
+    "Compromise! The hats are adorable.": "Kompromiss! Die Hüte sind entzückend.",
+    "Clone Request": "Klon-Anfrage",
+    "A lab offers to clone {d} for \"backup purposes\". The clone has a moustache.": "Ein Labor bietet an, {d} „als Backup“ zu klonen. Der Klon hat einen Schnurrbart.",
+    "Clone away": "Klonen!",
+    "{d} trains against the clone every day. Both get faster.": "{d} trainiert jeden Tag gegen den Klon. Beide werden schneller.",
+    "One is enough": "Einer reicht",
+    "{d} is flattered to be irreplaceable.": "{d} fühlt sich geschmeichelt, unersetzlich zu sein.",
+    "Wormhole Shortcut": "Wurmloch-Abkürzung",
+    "Your navigator found a wormhole that skips the boring bits of the transport route. Probably safe.": "Dein Navigator hat ein Wurmloch gefunden, das die langweiligen Teile der Transportroute überspringt. Wahrscheinlich sicher.",
+    "Take the shortcut": "Abkürzung nehmen",
+    "Arrived yesterday. Huge savings!": "Gestern angekommen. Riesige Ersparnis!",
+    "The {part} arrived from a parallel universe. It is worse there.": "Das Teil {part} kam aus einem Paralleluniversum. Dort ist es schlechter.",
+    "Take the long way": "Den langen Weg nehmen",
+    "Six weeks of space motorway. Everyone is bored but intact.": "Sechs Wochen Weltraum-Autobahn. Alle gelangweilt, aber heil.",
+    "Space Pirates": "Weltraumpiraten",
+    "Space pirates hijacked your freighter. They want a ransom... or the head mechanic's cookie recipe.": "Weltraumpiraten haben euren Frachter gekapert. Sie wollen Lösegeld... oder das Keksrezept des Chefmechanikers.",
+    "Pay the ransom": "Lösegeld zahlen",
+    "Freighter returned. Slightly sticky.": "Frachter zurück. Leicht klebrig.",
+    "Hand over the recipe": "Rezept herausgeben",
+    "The pirates are delighted. The mechanic weeps.": "Die Piraten sind entzückt. Der Mechaniker weint.",
+    "Fight back": "Zurückschlagen",
+    "Pirates defeated! You even keep their parrot.": "Piraten besiegt! Ihr behaltet sogar ihren Papagei.",
+    "The pirates win and take the coffee machine too.": "Die Piraten gewinnen und nehmen auch die Kaffeemaschine mit.",
+    "Sentient Setup Computer": "Erwachter Setup-Computer",
+    "The setup computer has become self-aware. It wants to be called Gary and demands respect.": "Der Setup-Computer hat ein Bewusstsein entwickelt. Er will Gary heißen und verlangt Respekt.",
+    "Call it Gary": "Ihn Gary nennen",
+    "Gary is happy. Gary shares secrets. Thank you, Gary.": "Gary ist glücklich. Gary teilt Geheimnisse. Danke, Gary.",
+    "Unplug Gary": "Gary ausstecken",
+    "You sell Gary for parts. His last words: \"Why?\"": "Du verkaufst Gary in Einzelteilen. Seine letzten Worte: „Warum?“",
+    "Hologram Concert": "Hologramm-Konzert",
+    "A pop star wants to perform as a hologram on top of your car during the race.": "Ein Popstar will während des Rennens als Hologramm auf deinem Auto auftreten.",
+    "Turn it on!": "Einschalten!",
+    "Best race-show ever, and the car survived!": "Beste Rennshow aller Zeiten, und das Auto hat überlebt!",
+    "The projector melted part of the {part}.": "Der Projektor hat einen Teil von {part} geschmolzen.",
+    "Decline": "Ablehnen",
+    "The pop star performs on the safety car instead.": "Der Popstar tritt stattdessen auf dem Safety-Car auf.",
+    "A Friendly Bet": "Eine freundliche Wette",
+    "{boss} of {rival} bets you {stake} that they finish ahead of you in the next race.": "{boss} von {rival} wettet {stake}, dass sie im nächsten Rennen vor euch ins Ziel kommen.",
+    "Accept the bet": "Wette annehmen",
+    "Handshake. The whole paddock is watching.": "Handschlag. Das ganze Fahrerlager schaut zu.",
+    "{boss} makes chicken noises all the way back to the motorhome.": "{boss} macht auf dem ganzen Weg zum Motorhome Hühnergeräusche.",
+    "Young Talent": "Junges Talent",
+    "A shy kid keeps hanging around the garage, fixing things nobody asked them to fix.": "Ein schüchternes Kind lungert ständig in der Garage herum und repariert Dinge, die niemand reparieren wollte.",
+    "Offer an internship": "Praktikum anbieten",
+    "They start tomorrow. They are already here.": "Morgen geht es los. Es ist schon da.",
+    "Shoo them away": "Wegscheuchen",
+    "They leave. The coffee machine stops working.": "Es geht. Die Kaffeemaschine hört auf zu funktionieren.",
+    "The Gizmo": "Das Gizmo",
+    "Your intern built a \"Gizmo\". It beeps, it glows and it might make the car faster.": "Dein Praktikant hat ein „Gizmo“ gebaut. Es piept, es leuchtet und vielleicht macht es das Auto schneller.",
+    "Install the Gizmo": "Gizmo einbauen",
+    "It works! The engineers are speechless (+2 RP).": "Es funktioniert! Die Ingenieure sind sprachlos (+2 FP).",
+    "It beeps. That is all it does. It cost money to remove.": "Es piept. Das ist alles. Der Ausbau hat Geld gekostet.",
+    "Hire them full-time": "Fest anstellen",
+    "Welcome aboard! The intern cries happy tears.": "Willkommen an Bord! Der Praktikant weint Freudentränen.",
+    "Team-mate Feud": "Teamkollegen-Zoff",
+    "{d} and {d2} are no longer speaking. They communicate only with angry emojis on the pit wall.": "{d} und {d2} reden nicht mehr miteinander. Sie kommunizieren nur noch per wütenden Emojis am Kommandostand.",
+    "Team-building weekend": "Teambuilding-Wochenende",
+    "Trust falls and karaoke. They are friends again.": "Vertrauensübungen und Karaoke. Sie sind wieder Freunde.",
+    "Let them fight it out": "Sollen sie es ausfechten",
+    "The rivalry pushes {d} to new heights.": "Die Rivalität treibt {d} zu neuen Höchstleistungen.",
+    "Sulking all round. The pit wall is very quiet.": "Überall Schmollen. Am Kommandostand ist es sehr still.",
+    "Side with {d}": "Partei für {d} ergreifen",
+    "{d} is delighted. {d2} unfollows you.": "{d} ist begeistert. {d2} entfolgt dir.",
+    "Charity Race": "Benefizrennen",
+    "A charity asks you to race a celebrity chef in a shopping trolley.": "Eine Wohltätigkeitsorganisation will, dass du im Einkaufswagen gegen einen Promi-Koch antrittst.",
+    "Accept": "Annehmen",
+    "You lose to the chef, but everyone loves it.": "Du verlierst gegen den Koch, aber alle lieben es.",
+    "Donate instead": "Lieber spenden",
+    "Generous! A little boring, but generous.": "Großzügig! Etwas langweilig, aber großzügig.",
+    "The chef calls you \"half-baked\" on live TV.": "Der Koch nennt dich live im TV „halbgar“.",
+    "Mystery Parts Dealer": "Mysteriöser Teilehändler",
+    "A man in a trench coat offers a \"slightly used\" {part} upgrade at half price. It is still warm.": "Ein Mann im Trenchcoat bietet ein „leicht gebrauchtes“ Upgrade für {part} zum halben Preis. Es ist noch warm.",
+    "Buy it": "Kaufen",
+    "It fits! {part} +1. Best not to ask where it came from.": "Passt! {part} +1. Frag lieber nicht, woher es kommt.",
+    "It was stolen from the race director. Embarrassing.": "Es wurde dem Rennleiter gestohlen. Peinlich.",
+    "Report him": "Ihn melden",
+    "The officials thank you. The man vanishes into the fog.": "Die Rennleitung dankt dir. Der Mann verschwindet im Nebel.",
+    "Walk away": "Weitergehen",
+    "He sells it to {rival} instead.": "Er verkauft es stattdessen an {rival}.",
+    "Press Conference": "Pressekonferenz",
+    "A journalist asks what you think of {rival}.": "Eine Journalistin fragt, was du von {rival} hältst.",
+    "\"Our biggest threat.\"": "„Unsere größte Gefahr.“",
+    "Respectful. Your drivers wish you had been braver.": "Respektvoll. Deine Fahrer hätten sich mehr Mut gewünscht.",
+    "\"{rival}? Who?\"": "„{rival}? Wer?“",
+    "The paddock roars. {boss} is fuming.": "Das Fahrerlager tobt. {boss} kocht vor Wut.",
+    "{boss} reads out your results from last race. Ouch.": "{boss} liest deine Ergebnisse vom letzten Rennen vor. Autsch.",
+    "Dodgy Catering": "Dubioses Catering",
+    "The team ate the paddock's \"mystery stew\". {d} has turned a worrying shade of green.": "Das Team hat den „Mystery-Eintopf“ im Fahrerlager gegessen. {d} hat eine besorgniserregend grüne Farbe angenommen.",
+    "Call the team doctor": "Teamarzt rufen",
+    "{d} is fine. The stew is banned.": "{d} geht es gut. Der Eintopf ist verboten.",
+    "Walk it off": "Einfach weitermachen",
+    "{d} walks it off. Iron stomach!": "{d} steckt es weg. Magen aus Stahl!",
+    "{d} was sick in the trophy. On live TV.": "{d} hat sich in den Pokal übergeben. Live im TV.",
+    "Sue the caterer": "Den Caterer verklagen",
+    "You win! Free stew for life. And money.": "Gewonnen! Lebenslang Gratis-Eintopf. Und Geld.",
+    "The caterer has better lawyers.": "Der Caterer hat die besseren Anwälte.",
+    "Did someone order a racing lesson? {0} did.": "Hat jemand eine Fahrstunde bestellt? {0} schon.",
+    "We barely broke a sweat. Well, the drivers did. A bit.": "Wir sind kaum ins Schwitzen gekommen. Na gut, die Fahrer ein bisschen.",
+    "Tell {0} the finish line is the chequered thing.": "Sagt {0}, die Ziellinie ist das Karierte.",
+    "Second place is just the first of the losers. Ask {0}.": "Zweiter ist nur der erste Verlierer. Fragt {0}.",
+    "I would sign their drivers, but I have standards.": "Ich würde ihre Fahrer ja verpflichten, aber ich habe Ansprüche.",
+    "Our car was clearly designed for a different planet.": "Unser Auto war eindeutig für einen anderen Planeten gebaut.",
+    "The sun was in our eyes. All race. Indoors.": "Wir hatten das ganze Rennen die Sonne in den Augen. In der Halle.",
+    "{0} got lucky. Very, very lucky. Again.": "{0} hatte Glück. Sehr, sehr viel Glück. Schon wieder.",
+    "We were sandbagging. On purpose. Obviously.": "Wir haben absichtlich langsam gemacht. Natürlich.",
+    "I demand a recount of the laps.": "Ich verlange eine Nachzählung der Runden.",
+    "You can't get rid of us that easily, {0}!": "So leicht werdet ihr uns nicht los, {0}!",
+    "Followed you up a class. Surprised?": "Wir sind euch eine Klasse höher gefolgt. Überrascht?",
+    "New class, same old {0} to beat.": "Neue Klasse, gleicher Gegner: {0}.",
+    "Finally, a worthy opponent. Well, an opponent.": "Endlich ein würdiger Gegner. Na ja, ein Gegner.",
+    "This means war, {0}. Polite, well-catered war.": "Das bedeutet Krieg, {0}. Höflicher Krieg mit gutem Catering.",
+    "{0} again? I am starting to take this personally.": "Schon wieder {0}? Langsam nehme ich das persönlich.",
+    "We'll crush the newcomers.": "Wir machen die Neulinge platt.",
+    "Our soapbox has a cup holder. Does {0} even have wheels?": "Unsere Seifenkiste hat einen Becherhalter. Hat {0} überhaupt Räder?",
+    "My mum says {0}'s car looks like a shoebox.": "Meine Mama sagt, das Auto von {0} sieht aus wie ein Schuhkarton.",
+    "Our hamster could drive faster than {0}.": "Unser Hamster fährt schneller als {0}.",
+    "{0} is a nice little hobby team.": "{0} ist ein nettes kleines Hobbyteam.",
+    "We've seen {0}'s budget. It fits in an envelope.": "Wir kennen das Budget von {0}. Es passt in einen Briefumschlag.",
+    "Our coffee machine costs more than their car.": "Unsere Kaffeemaschine kostet mehr als ihr Auto.",
+    "{0}? We lap them in the simulator for fun.": "{0}? Die überrunden wir zum Spaß im Simulator.",
+    "Our quantum core says {0} finishes last. It is never wrong.": "Unser Quantenkern sagt, {0} wird Letzter. Er irrt sich nie.",
+    "{0}'s ship still runs on fossil fuel. Cute.": "Das Schiff von {0} fährt noch mit fossilem Treibstoff. Niedlich.",
+    "We will crush them across eleven dimensions.": "Wir machen sie in elf Dimensionen platt.",
+    "Resistance is futile. Also, their shields are rubbish.": "Widerstand ist zwecklos. Außerdem sind ihre Schilde Schrott.",
+    "{0} boss {1}: \"{2}\"": "{0}-Boss {1}: „{2}“",
+    "{0} is your new nemesis! Head-to-head: {1}-{2}.": "{0} ist dein neuer Erzrivale! Direktvergleich: {1}-{2}.",
+    "New team record: {0} wins in one season!": "Neuer Teamrekord: {0} Siege in einer Saison!",
+    "New team record: {0} points in one season!": "Neuer Teamrekord: {0} Punkte in einer Saison!",
+    "New team record: {0} climbed {1} places (P{2} to P{3})!": "Neuer Teamrekord: {0} macht {1} Plätze gut (P{2} auf P{3})!",
+    "New team record: {0} wins in a row!": "Neuer Teamrekord: {0} Siege in Folge!",
+    "New team record: {0} podiums in a row!": "Neuer Teamrekord: {0} Podien in Folge!",
+    "New team record: promoted after just {0} season(s)!": "Neuer Teamrekord: Aufstieg nach nur {0} Saison(s)!",
+    "Dubious new record: {0} retirements in one season.": "Zweifelhafter neuer Rekord: {0} Ausfälle in einer Saison.",
+    "Bet won! {0} pays you {1}.": "Wette gewonnen! {0} zahlt dir {1}.",
+    "Bet lost. You pay {0} to {1}.": "Wette verloren. Du zahlst {0} an {1}.",
+    "{0} is the {1} drivers' champion!": "{0} ist Fahrermeister der {1}!",
+    "{0} ({1}) wins the {2} drivers' title.": "{0} ({1}) gewinnt den Fahrertitel der {2}.",
+    "{0} have been promoted too. They followed you to the {1}!": "{0} sind auch aufgestiegen. Sie sind dir in die {1} gefolgt!",
+    "Old rivals return: {0} are back in the {1}. Head-to-head: {2}-{3}.": "Alte Rivalen kehren zurück: {0} sind wieder in der {1}. Direktvergleich: {2}-{3}.",
+    "All": "Alle",
+    "Rivals": "Rivalen",
+    "Events": "Ereignisse",
+    "Records": "Rekorde",
+    "Stake {0}": "Einsatz {0}",
+    "Rep": "Ruf",
+    "all": "alle",
+    "{0} RP": "{0} FP",
+    "Car": "Auto",
+    "Nothing happens": "Nichts passiert",
+    "BETWEEN RACES": "ZWISCHEN DEN RENNEN",
+    "OUTCOME": "ERGEBNIS",
+    "IT WORKED!": "HAT GEKLAPPT!",
+    "IT BACKFIRED!": "GING NACH HINTEN LOS!",
+    "OK": "OK",
+    "DECIDE": "ENTSCHEIDEN",
+    "DRIVER STANDING": "FAHRERWERTUNG",
+    "Leader: {0} ({1})": "Spitze: {0} ({1})",
+    "No points yet": "Noch keine Punkte",
+    "NEMESIS": "ERZRIVALE",
+    "Head-to-head": "Direktvergleich",
+    "Not decided yet": "Noch offen",
+    "Nothing here yet.": "Hier ist noch nichts.",
+    "{0} podiums": "{0} Podien",
+    "Rival": "Rivale",
+    "HALL": "RUHM",
+    "You: {0}": "Du: {0}",
+    "&#9876;&#65039; = your drivers' closest rivals. The leader is crowned driver champion.": "&#9876;&#65039; = engste Rivalen deiner Fahrer. Der Spitzenreiter wird Fahrermeister.",
+    "&#128520; = your nemesis.": "&#128520; = dein Erzrivale.",
+    "Most wins in a season": "Meiste Siege in einer Saison",
+    "Most points in a season": "Meiste Punkte in einer Saison",
+    "Biggest comeback": "Größte Aufholjagd",
+    "Longest win streak": "Längste Siegesserie",
+    "Longest podium streak": "Längste Podiumsserie",
+    "Fastest promotion": "Schnellster Aufstieg",
+    "Most retirements in a season": "Meiste Ausfälle in einer Saison",
+    "TEAM RECORDS": "TEAMREKORDE",
+    "RIVALS": "RIVALEN",
+    "Boss: {0}": "Chef: {0}",
+    "not in your class": "nicht in deiner Klasse",
+    "Seasons": "Saisons",
+    "Their titles": "Ihre Titel",
+    "No nemesis yet. Race a few times and one will find you.": "Noch kein Erzrivale. Fahr ein paar Rennen, dann findet dich einer.",
+    "DRIVER DUELS": "FAHRERDUELLE",
+    "HEAD-TO-HEAD (RACES · SEASONS)": "DIREKTVERGLEICH (RENNEN · SAISONS)",
+    "&times;N = met in N classes. Some rivals move up with you, old ones come back.": "&times;N = in N Klassen getroffen. Manche Rivalen steigen mit dir auf, alte kehren zurück.",
+    "HALL OF FAME": "RUHMESHALLE",
+    "{0}W": "{0}S",
+    "{0}P": "{0}P",
+    "Staff join the hall after a full season.": "Personal kommt nach einer vollen Saison in die Halle.",
+    "CHAMPIONS": "MEISTER",
+    "Champions are crowned at the end of each season.": "Am Ende jeder Saison werden die Meister gekrönt."
   };
 
   // Race commentary in German (same keys as RCM.Sim LINES).
@@ -1408,13 +1838,165 @@ RCM.D = (function () {
     { id: 'facility', name: 'Head Start', desc: 'All facilities start four levels higher per level.', max: 2 }
   ];
 
+  // ---------- story events between races ----------
+  // era: early (classes 1-4) | mid (5-12) | future (13-17) | any.
+  // need: requirements ('sponsor', 'two' = two drivers, 'eng', 'rival').
+  // Placeholders: {d} driver, {d2} team-mate, {rival} rival team, {boss}
+  // its boss, {eng} chief engineer, {sp} sponsor, {track} next track,
+  // {part} a car part, {stake} bet stake.
+  // fx keys: money (x class economy x100), rep, mor (driver {d}), mor2
+  // ({d2}), morAll, rp, pot ({d} potential), part (+-1 level on {part}),
+  // partPay (fraction of {part}'s upgrade cost), spon (sponsor pay factor;
+  // reputation when there are none), eng (engineer rating), bet, chain.
+  // Risky choices: p (success chance), win / lose fx, rw / rl texts.
+  // Every choice is a trade-off; tools/simtest.js checks the balance.
+  var EVENTS = [
+    // --- early: kids, garages, neighbourhood chaos ---
+    { id: 'lemonade', era: 'early', icon: '&#127819;', title: 'Lemonade Stand', text: '{d} wants to run a lemonade stand in the paddock to pay for new wheels. Mum has already bought the lemons.',
+      opts: [{ l: 'Sell, sell, sell!', fx: { money: 2.5, rep: -3, mor: -10 }, r: 'Sticky profits! The judges complain about the wasps.' },
+        { l: 'Racing comes first', fx: { mor: 6, money: -0.5 }, r: '{d} sulks for a minute, then practises cornering with a lemon in each hand.' }] },
+    { id: 'dog', era: 'early', icon: '&#128021;', title: 'Paddock Dog', text: 'A scruffy dog has adopted the team and refuses to leave. It has already eaten a spark plug.',
+      opts: [{ l: 'Make it the mascot', fx: { rep: 4, money: -1.5, morAll: 5 }, r: 'Sir Barksalot gets a tiny helmet. The fans go wild.' },
+        { l: 'Find its owner', fx: { money: 0.5, morAll: -5 }, r: 'A small reward from the owner. The drivers are heartbroken.' }] },
+    { id: 'gnome', era: 'early', icon: '&#127877;', need: ['rival'], title: 'The Great Gnome Heist', text: '{rival} has "borrowed" your lucky garden gnome. Their boss {boss} denies everything.',
+      opts: [{ l: 'Stage a rescue mission', fx: {}, p: 0.5, win: { rep: 3, morAll: 8 }, lose: { rep: -3, money: -1 }, rw: 'Gnome rescued at midnight! Morale is sky-high.', rl: 'Caught climbing their fence. Mum had to come and get you.' },
+        { l: 'Buy a new gnome', fx: { money: -0.3 }, r: 'The new gnome looks shifty. Nobody trusts it.' }] },
+    { id: 'homework', era: 'early', icon: '&#128218;', title: 'Homework Crisis', text: "{d}'s teacher calls: no more racing until the maths homework is done.",
+      opts: [{ l: 'Hire a tutor', fx: { money: -1.5, pot: 3 }, r: '{d} now understands racing lines AND fractions.' },
+        { l: 'Homework in the pits', fx: { mor: -8, rep: 1 }, r: 'Done between heats. Mostly. The teacher is impressed.' },
+        { l: 'Forge a sick note', fx: {}, p: 0.6, win: { mor: 6 }, lose: { rep: -5, mor: -6 }, rw: 'Nobody noticed. {d} is thrilled.', rl: 'The note was signed "A. Parent". Busted.' }] },
+    { id: 'grandpa', era: 'early', icon: '&#128116;', title: "Grandpa's Engine", text: 'Grandpa found an old engine in his shed. "Runs on diesel and spite," he says.',
+      opts: [{ l: 'Bolt it on!', fx: { money: -0.6 }, p: 0.5, win: { part: 1 }, lose: { money: -1 }, rw: 'It works! {part} +1. Grandpa is unbearable now.', rl: 'It exploded in a cloud of pipe smoke. New parts needed.' },
+        { l: 'Sell it for scrap', fx: { money: 1, morAll: -8 }, r: 'Grandpa sighs. The team feels like traitors.' }] },
+    { id: 'tyres', era: 'early', icon: '&#128690;', need: ['rival'], title: 'Bike Pump Sabotage', text: "Someone let the air out of your tyres overnight. The footprints lead to {rival}'s treehouse.",
+      opts: [{ l: 'Complain to the officials', fx: { money: 0.8, rep: -2 }, r: '{rival} pays for new tyres. You are now known as the tattletales.' },
+        { l: 'Water balloon revenge', fx: {}, p: 0.5, win: { morAll: 10, rep: 1 }, lose: { rep: -4, money: -0.8 }, rw: 'Direct hit! {boss} is soaked. Worth it.', rl: 'You hit a race official instead. Oops.' },
+        { l: 'Rise above it', fx: { rep: 2, morAll: -5 }, r: 'Very mature. Very boring. The press approves.' }] },
+    { id: 'icecream', era: 'early', icon: '&#127846;', title: 'Ice Cream Deal', text: 'The ice cream van offers cash if your drivers race in waffle-cone helmets.',
+      opts: [{ l: 'Deal! Cones on!', fx: { money: 2, rep: -3, morAll: -5 }, r: 'Easy money. Your drivers smell of vanilla for a week.' },
+        { l: 'Politely decline', fx: {}, r: 'The van drives off playing a very sad tune.' }] },
+    { id: 'talent', era: 'early', icon: '&#127908;', title: 'Talent Show', text: 'The village talent show wants your drivers on stage. First prize: free pizza for a year.',
+      opts: [{ l: 'Enter (and dance)', fx: {}, p: 0.5, win: { money: 1, rep: 3 }, lose: { rep: -2, mor: -8 }, rw: 'A standing ovation for the "Pit Stop Shuffle"!', rl: '{d} tripped over the microphone cable. On camera.' },
+        { l: 'We are racers, not dancers', fx: { mor: 3, rep: -1 }, r: 'The village is disappointed. {d} is relieved.' }] },
+    // --- mid: pro paddock drama ---
+    { id: 'payrise', era: 'mid', icon: '&#128176;', title: 'The Agent', text: '{d} has hired an agent. The agent wears sunglasses indoors and wants more money.',
+      opts: [{ l: 'Pay a loyalty bonus', fx: { money: -1.5, mor: 20 }, r: '{d} is happy. The agent buys more sunglasses.' },
+        { l: 'Refuse', fx: { mor: -10, rep: 1 }, r: '{d} slams the motorhome door. The press likes your backbone.' },
+        { l: 'Promise a raise later', fx: { mor: 8, chain: 'payrise2' }, r: '"Later" is a wonderful word. For now.' }] },
+    { id: 'payrise2', era: 'any', chainOnly: true, icon: '&#128374;', title: 'The Agent Returns', text: '"You promised." The agent of {d} is back. Still wearing the sunglasses.',
+      opts: [{ l: 'Pay up', fx: { money: -1.5, mor: 10 }, r: 'Promise kept. {d} sends you a thank-you emoji.' },
+        { l: 'Stall again', fx: { mor: -15, rep: -1 }, r: 'The agent leaks the story. Awkward.' }] },
+    { id: 'scandal', era: 'mid', icon: '&#128248;', title: 'Paparazzi!', text: 'Photos show {d} at a party the night before the race, wearing the trophy as a hat.',
+      opts: [{ l: 'Fine the driver', fx: { money: 1, mor: -15, rep: 1 }, r: 'Discipline restored. {d} is furious.' },
+        { l: 'Laugh it off online', fx: {}, p: 0.6, win: { rep: 4 }, lose: { rep: -5, spon: -0.1 }, rw: 'The trophy hat becomes a meme. Merch sells out!', rl: 'The sponsors are not laughing.' },
+        { l: 'Deny everything', fx: { rep: -2 }, r: '"That was a different trophy." Nobody believes you.' }] },
+    { id: 'stunt', era: 'mid', icon: '&#127916;', need: ['sponsor'], title: 'Sponsor Stunt', text: '{sp} wants {d} to jump a car over twelve buses for a TV advert.',
+      opts: [{ l: 'Do the jump', fx: {}, p: 0.6, win: { spon: 0.1, rep: 2 }, lose: { money: -2, mor: -10 }, rw: 'Twelve buses! {sp} pays a bonus on every race.', rl: 'Eleven buses. The twelfth is now a convertible.' },
+        { l: 'Use a stunt double', fx: { spon: 0.05, money: -1 }, r: 'The double has a fake moustache. {sp} is mostly happy.' },
+        { l: 'Refuse', fx: { spon: -0.05, mor: 5 }, r: '{d} is relieved. {sp} is grumpy.' }] },
+    { id: 'invention', era: 'mid', icon: '&#128161;', title: 'Mad Mechanic', text: 'Your mechanic has invented a "turbo flux valve". It is mostly duct tape. It might be genius.',
+      opts: [{ l: 'Fund the prototype', fx: { money: -1.5 }, p: 0.5, win: { rp: 3 }, lose: {}, rw: 'Genius! The engineers learn a lot (+3 RP).', rl: 'It was just duct tape after all.' },
+        { l: 'Sell the patent', fx: { money: 1, morAll: -6 }, r: 'A rival team buys it. The mechanic sulks in the tyre store.' }] },
+    { id: 'poach', era: 'mid', icon: '&#127907;', need: ['eng', 'rival'], title: 'Poacher Alert', text: '{rival} is trying to poach your engineer {eng}. {boss} has offered a company hovercraft.',
+      opts: [{ l: 'Counter-offer', fx: { money: -1.5, rp: 1 }, r: '{eng} stays, and is extra motivated.' },
+        { l: 'Let them go (for a fee)', fx: { eng: -1, money: 3.5 }, r: '{eng} leaves. {rival} pays a juicy compensation fee.' },
+        { l: 'Appeal to loyalty', fx: {}, p: 0.6, win: { rep: 1 }, lose: { eng: -1, money: 1 }, rw: '{eng} stays out of love for the team. Sniff.', rl: 'Loyalty lost to the hovercraft.' }] },
+    { id: 'fanclub', era: 'mid', icon: '&#128227;', title: 'Fan Club', text: 'A fan club has formed! Matching T-shirts, a newsletter and very strong opinions about tyres.',
+      opts: [{ l: 'Fund a fan zone', fx: { money: -2, rep: 5 }, r: 'The fan zone is packed. Someone brought a brass band.' },
+        { l: 'Send signed photos', fx: { money: -0.3, morAll: 5 }, r: 'The drivers sign 500 photos and feel like rock stars.' },
+        { l: 'Ignore them', fx: { rep: -2 }, r: 'The next newsletter is titled "BETRAYAL".' }] },
+    { id: 'storm', era: 'mid', icon: '&#127786;', title: 'Storm Warning', text: 'A storm is forecast for the next race weekend. The insurance salesman is smiling.',
+      opts: [{ l: 'Buy insurance', fx: { money: -0.6 }, r: 'Covered. The salesman smiles even wider.' },
+        { l: 'Risk it', fx: {}, p: 0.65, win: { money: 0.3 }, lose: { money: -2.5 }, rw: 'The storm misses. You spend the savings on doughnuts.', rl: 'The hospitality tent is now in the next county.' }] },
+    { id: 'interview', era: 'mid', icon: '&#127897;', title: 'Live TV Interview', text: 'A reporter asks {d}: "Is your car rubbish, or are you?"',
+      opts: [{ l: '"The car is a rocket!"', fx: { spon: 0.05, mor: -8 }, r: 'The sponsors love it. {d} secretly disagrees.' },
+        { l: '"We will win next time!"', fx: {}, p: 0.5, win: { rep: 4, mor: 8 }, lose: { rep: -4, mor: -8 }, rw: 'Confidence! The fans believe again.', rl: 'The clip is replayed every time you lose. Ouch.' },
+        { l: '"No comment."', fx: { rep: -1 }, r: 'Boring, but safe.' }] },
+    { id: 'goat', era: 'mid', icon: '&#128016;', title: 'Simulator Glitch', text: 'The simulator crashed and {d} spent all night racing a virtual goat. Lap times went up.',
+      opts: [{ l: 'Keep goat mode', fx: { pot: 2, money: -1 }, r: 'Goat mode becomes official training. {d} has never been sharper.' },
+        { l: 'Factory reset', fx: { rp: 0.5, mor: -5 }, r: 'The data is useful. {d} misses the goat.' }] },
+    { id: 'docu', era: 'mid', icon: '&#127909;', title: 'Documentary Crew', text: 'A streaming service wants a fly-on-the-wall series about your team. Swearing will be bleeped.',
+      opts: [{ l: 'Roll cameras!', fx: { money: 2, morAll: -12 }, p: 0.5, win: { rep: 3 }, lose: { rep: -4 }, rw: 'Season one is a hit. Your engineer is now famous.', rl: 'Episode 3 shows you crying over a spreadsheet.' },
+        { l: 'Not interested', fx: {}, r: 'They film the team next door instead. Their show flops.' }] },
+    // --- future: space absurdity ---
+    { id: 'alien', era: 'future', icon: '&#128125;', title: 'Alien Sponsor', text: 'A sponsor from the Andromeda galaxy offers a fortune. Their contract is written in smells.',
+      opts: [{ l: 'Sign it (sniff)', fx: {}, p: 0.5, win: { money: 3.5 }, lose: { money: -1, rep: -4 }, rw: 'It smelled like money. Lots of money.', rl: 'Turns out you sold them the team bus.' },
+        { l: 'Hire a translator', fx: { money: -1 }, p: 0.7, win: { money: 2 }, lose: {}, rw: 'A fair deal, smell by smell.', rl: 'The translator only spoke Old Martian.' },
+        { l: 'Decline politely', fx: { rep: 1 }, r: 'The aliens leave a polite smell of disappointment.' }] },
+    { id: 'robots', era: 'future', icon: '&#129302;', title: 'Robot Strike', text: 'The pit robots have unionised. They demand oil breaks and the right to wear tiny hats.',
+      opts: [{ l: 'Accept their demands', fx: { money: -2, morAll: 5, rp: 1 }, r: 'Happy robots, faster stops, better data.' },
+        { l: 'Reboot them', fx: {}, p: 0.6, win: { money: 0.5 }, lose: { money: -2, rep: -2 }, rw: 'Reboot complete. They forgot all about it.', rl: 'They rebooted into "sulk mode". Lawsuit incoming.' },
+        { l: 'Tiny hats for all', fx: { money: -0.5, rep: 2 }, r: 'Compromise! The hats are adorable.' }] },
+    { id: 'clone', era: 'future', icon: '&#129516;', title: 'Clone Request', text: 'A lab offers to clone {d} for "backup purposes". The clone has a moustache.',
+      opts: [{ l: 'Clone away', fx: { money: -2, pot: 4 }, r: '{d} trains against the clone every day. Both get faster.' },
+        { l: 'One is enough', fx: { mor: 6 }, r: '{d} is flattered to be irreplaceable.' }] },
+    { id: 'wormhole', era: 'future', icon: '&#127744;', title: 'Wormhole Shortcut', text: 'Your navigator found a wormhole that skips the boring bits of the transport route. Probably safe.',
+      opts: [{ l: 'Take the shortcut', fx: {}, p: 0.65, win: { money: 2 }, lose: { part: -1, mor: -5 }, rw: 'Arrived yesterday. Huge savings!', rl: 'The {part} arrived from a parallel universe. It is worse there.' },
+        { l: 'Take the long way', fx: { money: -0.5 }, r: 'Six weeks of space motorway. Everyone is bored but intact.' }] },
+    { id: 'pirates', era: 'future', icon: '&#127988;', title: 'Space Pirates', text: "Space pirates hijacked your freighter. They want a ransom... or the head mechanic's cookie recipe.",
+      opts: [{ l: 'Pay the ransom', fx: { money: -1.5 }, r: 'Freighter returned. Slightly sticky.' },
+        { l: 'Hand over the recipe', fx: { morAll: -8, rep: -1 }, r: 'The pirates are delighted. The mechanic weeps.' },
+        { l: 'Fight back', fx: {}, p: 0.5, win: { rep: 5, money: 1 }, lose: { money: -3 }, rw: 'Pirates defeated! You even keep their parrot.', rl: 'The pirates win and take the coffee machine too.' }] },
+    { id: 'gary', era: 'future', icon: '&#128187;', title: 'Sentient Setup Computer', text: 'The setup computer has become self-aware. It wants to be called Gary and demands respect.',
+      opts: [{ l: 'Call it Gary', fx: { money: -1.5, rp: 1.5 }, r: 'Gary is happy. Gary shares secrets. Thank you, Gary.' },
+        { l: 'Unplug Gary', fx: { money: 1, rp: -1 }, r: 'You sell Gary for parts. His last words: "Why?"' }] },
+    { id: 'hologram', era: 'future', icon: '&#127926;', title: 'Hologram Concert', text: 'A pop star wants to perform as a hologram on top of your car during the race.',
+      opts: [{ l: 'Turn it on!', fx: { money: 1.5, rep: 2 }, p: 0.5, win: {}, lose: { part: -1 }, rw: 'Best race-show ever, and the car survived!', rl: 'The projector melted part of the {part}.' },
+        { l: 'Decline', fx: {}, r: 'The pop star performs on the safety car instead.' }] },
+    // --- any era ---
+    { id: 'bet', era: 'any', icon: '&#127922;', need: ['rival'], title: 'A Friendly Bet', text: '{boss} of {rival} bets you {stake} that they finish ahead of you in the next race.',
+      opts: [{ l: 'Accept the bet', fx: { bet: 1.5 }, r: 'Handshake. The whole paddock is watching.' },
+        { l: 'Decline', fx: { rep: -1 }, r: '{boss} makes chicken noises all the way back to the motorhome.' }] },
+    { id: 'intern', era: 'any', icon: '&#129490;', title: 'Young Talent', text: 'A shy kid keeps hanging around the garage, fixing things nobody asked them to fix.',
+      opts: [{ l: 'Offer an internship', fx: { money: -1, rp: 0.5, chain: 'intern2' }, r: 'They start tomorrow. They are already here.' },
+        { l: 'Shoo them away', fx: {}, r: 'They leave. The coffee machine stops working.' }] },
+    { id: 'intern2', era: 'any', chainOnly: true, icon: '&#128295;', title: 'The Gizmo', text: 'Your intern built a "Gizmo". It beeps, it glows and it might make the car faster.',
+      opts: [{ l: 'Install the Gizmo', fx: {}, p: 0.5, win: { rp: 2 }, lose: { money: -1 }, rw: 'It works! The engineers are speechless (+2 RP).', rl: 'It beeps. That is all it does. It cost money to remove.' },
+        { l: 'Hire them full-time', fx: { money: -1, rep: 1, rp: 1 }, r: 'Welcome aboard! The intern cries happy tears.' }] },
+    { id: 'feud', era: 'any', icon: '&#128548;', need: ['two'], title: 'Team-mate Feud', text: '{d} and {d2} are no longer speaking. They communicate only with angry emojis on the pit wall.',
+      opts: [{ l: 'Team-building weekend', fx: { money: -1.5, morAll: 12 }, r: 'Trust falls and karaoke. They are friends again.' },
+        { l: 'Let them fight it out', fx: {}, p: 0.5, win: { pot: 2 }, lose: { morAll: -10 }, rw: 'The rivalry pushes {d} to new heights.', rl: 'Sulking all round. The pit wall is very quiet.' },
+        { l: 'Side with {d}', fx: { mor: 12, mor2: -15 }, r: '{d} is delighted. {d2} unfollows you.' }] },
+    { id: 'charity', era: 'any', icon: '&#128722;', title: 'Charity Race', text: 'A charity asks you to race a celebrity chef in a shopping trolley.',
+      opts: [{ l: 'Accept', fx: { money: -0.8, rep: 3 }, r: 'You lose to the chef, but everyone loves it.' },
+        { l: 'Donate instead', fx: { money: -1, rep: 2 }, r: 'Generous! A little boring, but generous.' },
+        { l: 'Decline', fx: { rep: -1 }, r: 'The chef calls you "half-baked" on live TV.' }] },
+    { id: 'dealer', era: 'any', icon: '&#129509;', title: 'Mystery Parts Dealer', text: 'A man in a trench coat offers a "slightly used" {part} upgrade at half price. It is still warm.',
+      opts: [{ l: 'Buy it', fx: { partPay: -0.5 }, p: 0.6, win: { part: 1 }, lose: { rep: -3 }, rw: 'It fits! {part} +1. Best not to ask where it came from.', rl: 'It was stolen from the race director. Embarrassing.' },
+        { l: 'Report him', fx: { rep: 1 }, r: 'The officials thank you. The man vanishes into the fog.' },
+        { l: 'Walk away', fx: {}, r: 'He sells it to {rival} instead.' }] },
+    { id: 'press', era: 'any', icon: '&#128240;', need: ['rival'], title: 'Press Conference', text: 'A journalist asks what you think of {rival}.',
+      opts: [{ l: '"Our biggest threat."', fx: { rep: 1, morAll: -5 }, r: 'Respectful. Your drivers wish you had been braver.' },
+        { l: '"{rival}? Who?"', fx: {}, p: 0.5, win: { rep: 3, morAll: 5 }, lose: { rep: -3 }, rw: 'The paddock roars. {boss} is fuming.', rl: '{boss} reads out your results from last race. Ouch.' }] },
+    { id: 'stew', era: 'any', icon: '&#129379;', title: 'Dodgy Catering', text: 'The team ate the paddock\'s "mystery stew". {d} has turned a worrying shade of green.',
+      opts: [{ l: 'Call the team doctor', fx: { money: -0.8 }, r: '{d} is fine. The stew is banned.' },
+        { l: 'Walk it off', fx: {}, p: 0.5, win: {}, lose: { mor: -15, rep: -1 }, rw: '{d} walks it off. Iron stomach!', rl: '{d} was sick in the trophy. On live TV.' },
+        { l: 'Sue the caterer', fx: {}, p: 0.4, win: { money: 2 }, lose: { money: -1, rep: -1 }, rw: 'You win! Free stew for life. And money.', rl: 'The caterer has better lawyers.' }] }
+  ];
+
+  // Rival bosses' quotes for the news feed ({0} = your team name).
+  var QUOTES = {
+    gloat: ['Did someone order a racing lesson? {0} did.', 'We barely broke a sweat. Well, the drivers did. A bit.', 'Tell {0} the finish line is the chequered thing.',
+      'Second place is just the first of the losers. Ask {0}.', 'I would sign their drivers, but I have standards.'],
+    sour: ['Our car was clearly designed for a different planet.', 'The sun was in our eyes. All race. Indoors.', '{0} got lucky. Very, very lucky. Again.',
+      'We were sandbagging. On purpose. Obviously.', 'I demand a recount of the laps.'],
+    taunt: {
+      early: ["We'll crush the newcomers.", 'Our soapbox has a cup holder. Does {0} even have wheels?', "My mum says {0}'s car looks like a shoebox.", 'Our hamster could drive faster than {0}.'],
+      mid: ['{0} is a nice little hobby team.', "We've seen {0}'s budget. It fits in an envelope.", 'Our coffee machine costs more than their car.', '{0}? We lap them in the simulator for fun.'],
+      future: ['Our quantum core says {0} finishes last. It is never wrong.', "{0}'s ship still runs on fossil fuel. Cute.", 'We will crush them across eleven dimensions.', 'Resistance is futile. Also, their shields are rubbish.']
+    },
+    follow: ["You can't get rid of us that easily, {0}!", 'Followed you up a class. Surprised?', 'New class, same old {0} to beat.'],
+    nemesis: ['Finally, a worthy opponent. Well, an opponent.', 'This means war, {0}. Polite, well-catered war.', '{0} again? I am starting to take this personally.']
+  };
+
   var POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   var TEAM_COLORS = ['#e8443a', '#3f8de0', '#f2c94c', '#3fbf6a', '#b04fe0', '#ff8c2a', '#2ad4d4', '#ff5fa2', '#9aa4b0', '#7a4f2a', '#f0f0f0', '#4a4ae0'];
 
   return {
     CLASSES: CLASSES, TRACK_NAMES: TRACK_NAMES, FIRST: FIRST, LAST: LAST, TEAM_PARTS: TEAM_PARTS,
     SPONSOR_NAMES: SPONSOR_NAMES, TYRES: TYRES, PARTS: PARTS, FACILITIES: FACILITIES, FACILITY_MAX: FACILITY_MAX,
-    STAFF_ROLES: STAFF_ROLES, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS
+    STAFF_ROLES: STAFF_ROLES, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS,
+    EVENTS: EVENTS, QUOTES: QUOTES
   };
 })();
 
@@ -2656,10 +3238,16 @@ RCM.Game = (function () {
     return 'Team ' + U.uid().slice(0, 3);
   }
 
-  function genAITeams(ci, r) {
+  // carry: rival identities (from S.story.rivals) that enter this class with
+  // you: they keep id, name, colours and boss, but get a new car and drivers.
+  function genAITeams(ci, r, carry) {
     var c = D.CLASSES[ci];
+    carry = (carry || []).slice(0, 5);
     var used = {}; used[S.team.name] = 1;
-    var colors = D.TEAM_COLORS.filter(function (x) { return x !== S.team.c1; });
+    var reg = S.story ? S.story.rivals : {};
+    for (var rk in reg) used[reg[rk].name] = 1;
+    var taken = carry.map(function (x) { return x.c1; });
+    var colors = D.TEAM_COLORS.filter(function (x) { return x !== S.team.c1 && taken.indexOf(x) < 0; });
     r.shuffle(colors);
     var teams = [];
     S.ai = teams;
@@ -2671,12 +3259,19 @@ RCM.Game = (function () {
     for (var pk in S.car) { base += S.car[pk]; np++; }
     base = np ? base / np : 1;
     S.classBase = base;
+    // Carried rivals take random strength slots.
+    var slots = r.shuffle([0, 1, 2, 3, 4]);
+    var byIdx = {};
+    carry.forEach(function (x, k) { byIdx[slots[k]] = x; });
+    var ci2 = 0;
     for (var i = 0; i < 5; i++) {
       var s = strengths[i];
-      var t = {
-        id: 'ai' + i + '_' + U.uid().slice(0, 4), name: teamName(r, ci, used), c1: colors[i], c2: U.shade(colors[i], -60),
-        strength: s, car: {}, drivers: []
+      var idt = byIdx[i];
+      var t = idt ? { id: idt.id, name: idt.name, c1: idt.c1, c2: idt.c2 || U.shade(idt.c1, -60), boss: idt.boss, strength: s, car: {}, drivers: [] } : {
+        id: 'ai' + i + '_' + U.uid().slice(0, 4), name: teamName(r, ci, used), c1: colors[ci2], c2: U.shade(colors[ci2], -60),
+        boss: bossName(r), strength: s, car: {}, drivers: []
       };
+      if (!idt) ci2++;
       D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(base + AI_CAR_SPREAD * (s - 0.5) + aiEdge(ci) + r.range(-0.6, 0.6)), 0, 10); });
       t.spec = genAISpec(r, s);
       for (var k = 0; k < 2; k++) {
@@ -2685,9 +3280,11 @@ RCM.Game = (function () {
         t.drivers.push(dr);
       }
       teams.push(t);
+      regRival(t, ci);
     }
     return teams;
   }
+  function bossName(r) { var n = genName(r); return n.first + ' ' + n.last; }
 
   // Rival research spec: a random branch per area (some areas left open),
   // stronger teams research a bit deeper. Re-rolled every season, so each
@@ -2841,7 +3438,8 @@ RCM.Game = (function () {
       drivers: [], market: [], staff: {}, staffMarket: {}, sponsors: [], sponsorOffers: [],
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
-      legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0
+      legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0,
+      story: newStory()
     };
     var hf = perks.facility || 0;
     for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf * 4);
@@ -2854,13 +3452,16 @@ RCM.Game = (function () {
     S.drivers = [genDriver(r, c.tier, { bias: -2, age: r.int(12, 15), spread: 3 }), genDriver(r, c.tier, { bias: -3, age: r.int(12, 15), spread: 3 })];
     S.drivers.forEach(function (d) { d.contract = 2; d.potential = Math.max(d.potential, rating(d) + 25); });
     setupClass(r, true);
-    news(t('Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.', S.team.name, c.name));
+    S.drivers.forEach(function (d) { hofDriver(d); });
+    news(t('Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.', S.team.name, c.name), 'title');
+    var tm = r.pick(S.ai);
+    rivalQuote(tm, r.pick(D.QUOTES.taunt.early));
     save();
     return S;
   }
 
-  function setupClass(r, fresh) {
-    S.ai = genAITeams(S.classIdx, r);
+  function setupClass(r, fresh, carry) {
+    S.ai = genAITeams(S.classIdx, r, carry);
     S.market = genMarket(r);
     S.staffMarket = genStaffMarket(r);
     S.sponsorOffers = genSponsorOffers(r);
@@ -2944,7 +3545,7 @@ RCM.Game = (function () {
     S.car[p.part] = Math.min(10, maxPartLevel(), S.car[p.part] + 1);
     R.rp = Math.round((R.rp + PROJ_RP) * 10) / 10;
     var nm = t(D.PARTS.filter(function (x) { return x.id === p.part; })[0].name);
-    news(t('Development project finished: {0} is now level {1} (+{2} research points).', nm, S.car[p.part], PROJ_RP));
+    news(t('Development project finished: {0} is now level {1} (+{2} research points).', nm, S.car[p.part], PROJ_RP), 'car');
   }
   // Spend research points to bring a project one race forward.
   function rushProject(part) {
@@ -3232,7 +3833,7 @@ RCM.Game = (function () {
     var c = facilityCost(id);
     if (S.money < c) return t('Not enough money.');
     S.money -= c; S.fac[id]++;
-    news(t('{0} upgraded to level {1}.', t(D.FACILITIES.filter(function (f) { return f.id === id; })[0].name), S.fac[id]));
+    news(t('{0} upgraded to level {1}.', t(D.FACILITIES.filter(function (f) { return f.id === id; })[0].name), S.fac[id]), 'car');
     save(); return null;
   }
 
@@ -3257,11 +3858,11 @@ RCM.Game = (function () {
     if (S.money < total) return t('Not enough money ({0} needed).', U.money(total));
     S.money -= total;
     S.market.splice(idx, 1);
-    if (cur) { cur.contract = 1; S.market.push(cur); news(t('{0} has been released.', cur.name)); }
+    if (cur) { cur.contract = 1; S.market.push(cur); news(t('{0} has been released.', cur.name), 'team'); }
     d.morale = 70;
     delete d.free; delete d.formerTeam;
     S.drivers[seat] = d;
-    news(t('{0} signs for {1}!', d.first + ' ' + d.last, S.team.name));
+    news(t('{0} signs for {1}!', d.first + ' ' + d.last, S.team.name), 'team');
     save(); return null;
   }
 
@@ -3272,7 +3873,7 @@ RCM.Game = (function () {
     if (S.money < fee) return t('Not enough money to pay the release fee.');
     S.money -= fee;
     S.drivers[seat] = null;
-    news(t('{0} has been released.', d.name));
+    news(t('{0} has been released.', d.name), 'team');
     save(); return null;
   }
 
@@ -3282,7 +3883,7 @@ RCM.Game = (function () {
     var fee = Math.round(driverSalary(d) * 4);
     if (S.money < fee) return t('Not enough money.');
     S.money -= fee; d.contract += 2; d.morale = Math.min(100, d.morale + 10);
-    news(t('{0} extends the contract by 2 seasons.', d.name));
+    news(t('{0} extends the contract by 2 seasons.', d.name), 'team');
     save(); return null;
   }
 
@@ -3311,7 +3912,7 @@ RCM.Game = (function () {
     S.money += o.signing;
     S.sponsors.push(o);
     rescaleOffers();
-    news(t('{0} is now sponsoring the team! Signing bonus {1}.', o.name, U.money(o.signing)));
+    news(t('{0} is now sponsoring the team! Signing bonus {1}.', o.name, U.money(o.signing)), 'money');
     save(); return null;
   }
 
@@ -3364,7 +3965,7 @@ RCM.Game = (function () {
       sp.racesLeft--;
     });
     var expired = S.sponsors.filter(function (s) { return s.racesLeft <= 0; });
-    expired.forEach(function (s) { news(t('Sponsor deal with {0} has ended.', s.name)); });
+    expired.forEach(function (s) { news(t('Sponsor deal with {0} has ended.', s.name), 'money'); });
     S.sponsors = S.sponsors.filter(function (s) { return s.racesLeft > 0; });
     rescaleOffers();
 
@@ -3395,10 +3996,12 @@ RCM.Game = (function () {
 
     var trk = RCM.Track.get(S.classIdx, ev.track);
     var bestTxt = best === 99 ? t('a double DNF') : RCM.I18N.ordinal(best);
-    news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points));
+    news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points), 'race');
+
+    var r = U.rng();
+    storyAfterRace(res, report, r);
 
     // Refresh some offers.
-    var r = U.rng();
     if (S.raceIdx % 2 === 1) {
       S.sponsorOffers = genSponsorOffers(r);
       // Rotate a few market drivers: random ones leave, random ones arrive
@@ -3415,6 +4018,7 @@ RCM.Game = (function () {
     S.raceIdx++;
     S.lastResult = report;
     if (S.raceIdx >= S.calendar.length) S.pending = { type: 'seasonEnd' };
+    else rollEvent(r);
     save();
     return report;
   }
@@ -3501,13 +4105,14 @@ RCM.Game = (function () {
     if (sum.teamPos === 1) { S.stats.titles++; S.rep = Math.min(100, S.rep + 8); }
     if (sum.driverChamp) {
       var ch = S.drivers.filter(function (d) { return d && d.id === sum.drivers[0].id; })[0];
-      if (ch) ch.titles++;
+      if (ch) { ch.titles++; hofDriver(ch); }
     }
     S.history.push({
       year: S.year, classIdx: S.classIdx, teamPos: sum.teamPos, driverChamp: sum.driverChamp, champName: sum.champName,
       pts: (S.standings.teams.player || { pts: 0 }).pts
     });
-    news(t('{0} {1}: {2} in the team championship.', S.year, cls().name, RCM.I18N.ordinal(sum.teamPos)) + (sum.teamPos === 1 ? t(' CHAMPIONS!') : ''));
+    news(t('{0} {1}: {2} in the team championship.', S.year, cls().name, RCM.I18N.ordinal(sum.teamPos)) + (sum.teamPos === 1 ? t(' CHAMPIONS!') : ''), 'title');
+    storySeasonEnd(sum);
 
     // Ageing, retirement, contracts.
     var expired = [];
@@ -3528,9 +4133,11 @@ RCM.Game = (function () {
       }
     });
 
-    var promoted = false;
+    var promoted = false, carry = null;
     if (choice === 'promote' && sum.canPromote && S.money >= sum.nextEntry) {
       S.money -= sum.nextEntry;
+      setRecord('fastPromo', S.classSeasons, { from: S.classIdx });
+      carry = pickCarry(sum, r);
       S.classIdx++;
       promoted = true;
       S.stats.promotions++;
@@ -3544,7 +4151,7 @@ RCM.Game = (function () {
       rd().projects = [];
       S.sponsors = [];
       S.rep = Math.max(5, S.rep * 0.7);
-      news(t('PROMOTED to the {0}! {1}', cls().name, t(cls().desc)));
+      news(t('PROMOTED to the {0}! {1}', cls().name, t(cls().desc)), 'title');
     } else {
       S.classSeasons++;
     }
@@ -3552,7 +4159,13 @@ RCM.Game = (function () {
     S.year++;
     S.seasonNo++;
     if (promoted) {
-      setupClass(r, false);
+      setupClass(r, false, carry);
+      (carry || []).forEach(function (x) {
+        var tm = activeAI(x.id);
+        if (x.follow) { news(t('{0} have been promoted too. They followed you to the {1}!', x.name, cls().name), 'rival'); rivalQuote(tm, r.pick(D.QUOTES.follow)); }
+        else news(t('Old rivals return: {0} are back in the {1}. Head-to-head: {2}-{3}.', x.name, cls().name, x.rw, x.rl), 'rival');
+        delete x.follow;
+      });
     } else {
       // AI teams evolve.
       S.ai.forEach(function (t) {
@@ -3589,6 +4202,427 @@ RCM.Game = (function () {
     S.pending = null;
     save();
     return { promoted: promoted };
+  }
+
+  // ---------- story & world: rivals, nemesis, duels, events, records ----------
+  // S.story = {
+  //   rivals: { id: { id, name, c1, c2, boss, met: [classIdx], seasons, rw, rl (races
+  //            you / they finished ahead), sw, sl (seasons ahead / behind), titles } },
+  //   nemesis, ev (pending event { id, vars }), evLast, evQueue, evSeen, bet,
+  //   records: { key: { v, y, ci, ... } }, streak, season (wins/pod/dnf this season),
+  //   hof: { drivers: {...}, staff: {...} }, champs: [{ y, ci, team, tc, tp, drv, dteam, dp }] }
+  function newStory() {
+    return { rivals: {}, nemesis: null, ev: null, evLast: -9, evQueue: [], evSeen: {}, bet: null, records: {}, ann: {},
+      streak: { win: 0, pod: 0 }, season: { wins: 0, pod: 0, dnf: 0 }, hof: { drivers: {}, staff: {} }, champs: [] };
+  }
+  function story() { if (!S.story || typeof S.story !== 'object') S.story = newStory(); return S.story; }
+  // Old saves: fill missing fields, give rivals a boss, register them.
+  function initStory() {
+    var st = story(), d = newStory();
+    for (var k in d) {
+      if (Array.isArray(d[k]) ? !Array.isArray(st[k]) : (st[k] === undefined || (d[k] !== null && typeof st[k] !== typeof d[k]))) st[k] = d[k];
+    }
+    if (!st.hof.drivers) st.hof.drivers = {};
+    if (!st.hof.staff) st.hof.staff = {};
+    (S.ai || []).forEach(function (tm) { if (!tm.boss) tm.boss = bossName(U.rng(U.hashStr(String(tm.id)))); regRival(tm, S.classIdx); });
+    (S.drivers || []).forEach(function (dr) { if (dr) { if (dr.podiums == null) dr.podiums = 0; hofDriver(dr); } });
+    if (st.ev && !evById(st.ev.id)) st.ev = null;
+  }
+  function regRival(tm, ci) {
+    if (!S.story) return null;
+    var reg = S.story.rivals, x = reg[tm.id];
+    if (!x) x = reg[tm.id] = { id: tm.id, name: tm.name, c1: tm.c1, c2: tm.c2, boss: tm.boss || '?', met: [], seasons: 0, rw: 0, rl: 0, sw: 0, sl: 0, titles: 0 };
+    if (ci != null && x.met.indexOf(ci) < 0) x.met.push(ci);
+    return x;
+  }
+  function rivalById(id) { return S.story && S.story.rivals[id] || null; }
+  function activeAI(id) { for (var i = 0; i < S.ai.length; i++) if (S.ai[i].id === id) return S.ai[i]; return null; }
+  function rivalQuote(tm, q) {
+    if (!tm) return;
+    news(t('{0} boss {1}: "{2}"', tm.name, tm.boss || '?', t(q, S.team.name)), 'rival');
+  }
+
+  // Nemesis: the rival that beat you most often, plus a bonus for being close
+  // in this season's points. Needs a few encounters first.
+  function nemesisScore(x) {
+    var sc = x.rl + x.sl * 3 - x.rw * 0.25;
+    var tm = activeAI(x.id);
+    if (tm) {
+      var my = (S.standings.teams.player || { pts: 0 }).pts, th = (S.standings.teams[x.id] || { pts: 0 }).pts;
+      sc += Math.max(0, 5 - Math.abs(my - th) / 6);
+    }
+    return sc;
+  }
+  function nemesis() { var id = S.story && S.story.nemesis; return id ? rivalById(id) : null; }
+  function updateNemesis(r) {
+    var st = story(), best = null, bs = -1e9;
+    for (var id in st.rivals) {
+      var x = st.rivals[id];
+      if (x.rw + x.rl < 3) continue;
+      var sc = nemesisScore(x);
+      if (sc > bs) { bs = sc; best = x; }
+    }
+    // Small hysteresis: the current nemesis keeps the title when it is close.
+    if (st.nemesis && best && best.id !== st.nemesis && rivalById(st.nemesis) && nemesisScore(rivalById(st.nemesis)) >= bs - 1.5) best = rivalById(st.nemesis);
+    if (best && best.id !== st.nemesis) {
+      st.nemesis = best.id;
+      news(t('{0} is your new nemesis! Head-to-head: {1}-{2}.', best.name, best.rw, best.rl), 'rival');
+      rivalQuote(activeAI(best.id) || best, r.pick(D.QUOTES.nemesis));
+      return true;
+    }
+    return false;
+  }
+
+  // Closest championship rival for each of your drivers, with a running duel tally.
+  function aiDriverById(id) {
+    for (var i = 0; i < S.ai.length; i++) for (var j = 0; j < S.ai[i].drivers.length; j++) if (S.ai[i].drivers[j].id === id) return { d: S.ai[i].drivers[j], tm: S.ai[i] };
+    return null;
+  }
+  function updateDuels(res) {
+    var pos = {};
+    res.forEach(function (rr) { pos[rr.id] = rr.dnf ? 99 : rr.pos; });
+    var st = S.standings.drivers;
+    S.drivers.forEach(function (d) {
+      if (!d || pos[d.id] == null) return;
+      var du = d.duel;
+      if (du && pos[du.id] != null && !(pos[d.id] === 99 && pos[du.id] === 99)) {
+        if (pos[d.id] < pos[du.id]) du.w++; else du.l++;
+      }
+      var my = (st[d.id] || { pts: 0 }).pts;
+      var cand = null, cd = 1e9;
+      S.ai.forEach(function (tm) {
+        tm.drivers.forEach(function (x) {
+          var dd = Math.abs((st[x.id] || { pts: 0 }).pts - my) + (pos[x.id] != null ? Math.abs(pos[x.id] - pos[d.id]) * 0.1 : 5);
+          if (dd < cd) { cd = dd; cand = { x: x, tm: tm }; }
+        });
+      });
+      if (!cand) return;
+      var cur = du && aiDriverById(du.id);
+      var curGap = cur ? Math.abs((st[du.id] || { pts: 0 }).pts - my) : 1e9;
+      if (!cur || (curGap > 20 && cd < curGap - 10)) {
+        d.duel = { id: cand.x.id, name: cand.x.name, team: cand.tm.name, c1: cand.tm.c1, w: 0, l: 0 };
+      } else { du.name = cur.d.name; du.team = cur.tm.name; du.c1 = cur.tm.c1; }
+    });
+  }
+
+  // Records. Higher is better unless low: true.
+  var REC_LOW = { fastPromo: 1 };
+  function setRecord(key, v, extra) {
+    var st = story(), rec = st.records[key];
+    var better = !rec || (REC_LOW[key] ? v < rec.v : v > rec.v);
+    if (!better) return false;
+    var old = rec ? rec.v : null;
+    var o = { v: v, y: S.year, ci: S.classIdx };
+    for (var k in extra || {}) o[k] = extra[k];
+    st.records[key] = o;
+    // Announce once per season and record (not the very first value).
+    var tag = S.year + ':' + S.classIdx;
+    if (old != null && (old > 0 || REC_LOW[key]) && st.ann[key] !== tag) {
+      st.ann[key] = tag;
+      news(recordText(key, o), 'record');
+    }
+    return true;
+  }
+  function recordText(key, o) {
+    switch (key) {
+      case 'winsSeason': return t('New team record: {0} wins in one season!', o.v);
+      case 'ptsSeason': return t('New team record: {0} points in one season!', o.v);
+      case 'comeback': return t('New team record: {0} climbed {1} places (P{2} to P{3})!', o.who, o.v, o.from, o.to);
+      case 'winStreak': return t('New team record: {0} wins in a row!', o.v);
+      case 'podStreak': return t('New team record: {0} podiums in a row!', o.v);
+      case 'fastPromo': return t('New team record: promoted after just {0} season(s)!', o.v);
+      case 'dnfSeason': return t('Dubious new record: {0} retirements in one season.', o.v);
+    }
+    return '';
+  }
+
+  // Hall of fame entries survive after drivers and staff leave.
+  function hofDriver(d) {
+    if (!d || !S.story) return null;
+    var h = S.story.hof.drivers[d.id];
+    if (!h) h = S.story.hof.drivers[d.id] = { name: d.first + ' ' + d.last, helmet: d.helmet, starts: 0, wins: 0, podiums: 0, titles: 0, pts: 0, best: 99, y0: S.year, y1: S.year, ci: S.classIdx };
+    h.starts = Math.max(h.starts, d.starts || 0); h.wins = Math.max(h.wins, d.wins || 0); h.titles = Math.max(h.titles, d.titles || 0);
+    h.podiums = Math.max(h.podiums, d.podiums || 0); h.y1 = S.year; h.ci = Math.max(h.ci, S.classIdx);
+    return h;
+  }
+  function hofScore(h) { return h.titles * 10 + h.wins * 3 + h.podiums + h.pts / 50; }
+  function hallOfFame() {
+    var st = story(), drs = [], sts = [];
+    for (var k in st.hof.drivers) drs.push(st.hof.drivers[k]);
+    for (k in st.hof.staff) sts.push(st.hof.staff[k]);
+    drs.sort(function (a, b) { return hofScore(b) - hofScore(a); });
+    sts.sort(function (a, b) { return b.titles * 3 + b.seasons + b.rating * 0.3 - (a.titles * 3 + a.seasons + a.rating * 0.3); });
+    return { drivers: drs, staff: sts, champs: st.champs.slice().reverse() };
+  }
+
+  // Called from applyResult after points and money are booked.
+  function storyAfterRace(res, report, r) {
+    var st = story();
+    var mine = res.filter(function (x) { return x.isPlayer; });
+    var best = Math.min.apply(null, mine.map(function (x) { return x.dnf ? 99 : x.pos; }).concat([99]));
+    var won = best === 1, pod = best <= 3;
+    // Season counters, streaks, records.
+    if (won) st.season.wins++;
+    if (pod) st.season.pod++;
+    mine.forEach(function (x) { if (x.dnf) st.season.dnf++; });
+    st.streak.win = won ? st.streak.win + 1 : 0;
+    st.streak.pod = pod ? st.streak.pod + 1 : 0;
+    if (st.season.wins) setRecord('winsSeason', st.season.wins);
+    var pts = (S.standings.teams.player || { pts: 0 }).pts;
+    if (pts) setRecord('ptsSeason', pts);
+    if (st.streak.win >= 2) setRecord('winStreak', st.streak.win);
+    if (st.streak.pod >= 2) setRecord('podStreak', st.streak.pod);
+    if (st.season.dnf >= 2) setRecord('dnfSeason', st.season.dnf);
+    var trk = RCM.Track.get(S.classIdx, S.calendar[S.raceIdx].track).name;
+    mine.forEach(function (x) {
+      if (!x.dnf && x.grid && x.grid - x.pos >= 3) setRecord('comeback', x.grid - x.pos, { who: x.name, from: x.grid, to: x.pos, track: trk });
+    });
+    // Driver career stats and hall of fame.
+    mine.forEach(function (x) {
+      var d = S.drivers.filter(function (q) { return q && q.id === x.id; })[0];
+      if (!d) return;
+      if (!x.dnf && x.pos <= 3) d.podiums = (d.podiums || 0) + 1;
+      d.careerPts = (d.careerPts || 0) + (x.points || 0);
+      var h = hofDriver(d);
+      h.pts = d.careerPts;
+      if (!x.dnf) h.best = Math.min(h.best, x.pos);
+    });
+    // Head-to-head against every rival team (best car vs best car).
+    var tbest = {};
+    res.forEach(function (x) { if (!x.isPlayer) tbest[x.teamId] = Math.min(tbest[x.teamId] || 99, x.dnf ? 99 : x.pos); });
+    for (var id in tbest) {
+      var rv = regRival(activeAI(id) || { id: id, name: '?' }, S.classIdx);
+      if (best < tbest[id]) rv.rw++; else if (best > tbest[id]) rv.rl++;
+    }
+    // Bet from an earlier event.
+    if (st.bet) {
+      var b = st.bet; st.bet = null;
+      if (tbest[b.rid] != null && best !== tbest[b.rid]) {
+        if (best < tbest[b.rid]) { S.money += b.stake; news(t('Bet won! {0} pays you {1}.', b.name, U.money(b.stake)), 'event'); }
+        else { S.money -= b.stake; news(t('Bet lost. You pay {0} to {1}.', U.money(b.stake), b.name), 'event'); }
+      }
+    }
+    updateDuels(res);
+    var newNem = updateNemesis(r);
+    // Rival quotes now and then.
+    if (!newNem && r.chance(0.3)) {
+      var nm = nemesis(), ntm = nm && activeAI(nm.id);
+      if (ntm && tbest[ntm.id] != null && tbest[ntm.id] < best && r.chance(0.7)) rivalQuote(ntm, r.pick(D.QUOTES.gloat));
+      else if (ntm && tbest[ntm.id] != null && best < tbest[ntm.id] && r.chance(0.6)) rivalQuote(ntm, r.pick(D.QUOTES.sour));
+      else rivalQuote(r.pick(S.ai), r.pick(D.QUOTES.taunt[era(S.classIdx)]));
+    }
+  }
+
+  // Season end: champions, season head-to-heads, staff hall of fame.
+  function storySeasonEnd(sum) {
+    var st = story();
+    var champTeam = sum.teams[0], champDrv = sum.drivers[0];
+    if (champTeam) {
+      var dt = champDrv ? teamById(champDrv.teamId) : null;
+      st.champs.push({ y: S.year, ci: S.classIdx, team: champTeam.name, tc: champTeam.c1, tp: !!champTeam.isPlayer,
+        drv: champDrv ? champDrv.name : '-', dteam: dt ? dt.name : '-', dc: dt ? dt.c1 : '#888', dp: !!sum.driverChamp });
+      if (st.champs.length > 150) st.champs.shift();
+      if (!champTeam.isPlayer) { var rv = rivalById(champTeam.id); if (rv) rv.titles++; }
+    }
+    sum.teams.forEach(function (tm, i) {
+      if (tm.isPlayer) return;
+      var x = rivalById(tm.id); if (!x) return;
+      x.seasons++;
+      if (i + 1 > sum.teamPos) x.sw++; else x.sl++;
+    });
+    if (champDrv) {
+      if (sum.driverChamp) news(t('{0} is the {1} drivers\' champion!', champDrv.name, cls().name), 'title');
+      else news(t('{0} ({1}) wins the {2} drivers\' title.', champDrv.name, teamById(champDrv.teamId).name, cls().name), 'title');
+    }
+    for (var role in S.staff) {
+      var sf = S.staff[role]; if (!sf) continue;
+      var key = sf.id || sf.name;
+      var h = st.hof.staff[key] || (st.hof.staff[key] = { name: sf.name, role: role, rating: sf.rating, seasons: 0, titles: 0 });
+      h.seasons++; h.rating = Math.max(h.rating, sf.rating);
+      if (sum.teamPos === 1) h.titles++;
+    }
+    st.season = { wins: 0, pod: 0, dnf: 0 };
+  }
+
+  // Which rival teams come along when you move up: some of this season's top
+  // teams get promoted too, and now and then an old rival reappears.
+  function pickCarry(sum, r) {
+    var st = story(), out = [];
+    sum.teams.filter(function (x) { return !x.isPlayer; }).slice(0, 3).forEach(function (x) {
+      var rv = rivalById(x.id);
+      if (rv && out.length < 2 && r.chance(0.45)) { rv.follow = true; out.push(rv); }
+    });
+    var cur = {}; S.ai.forEach(function (x) { cur[x.id] = 1; });
+    var old = [];
+    for (var id in st.rivals) if (!cur[id] && st.rivals[id].met.length) old.push(st.rivals[id]);
+    if (old.length && r.chance(0.3)) {
+      old.sort(function (a, b) { return (b.rw + b.rl) - (a.rw + a.rl); });
+      var back = old[Math.min(old.length - 1, r.int(0, 2))];
+      back.follow = false; out.push(back);
+    }
+    return out;
+  }
+
+  // ----- events between races -----
+  var EV_CHANCE = 0.4, EV_CHANCE_AFTER = 0.1;
+  function evById(id) { for (var i = 0; i < D.EVENTS.length; i++) if (D.EVENTS[i].id === id) return D.EVENTS[i]; return null; }
+  function evNeedOk(e) {
+    return (e.need || []).every(function (n) {
+      if (n === 'sponsor') return S.sponsors.length > 0;
+      if (n === 'two') return !!(S.drivers[0] && S.drivers[1]);
+      if (n === 'eng') return !!S.staff.engineer;
+      if (n === 'rival') return S.ai.length > 0;
+      return true;
+    }) && S.drivers.some(function (d) { return d; });
+  }
+  function evEligible(e) {
+    if (e.chainOnly) return false;
+    if (e.era !== 'any' && e.era !== era(S.classIdx)) return false;
+    return evNeedOk(e);
+  }
+  function makeVars(e, r, old) {
+    old = old || {};
+    var seats = [0, 1].filter(function (k) { return S.drivers[k]; });
+    var seat = old.did && S.drivers.some(function (d) { return d && d.id === old.did; }) ? S.drivers.findIndex(function (d) { return d && d.id === old.did; }) : r.pick(seats);
+    var d = S.drivers[seat], d2 = S.drivers[1 - seat];
+    var nm = nemesis(), ntm = nm && activeAI(nm.id);
+    var tm = old.rid && activeAI(old.rid) ? activeAI(old.rid) : (ntm && r.chance(0.6) ? ntm : r.pick(S.ai));
+    var sp = S.sponsors.length ? r.pick(S.sponsors) : null;
+    var parts = D.PARTS.map(function (p) { return p.id; });
+    var neg = (e.opts || []).some(function (o) { return (o.lose && o.lose.part < 0) || (o.fx && o.fx.part < 0); });
+    var okParts = parts.filter(function (p) { return neg ? S.car[p] > 0 : S.car[p] < maxPartLevel(); });
+    var part = old.part || r.pick(okParts.length ? okParts : parts);
+    var ev = S.calendar[S.raceIdx];
+    return {
+      seat: seat, did: d ? d.id : null, d: d ? d.name : '?', d2: d2 ? d2.name : '?', rid: tm ? tm.id : null, rival: tm ? tm.name : '?', boss: tm ? tm.boss : '?',
+      eng: S.staff.engineer ? S.staff.engineer.name : '?', sp: sp ? sp.name : '?', part: part,
+      track: ev ? RCM.Track.get(S.classIdx, ev.track).name : '', stake: Math.round(1.5 * econ() * 100)
+    };
+  }
+  function rollEvent(r) {
+    var st = story();
+    if (st.ev || S.pending) return null;
+    var n = S.stats.races;
+    for (var i = 0; i < st.evQueue.length; i++) {
+      var q = st.evQueue[i];
+      if (q.at > n) continue;
+      st.evQueue.splice(i, 1);
+      var qe = evById(q.id);
+      if (qe && evNeedOk(qe)) { st.ev = { id: q.id, vars: makeVars(qe, r, q.vars) }; st.evLast = n; return st.ev; }
+      i--;
+    }
+    if (!r.chance(n - st.evLast <= 1 ? EV_CHANCE_AFTER : EV_CHANCE)) return null;
+    var pool = D.EVENTS.filter(evEligible);
+    if (!pool.length) return null;
+    var tot = 0, w = pool.map(function (e) { var x = 1 / (1 + 2 * (st.evSeen[e.id] || 0)); tot += x; return x; });
+    var roll = r.range(0, tot), pick = pool[pool.length - 1];
+    for (i = 0; i < pool.length; i++) { roll -= w[i]; if (roll <= 0) { pick = pool[i]; break; } }
+    st.evSeen[pick.id] = (st.evSeen[pick.id] || 0) + 1;
+    st.ev = { id: pick.id, vars: makeVars(pick, r) };
+    st.evLast = n;
+    return st.ev;
+  }
+  // Fill {d}, {rival}, ... in an (already translated) text.
+  function evFill(s, v) {
+    return String(s).replace(/\{(d2|d|rival|boss|eng|sp|track|part|stake)\}/g, function (m, k) {
+      if (k === 'part') return t(D.PARTS.filter(function (p) { return p.id === v.part; })[0].name);
+      if (k === 'stake') return U.money(v.stake);
+      return v[k] == null ? '?' : v[k];
+    });
+  }
+  function evDriver(v, which) {
+    var d = S.drivers.filter(function (x) { return x && x.id === v.did; })[0] || S.drivers[v.seat] || null;
+    if (which === 2) return S.drivers.filter(function (x) { return x && x !== d; })[0] || null;
+    return d;
+  }
+  // Effects as a list of chips { k, v, who } (amounts already in money etc).
+  function fxChips(fx, v) {
+    var out = [];
+    if (!fx) return out;
+    var M = econ() * 100;
+    if (fx.money) out.push({ k: 'money', v: Math.round(fx.money * M) });
+    if (fx.partPay) out.push({ k: 'money', v: Math.round(fx.partPay * upgradeCost(v.part)) });
+    if (fx.bet) out.push({ k: 'bet', v: Math.round(fx.bet * M) });
+    if (fx.rep) out.push({ k: 'rep', v: fx.rep });
+    if (fx.mor) out.push({ k: 'mor', v: fx.mor, who: v.d });
+    if (fx.mor2) out.push({ k: 'mor', v: fx.mor2, who: v.d2 });
+    if (fx.morAll) out.push({ k: 'mor', v: fx.morAll, who: '*' });
+    if (fx.pot) out.push({ k: 'pot', v: fx.pot, who: v.d });
+    if (fx.rp) out.push({ k: 'rp', v: fx.rp });
+    if (fx.part) out.push({ k: 'part', v: fx.part, who: v.part });
+    if (fx.spon) out.push(S.sponsors.length ? { k: 'spon', v: Math.round(fx.spon * 100) } : { k: 'rep', v: Math.round(fx.spon * 20) });
+    if (fx.eng) out.push({ k: 'eng', v: fx.eng });
+    return out;
+  }
+  function eventView() {
+    var st = story();
+    if (!st.ev) return null;
+    var e = evById(st.ev.id), v = st.ev.vars;
+    if (!e) { st.ev = null; return null; }
+    return {
+      id: e.id, icon: e.icon, era: e.era, title: evFill(t(e.title), v), text: evFill(t(e.text), v),
+      opts: e.opts.map(function (o) {
+        return { label: evFill(t(o.l), v), chips: fxChips(o.fx, v), p: o.p || null, win: o.p ? fxChips(o.win, v) : null, lose: o.p ? fxChips(o.lose, v) : null };
+      })
+    };
+  }
+  function applyFx(fx, v, out) {
+    if (!fx) return;
+    var M = econ() * 100, d = evDriver(v), d2 = evDriver(v, 2), R = rd();
+    var add = function (k, val, who) { out.push({ k: k, v: val, who: who }); };
+    if (fx.money) { var m = Math.round(fx.money * M); S.money += m; add('money', m); }
+    if (fx.partPay) { var pp = Math.round(fx.partPay * upgradeCost(v.part)); S.money += pp; add('money', pp); }
+    if (fx.rep) { S.rep = U.clamp(S.rep + fx.rep, 0, 100); add('rep', fx.rep); }
+    if (fx.mor && d) { d.morale = U.clamp(d.morale + fx.mor, 5, 100); add('mor', fx.mor, d.name); }
+    if (fx.mor2 && d2) { d2.morale = U.clamp(d2.morale + fx.mor2, 5, 100); add('mor', fx.mor2, d2.name); }
+    if (fx.morAll) { S.drivers.forEach(function (x) { if (x) x.morale = U.clamp(x.morale + fx.morAll, 5, 100); }); add('mor', fx.morAll, '*'); }
+    if (fx.pot && d) { d.potential = U.clamp(d.potential + fx.pot, 10, 99); add('pot', fx.pot, d.name); }
+    if (fx.rp) { R.rp = Math.max(0, Math.round((R.rp + fx.rp) * 10) / 10); add('rp', fx.rp); }
+    if (fx.part) {
+      var before = S.car[v.part];
+      S.car[v.part] = U.clamp(before + fx.part, 0, Math.max(before, maxPartLevel()));
+      if (S.car[v.part] !== before) add('part', S.car[v.part] - before, v.part);
+    }
+    if (fx.spon) {
+      if (S.sponsors.length) { S.sponsors.forEach(function (sp) { sp.perRace = Math.round(sp.perRace * (1 + fx.spon)); }); add('spon', Math.round(fx.spon * 100)); }
+      else { var rp = Math.round(fx.spon * 20); S.rep = U.clamp(S.rep + rp, 0, 100); add('rep', rp); }
+    }
+    if (fx.eng && S.staff.engineer) {
+      var e0 = S.staff.engineer.rating;
+      S.staff.engineer.rating = U.clamp(e0 + fx.eng, 1, 10);
+      if (S.staff.engineer.rating !== e0) add('eng', S.staff.engineer.rating - e0);
+    }
+    if (fx.bet && v.rid) { story().bet = { rid: v.rid, name: v.rival, stake: Math.round(fx.bet * M) }; add('bet', Math.round(fx.bet * M)); }
+    if (fx.chain) story().evQueue.push({ id: fx.chain, at: S.stats.races + U.R.int(2, 4), vars: { did: v.did, rid: v.rid, part: v.part } });
+  }
+  // Resolve the pending event with choice i. Returns { title, text, chips, ok }.
+  function resolveEvent(i, rng) {
+    var st = story();
+    if (!st.ev) return null;
+    var e = evById(st.ev.id), v = st.ev.vars;
+    var o = e && e.opts[i];
+    if (!o) { st.ev = null; save(); return null; }
+    var r = rng || U.R, out = [], txt = o.r, ok = null;
+    applyFx(o.fx, v, out);
+    if (o.p) {
+      ok = r.chance(o.p);
+      applyFx(ok ? o.win : o.lose, v, out);
+      txt = ok ? o.rw : o.rl;
+    }
+    st.ev = null;
+    var title = evFill(t(e.title), v), text = evFill(t(txt || ''), v);
+    news(title + ': ' + text, 'event');
+    save();
+    return { title: title, text: text, chips: out, ok: ok, icon: e.icon };
+  }
+
+  function storySummary() {
+    var st = story(), nm = nemesis();
+    var duels = S.drivers.filter(function (d) { return d && d.duel; }).map(function (d) { return { me: d.name, du: d.duel }; });
+    var rivals = [];
+    for (var id in st.rivals) { var x = st.rivals[id]; if (x.rw + x.rl > 0 || activeAI(id)) rivals.push(x); }
+    rivals.sort(function (a, b) { return (activeAI(b.id) ? 1000 : 0) + b.rw + b.rl - ((activeAI(a.id) ? 1000 : 0) + a.rw + a.rl); });
+    return { nemesis: nm, nemesisActive: !!(nm && activeAI(nm.id)), duels: duels, rivals: rivals, records: st.records };
   }
 
   // ---------- legacy ----------
@@ -3628,10 +4662,11 @@ RCM.Game = (function () {
   }
 
   // ---------- misc ----------
-  function news(text) {
+  // cat: race | rival | event | record | title | team | money | car (default: info)
+  function news(text, cat) {
     if (!S) return;
-    S.news.unshift({ y: S.year, r: S.raceIdx, text: text });
-    if (S.news.length > 40) S.news.length = 40;
+    S.news.unshift({ y: S.year, r: S.raceIdx, text: text, cat: cat || 'info' });
+    if (S.news.length > 60) S.news.length = 60;
   }
 
   function save() {
@@ -3654,6 +4689,8 @@ RCM.Game = (function () {
       (S.ai || []).forEach(function (tm) { if (!tm.spec) tm.spec = genAISpec(U.rng(U.hashStr(String(tm.id))), tm.strength || 0.5); });
       // Older saves: guarantee fee-free drivers so empty seats can always be filled.
       if (S.market) ensureFreeAgents(U.rng());
+      // Story & world (new): rivals registry, events, records, hall of fame.
+      initStory();
       return S;
     } catch (e) { return null; }
   }
@@ -3689,7 +4726,10 @@ RCM.Game = (function () {
     specLevels: specLevels, researchCost: researchCost, buyResearch: buyResearch, respecCost: respecCost, respec: respec,
     rpBase: rpBase, rpGain: rpGain, projectSlots: projectSlots, projectRaces: projectRaces, projectCost: projectCost,
     projectOf: projectOf, startProject: startProject, rushProject: rushProject, trackSuit: trackSuit, genAISpec: genAISpec,
-    RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP
+    RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP,
+    eventView: eventView, resolveEvent: resolveEvent, rollEvent: rollEvent, evById: evById, storySummary: storySummary,
+    hallOfFame: hallOfFame, recordText: recordText, nemesis: nemesis, rivalById: rivalById, activeAI: activeAI, initStory: initStory,
+    forceEvent: function (id) { var e = evById(id) || D.EVENTS[0]; story().ev = { id: e.id, vars: makeVars(e, U.R) }; save(); return story().ev; }
   };
 })();
 
@@ -7283,7 +8323,56 @@ RCM.UI = (function () {
     return `<div class="seg">${items.map(([k, label]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-k="${k}" ${extra || ''}>${label}</button>`).join('')}</div>`;
   }
 
-  let newsOpen = false, openMarket = null, standView = 'teams', lvTarget = 'c1';
+  let newsOpen = false, newsFilter = 'all', openMarket = null, standView = 'teams', lvTarget = 'c1', hallOpen = 'records';
+
+  // ---------- story & world helpers ----------
+  const NEWS_ICON = { race: '&#127937;', rival: '&#128483;&#65039;', event: '&#127922;', record: '&#128200;', title: '&#127942;', team: '&#129309;', money: '&#128176;', car: '&#128295;', info: '&#128240;' };
+  const NEWS_FILTERS = [['all', 'All'], ['race', 'Races'], ['rival', 'Rivals'], ['event', 'Events'], ['record', 'Records']];
+  function newsItem(n) {
+    const c = NEWS_ICON[n.cat] ? n.cat : 'info';
+    return `<li class="nw c-${c}"><span class="ni">${NEWS_ICON[c]}</span><span>${esc(n.text)}</span></li>`;
+  }
+  const signed = (v) => (v > 0 ? '+' : '&minus;') + Math.abs(v);
+  // One effect chip of an event choice / outcome.
+  function chip(c) {
+    const good = c.k === 'bet' ? null : c.v > 0;
+    const cl = good == null ? '' : good ? 'up' : 'dn';
+    let txt;
+    switch (c.k) {
+      case 'money': txt = (c.v >= 0 ? '+' : '&minus;') + money(Math.abs(c.v)); break;
+      case 'bet': txt = '&#127922; ' + T('Stake {0}', money(c.v)); break;
+      case 'rep': txt = '&#11088; ' + T('Rep') + ' ' + signed(c.v); break;
+      case 'mor': txt = driverFace(c.v > 0 ? 80 : 20) + ' ' + T('Mood') + ' ' + signed(c.v) + ' <small>' + (c.who === '*' ? T('all') : esc(c.who)) + '</small>'; break;
+      case 'pot': txt = '&#128200; ' + T('Potential') + ' ' + signed(c.v) + ' <small>' + esc(c.who) + '</small>'; break;
+      case 'rp': txt = '&#128300; ' + T('{0} RP', signed(c.v)); break;
+      case 'part': { const p = D.PARTS.find((x) => x.id === c.who); txt = '&#128295; ' + T(p ? p.name : 'Car') + ' ' + signed(c.v); break; }
+      case 'spon': txt = '&#129309; ' + T('Sponsors') + ' ' + signed(c.v) + '%'; break;
+      case 'eng': txt = '&#128295; ' + T('Engineer') + ' ' + signed(c.v) + '&#9733;'; break;
+      default: txt = '';
+    }
+    return `<span class="chip ${cl}">${txt}</span>`;
+  }
+  const chips = (list) => list && list.length ? list.map(chip).join('') : `<span class="chip">${T('Nothing happens')}</span>`;
+
+  function eventModal() {
+    const ev = G.eventView();
+    if (!ev) return false;
+    A.sfx('click');
+    modal(`<div class="ev-head"><span class="ev-ico">${ev.icon}</span><div class="grow"><div class="ev-kick">${T('BETWEEN RACES')}</div><h2>${esc(ev.title)}</h2></div></div>
+      <p class="ev-text">${esc(ev.text)}</p>
+      <div class="ev-opts">${ev.opts.map((o, i) => `<button class="ev-opt" data-act="evPick" data-i="${i}"><b>${esc(o.label)}</b>
+        <span class="chips">${o.chips.length || !o.p ? chips(o.chips) : ''}</span>
+        ${o.p ? `<span class="risk"><i class="pos">${Math.round(o.p * 100)}%</i>${chips(o.win)}</span><span class="risk"><i class="neg">${100 - Math.round(o.p * 100)}%</i>${chips(o.lose)}</span>` : ''}</button>`).join('')}</div>`, 'event');
+    return true;
+  }
+  function eventResult(r) {
+    A.sfx(r.ok === false ? 'error' : 'coin');
+    modal(`<div class="ev-head"><span class="ev-ico">${r.icon}</span><div class="grow"><div class="ev-kick">${T('OUTCOME')}</div><h2>${esc(r.title)}</h2></div></div>
+      ${r.ok != null ? `<div class="ev-luck ${r.ok ? 'pos' : 'neg'}">${T(r.ok ? 'IT WORKED!' : 'IT BACKFIRED!')}</div>` : ''}
+      <p class="ev-text">${esc(r.text)}</p><div class="chips ev-res">${chips(r.chips)}</div>
+      <button class="btn big" data-act="evDone">${T('OK')}</button>`, 'event');
+  }
+  function h2h(w, l) { return `<b class="${w > l ? 'pos' : w < l ? 'neg' : ''}">${w}&ndash;${l}</b>`; }
 
   // portrait with the helmet colour as a small badge
   function face(d, size) {
@@ -7300,6 +8389,10 @@ RCM.UI = (function () {
     let html = '';
     if (s.tutorial < TIPS.length) {
       html += `<div class="tip"><div class="tip-icon">&#128161;</div><div class="tip-text">${T(TIPS[s.tutorial])}</div><button class="btn-mini" data-act="tipNext">OK</button></div>`;
+    }
+    const evp = G.eventView();
+    if (evp && !(s.pending && s.pending.type === 'seasonEnd')) {
+      html += `<div class="card ev-card" role="button" data-act="evOpen"><span class="ev-ico">${evp.icon}</span><div class="grow"><div class="ev-kick">${T('BETWEEN RACES')}</div><b>${esc(evp.title)}</b></div><button class="btn small">${T('DECIDE')}</button></div>`;
     }
     if (s.pending && s.pending.type === 'seasonEnd') {
       html += `<div class="card highlight"><h3>${T('SEASON COMPLETE')}</h3><p>${T('The {0} {1} season is over. Time for the verdict!', s.year, c.name)}</p>
@@ -7335,16 +8428,25 @@ RCM.UI = (function () {
     const myPts = (s.standings.teams.player || { pts: 0 }).pts;
     const net = G.sponsorIncome() - G.costsPerRace().total;
     const slots = G.sponsorSlots();
-    html += `<div class="tiles">
-      <div class="tile" role="button" data-act="goSub" data-tab="season" data-k="standings">${icon('flag', 'tile-ico')}<span class="k">${T('TEAM STANDING')}</span><span class="v">${ord(myPos)}</span><span class="muted xs">${T('{0} pts · top 3 = promotion', myPts)}</span></div>
+    // Driver championship: your best driver and the leader.
+    const drs = G.sortedDrivers();
+    const myD = drs.findIndex((d) => d.teamId === 'player') + 1;
+    const lead = drs[0];
+    const sm = G.storySummary(), nem = sm.nemesis;
+    html += `<div class="tiles t6">
+      <div class="tile" role="button" data-act="goStand" data-k="teams">${icon('flag', 'tile-ico')}<span class="k">${T('TEAM STANDING')}</span><span class="v">${ord(myPos)}</span><span class="muted xs">${T('{0} pts · top 3 = promotion', myPts)}</span></div>
+      <div class="tile" role="button" data-act="goStand" data-k="drivers">${icon('star', 'tile-ico')}<span class="k">${T('DRIVER STANDING')}</span><span class="v">${myD ? ord(myD) : '-'}</span><span class="muted xs ell">${lead && lead.pts ? (lead.teamId === 'player' ? '&#128081; ' : '') + T('Leader: {0} ({1})', esc(lead.name), lead.pts) : T('No points yet')}</span></div>
+      <div class="tile" role="button" data-act="goHall" data-k="rivals"><span class="tile-ico emo">&#128520;</span><span class="k">${T('NEMESIS')}</span>${nem ? `<span class="v sm ell"><i class="stripe-dot" style="background:${nem.c1}"></i>${esc(nem.name)}</span><span class="muted xs">${T('Head-to-head')} ${h2h(nem.rw, nem.rl)}</span>` : `<span class="v sm">&mdash;</span><span class="muted xs">${T('Not decided yet')}</span>`}</div>
       <div class="tile" role="button" data-act="goSub" data-tab="office" data-k="finances">${icon('money', 'tile-ico')}<span class="k">${T('PER RACE')}</span><span class="v ${net < 0 ? 'neg' : 'pos'}">${money(net)}</span><span class="muted xs">${T('before prize money')}</span></div>
       <div class="tile" role="button" data-act="goSub" data-tab="season" data-k="ladder">${icon('upgrade', 'tile-ico')}<span class="k">${T('CAREER LADDER')}</span><span class="v">${s.classIdx + 1}<small>/${D.CLASSES.length}</small></span><span class="pbar"><span style="width:${Math.round((s.classIdx + 1) / D.CLASSES.length * 100)}%"></span></span></div>
       <div class="tile" role="button" data-act="goSub" data-tab="office" data-k="sponsors">${icon('shield', 'tile-ico')}<span class="k">${T('SPONSORS')}</span><span class="v">${s.sponsors.length}<small>/${slots}</small></span><span class="muted xs">${plural(s.sponsorOffers.length, '{0} offer', '{0} offers')}</span></div>
     </div>`;
-    const all = s.news.slice(0, 8);
+    const pool = newsOpen && newsFilter !== 'all' ? s.news.filter((n) => n.cat === newsFilter) : s.news;
+    const all = pool.slice(0, newsOpen ? 12 : 8);
     const shown = newsOpen ? all : all.slice(0, 2);
-    html += `<div class="card news-card"><div class="card-head"><h3>${T('NEWS')}</h3>${all.length > 2 ? `<button class="link" data-act="newsToggle">${newsOpen ? T('Less') + ' &#9650;' : T('All ({0})', all.length) + ' &#9660;'}</button>` : ''}</div>
-      <ul class="news">${shown.map((n) => `<li>${esc(n.text)}</li>`).join('')}</ul></div>`;
+    html += `<div class="card news-card"><div class="card-head"><h3>${T('NEWS')}</h3>${s.news.length > 2 ? `<button class="link" data-act="newsToggle">${newsOpen ? T('Less') + ' &#9650;' : T('All ({0})', Math.min(12, s.news.length)) + ' &#9660;'}</button>` : ''}</div>
+      ${newsOpen ? `<div class="news-f">${NEWS_FILTERS.map(([k, l]) => `<button class="${newsFilter === k ? 'on' : ''}" data-act="newsFilter" data-k="${k}">${k === 'all' ? '' : NEWS_ICON[k] + ' '}${T(l)}</button>`).join('')}</div>` : ''}
+      <ul class="news">${shown.length ? shown.map(newsItem).join('') : `<li class="muted">${T('Nothing here yet.')}</li>`}</ul></div>`;
     return html;
   };
 
@@ -7361,9 +8463,10 @@ RCM.UI = (function () {
         }
         html += `<div class="card driver">
           <div class="dr-head">${face(d, 44)}
-            <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('{0} starts', d.starts)} &middot; ${T('{0} wins', d.wins)}${d.titles ? ' &middot; ' + T('{0} titles', d.titles) : ''}</span></div>
+            <div class="dr-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('{0} starts', d.starts)} &middot; ${T('{0} wins', d.wins)} &middot; ${T('{0} podiums', d.podiums || 0)}${d.titles ? ' &middot; ' + T('{0} titles', d.titles) : ''}</span></div>
             <div class="dr-rating">${G.rating(d)}</div>
           </div>
+          ${d.duel ? `<div class="xs duel">&#9876;&#65039; ${T('Rival')}: <i class="stripe-dot" style="background:${d.duel.c1}"></i><b>${esc(d.duel.name)}</b> <span class="muted">${esc(d.duel.team)}</span> <span class="grow"></span>${h2h(d.duel.w, d.duel.l)}</div>` : ''}
           ${statGrid(d)}
           <div class="dr-tags"><span>${T('Potential')} ${potStars(d)}</span><span>${T('Mood')} ${driverFace(d.morale)}</span><span>${T('{0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
           <div class="btn-row">
@@ -7667,7 +8770,7 @@ RCM.UI = (function () {
 
   SCREENS.season = function () {
     const s = S();
-    const tabs = [['standings', T('STANDINGS')], ['calendar', T('CALENDAR')], ['ladder', T('LADDER')], ['history', T('HISTORY')]];
+    const tabs = [['standings', T('STANDINGS')], ['calendar', T('CALENDAR')], ['ladder', T('LADDER')], ['history', T('HISTORY')], ['hall', T('HALL')]];
     let html = subBar('season', tabs);
     const tab = sub.season;
     if (tab === 'calendar') {
@@ -7684,16 +8787,27 @@ RCM.UI = (function () {
           <div class="cal-res">${res}</div></div>`;
       }).join('') + '</div>';
     } else if (tab === 'standings') {
-      html += seg('standView', standView, [['teams', T('TEAMS')], ['drivers', T('DRIVERS')]]);
+      const teams = G.sortedTeams(), drs = G.sortedDrivers();
+      const nemId = s.story && s.story.nemesis;
+      const duelIds = s.drivers.filter((d) => d && d.duel).map((d) => d.duel.id);
+      const myT = teams.findIndex((t) => t.isPlayer), myD = drs.findIndex((d) => d.teamId === 'player');
+      const gap = (a, b) => b ? (a.pts - b.pts > 0 ? '+' : a.pts === b.pts ? '&plusmn;' : '&minus;') + Math.abs(a.pts - b.pts) : '';
+      // Both championships at a glance; the tables below switch.
+      html += `<div class="leaders">
+        <div class="ld ${standView === 'teams' ? 'on' : ''}" role="button" data-act="standView" data-k="teams"><span class="k">${T('TEAMS')}</span><b class="ell"><i class="stripe-dot" style="background:${teams[0].c1}"></i>${esc(teams[0].name)}</b><span class="xs">${T('You: {0}', ord(myT + 1))} ${myT > 0 ? '<span class="muted">' + gap(teams[myT], teams[0]) + '</span>' : '&#127942;'}</span></div>
+        <div class="ld ${standView === 'drivers' ? 'on' : ''}" role="button" data-act="standView" data-k="drivers"><span class="k">${T('DRIVERS')}</span><b class="ell"><i class="stripe-dot" style="background:${G.teamById(drs[0].teamId).c1}"></i>${esc(drs[0].name)}</b><span class="xs">${myD >= 0 ? T('You: {0}', ord(myD + 1)) + ' ' + (myD > 0 ? '<span class="muted">' + gap(drs[myD], drs[0]) + '</span>' : '&#128081;') : ''}</span></div>
+      </div>`;
       if (standView === 'drivers') {
-        html += '<div class="card table">' + G.sortedDrivers().map((d, i) => {
+        html += '<div class="card table">' + drs.map((d, i) => {
           const t = G.teamById(d.teamId);
-          return `<div class="tr ${d.teamId === 'player' ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(d.name)}<span class="muted xs"> ${esc(t.name)}</span></span><span class="w">${d.wins ? d.wins + 'W' : ''}</span><span class="pts">${d.pts}</span></div>`;
-        }).join('') + '</div>';
+          return `<div class="tr ${d.teamId === 'player' ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${duelIds.includes(d.id) ? '&#9876;&#65039; ' : ''}${esc(d.name)}<span class="muted xs"> ${esc(t.name)}</span></span><span class="w">${d.wins ? d.wins + 'W' : d.podiums ? d.podiums + 'P' : ''}</span><span class="pts">${d.pts}</span></div>`;
+        }).join('') + `<div class="muted xs tbl-note">${T('&#9876;&#65039; = your drivers\' closest rivals. The leader is crowned driver champion.')}</div></div>`;
       } else {
-        html += '<div class="card table">' + G.sortedTeams().map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''} ${i < 3 ? 'promo' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(t.name)}</span><span class="w">${t.wins ? t.wins + 'W' : ''}</span><span class="pts">${t.pts}</span></div>`).join('') +
-          `<div class="muted xs tbl-note">${T('Top 3 teams receive a promotion offer.')}</div></div>`;
+        html += '<div class="card table">' + teams.map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''} ${i < 3 ? 'promo' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${t.id === nemId ? '&#128520; ' : ''}${esc(t.name)}</span><span class="w">${t.wins ? t.wins + 'W' : ''}</span><span class="pts">${t.pts}</span></div>`).join('') +
+          `<div class="muted xs tbl-note">${T('Top 3 teams receive a promotion offer.')}${nemId ? ' ' + T('&#128520; = your nemesis.') : ''}</div></div>`;
       }
+    } else if (tab === 'hall') {
+      html += hallScreen();
     } else if (tab === 'ladder') {
       html += classBanner(s.classIdx);
       html += '<div class="card list ladder-list">' + D.CLASSES.map((k, i) => {
@@ -7721,10 +8835,59 @@ RCM.UI = (function () {
     return `<div class="card class-banner" style="background-image:linear-gradient(180deg,rgba(10,10,18,0) 30%,rgba(10,10,18,0.92)),url(${eraArt(ci)})"><div class="cb-text"><span class="xs">${T('Class {0} of {1}', ci + 1, D.CLASSES.length)}</span><b>${c.name}</b><span class="xs">${T(c.desc)}</span><span class="xs muted">${ruleTags(c)}</span></div></div>`;
   }
   function trophyCabinet() {
-    const won = S().history.filter((h) => h.teamPos <= 3);
+    // Team trophies (top 3) plus a starred trophy for every drivers' title.
+    const won = [];
+    S().history.forEach((h) => {
+      if (h.teamPos <= 3) won.push({ h: h, k: trophyFor(h.teamPos, h.classIdx), drv: false });
+      if (h.driverChamp) won.push({ h: h, k: trophyFor(1, h.classIdx), drv: true });
+    });
     return `<div class="card cabinet"><h3>${icon('season', 'h')}${T('TROPHY CABINET')}</h3>${won.length
-      ? `<div class="shelf">${won.map((h) => `<div class="tro">${trophyImg(trophyFor(h.teamPos, h.classIdx))}<span>${h.year}</span><span class="muted">${D.CLASSES[h.classIdx].short}</span></div>`).join('')}</div>`
+      ? `<div class="shelf">${won.map((x) => `<div class="tro ${x.drv ? 'drv' : ''}" title="${x.drv ? T('Driver champion: {0}', esc(x.h.champName)) : ''}">${trophyImg(x.k)}${x.drv ? '<i class="tro-star">&#11088;</i>' : ''}<span>${x.h.year}</span><span class="muted">${x.drv ? esc(String(x.h.champName).split(' ').pop()) : D.CLASSES[x.h.classIdx].short}</span></div>`).join('')}</div>`
       : `<div class="shelf empty">${[0, 1, 2].map((k) => trophyImg(k, 'ghost')).join('')}</div><div class="muted xs center">${T('Finish in the top 3 of a season to win a trophy.')}</div>`}</div>`;
+  }
+
+  // ---------- hall: records, rivals, hall of fame, champions ----------
+  const REC_ROWS = [
+    ['winsSeason', 'Most wins in a season'], ['ptsSeason', 'Most points in a season'], ['comeback', 'Biggest comeback'],
+    ['winStreak', 'Longest win streak'], ['podStreak', 'Longest podium streak'], ['fastPromo', 'Fastest promotion'], ['dnfSeason', 'Most retirements in a season']
+  ];
+  function recordRow(key, label, rec) {
+    if (!rec) return `<div class="rec"><span class="grow">${T(label)}</span><span class="muted">&ndash;</span></div>`;
+    const c = D.CLASSES[rec.ci] ? D.CLASSES[rec.ci].short : '';
+    let v = rec.v, det = `${rec.y} ${c}`;
+    if (key === 'comeback') { v = '+' + rec.v; det = `${esc(rec.who)} P${rec.from}&rarr;P${rec.to} &middot; ${esc(rec.track || '')} ${rec.y}`; }
+    if (key === 'fastPromo') { v = plural(rec.v, '{0} season', '{0} seasons'); det = `${D.CLASSES[rec.from] ? D.CLASSES[rec.from].name : ''} ${rec.y}`; }
+    return `<div class="rec ${key === 'dnfSeason' ? 'dub' : ''}"><span class="grow">${T(label)}<span class="muted xs">${det}</span></span><b>${v}</b></div>`;
+  }
+  const ROLE_NAME = (r) => { const x = D.STAFF_ROLES.find((q) => q.id === r); return x ? T(x.name) : r; };
+  function hallScreen() {
+    const s = S(), sm = G.storySummary(), hof = G.hallOfFame();
+    const sec = (k, ic, title, body, extra) => {
+      const open = hallOpen === k;
+      return `<div class="card hall ${open ? 'open' : ''}"><div class="hall-h" role="button" aria-expanded="${open}" data-act="hallToggle" data-k="${k}"><span class="hi">${ic}</span><b class="grow">${T(title)}</b><span class="muted xs">${extra || ''}</span><span class="chev">${open ? '&#9650;' : '&#9660;'}</span></div>${open ? `<div class="hall-b">${body()}</div>` : ''}</div>`;
+    };
+    const nRec = Object.keys(sm.records).length;
+    let html = sec('records', '&#128200;', 'TEAM RECORDS', () => REC_ROWS.map(([k, l]) => recordRow(k, l, sm.records[k])).join(''), `${nRec}/${REC_ROWS.length}`);
+    html += sec('rivals', '&#128520;', 'RIVALS', () => {
+      const n = sm.nemesis;
+      let b = n ? `<div class="nem"><div class="nem-top"><i class="stripe-dot big" style="background:${n.c1}"></i><span class="grow"><span class="k">${T('NEMESIS')}</span><b>${esc(n.name)}</b><span class="muted xs">${T('Boss: {0}', esc(n.boss))}${sm.nemesisActive ? '' : ' &middot; ' + T('not in your class')}</span></span></div>
+        <div class="nem-st xs"><span>${T('Races')} ${h2h(n.rw, n.rl)}</span><span>${T('Seasons')} ${h2h(n.sw, n.sl)}</span><span>${T('Their titles')} <b>${n.titles}</b></span></div></div>`
+        : `<div class="muted xs">${T('No nemesis yet. Race a few times and one will find you.')}</div>`;
+      if (sm.duels.length) b += `<div class="lbl xs muted">${T('DRIVER DUELS')}</div>` + sm.duels.map((x) => `<div class="rv xs"><b>${esc(x.me)}</b> <span class="muted">vs</span> <i class="stripe-dot" style="background:${x.du.c1}"></i>${esc(x.du.name)} <span class="muted ell">${esc(x.du.team)}</span><span class="grow"></span>${h2h(x.du.w, x.du.l)}</div>`).join('');
+      b += `<div class="lbl xs muted">${T('HEAD-TO-HEAD (RACES · SEASONS)')}</div>` + sm.rivals.slice(0, 10).map((x) => `<div class="rv xs ${G.activeAI(x.id) ? '' : 'old'}"><i class="stripe-dot" style="background:${x.c1}"></i><span class="ell grow">${x.id === (n && n.id) ? '&#128520; ' : ''}${esc(x.name)}${x.met.length > 1 ? ` <span class="muted">&times;${x.met.length}</span>` : ''}</span>${h2h(x.rw, x.rl)}<span class="muted">&middot;</span>${h2h(x.sw, x.sl)}</div>`).join('');
+      return b + `<div class="muted xs">${T('&times;N = met in N classes. Some rivals move up with you, old ones come back.')}</div>`;
+    }, sm.nemesis ? `&#128520; ${esc(sm.nemesis.name)}` : '');
+    html += sec('fame', '&#127775;', 'HALL OF FAME', () => {
+      let b = `<div class="lbl xs muted">${T('DRIVERS')}</div>`;
+      b += hof.drivers.length ? hof.drivers.slice(0, 5).map((h, i) => `<div class="rv xs"><span class="p">${i + 1}</span><span class="helmet sm" style="background:${h.helmet}"></span><b class="ell grow">${esc(h.name)}</b><span>${h.titles ? '&#128081;' + h.titles + ' ' : ''}${T('{0}W', h.wins)} ${T('{0}P', h.podiums)} <span class="muted">${T('{0} starts', h.starts)}</span></span></div>`).join('') : `<div class="muted xs">&ndash;</div>`;
+      b += `<div class="lbl xs muted">${T('STAFF')}</div>`;
+      b += hof.staff.length ? hof.staff.slice(0, 3).map((h) => `<div class="rv xs"><span class="grow ell"><b>${esc(h.name)}</b><br><span class="muted">${ROLE_NAME(h.role)}</span></span><span>${stars(Math.min(10, h.rating), 10).replace('stars', 'stars sm')}</span><span>${plural(h.seasons, '{0} season', '{0} seasons')}${h.titles ? ' &#127942;' + h.titles : ''}</span></div>`).join('') : `<div class="muted xs">${T('Staff join the hall after a full season.')}</div>`;
+      return b;
+    });
+    html += sec('champs', '&#127942;', 'CHAMPIONS', () => hof.champs.length ? hof.champs.slice(0, 12).map((c) => `<div class="ch xs"><span class="cy">${c.y}<br><span class="muted">${D.CLASSES[c.ci].short}</span></span>
+      <span class="grow"><span class="${c.tp ? 'pos' : ''}"><i class="stripe-dot" style="background:${c.tc}"></i>${esc(c.team)}</span><br><span class="${c.dp ? 'pos' : 'muted'}">&#11088; ${esc(c.drv)} <span class="muted">(${esc(c.dteam)})</span></span></span></div>`).join('')
+      : `<div class="muted xs">${T('Champions are crowned at the end of each season.')}</div>`, hof.champs.length ? String(hof.champs.length) : '');
+    return html;
   }
 
   // ---------- race weekend ----------
@@ -8009,7 +9172,14 @@ RCM.UI = (function () {
     lvTarget: (el) => { A.sfx('click'); lvTarget = el.dataset.k; lvRefreshCard(); },
     sub: (el) => { A.sfx('click'); setSub(el.dataset.s, el.dataset.k); render(); screenEl.scrollTop = 0; },
     goSub: (el) => { A.sfx('click'); closeModal(); lvDraft = null; setSub(el.dataset.tab, el.dataset.k); show(el.dataset.tab); },
-    newsToggle: () => { A.sfx('click'); newsOpen = !newsOpen; render(); },
+    newsToggle: () => { A.sfx('click'); newsOpen = !newsOpen; if (!newsOpen) newsFilter = 'all'; render(); },
+    newsFilter: (el) => { A.sfx('click'); newsFilter = el.dataset.k; render(); },
+    evOpen: () => { eventModal(); },
+    evPick: (el) => { const r = G.resolveEvent(+el.dataset.i); if (!r) { closeModal(); render(); return; } eventResult(r); render(); },
+    evDone: () => { A.sfx('click'); closeModal(); render(); },
+    goStand: (el) => { A.sfx('click'); standView = el.dataset.k; setSub('season', 'standings'); show('season'); },
+    goHall: (el) => { A.sfx('click'); closeModal(); hallOpen = el.dataset.k; setSub('season', 'hall'); show('season'); },
+    hallToggle: (el) => { A.sfx('click'); hallOpen = hallOpen === el.dataset.k ? null : el.dataset.k; render(); },
     mkToggle: (el) => { A.sfx('click'); openMarket = openMarket === el.dataset.id ? null : el.dataset.id; render(); },
     standView: (el) => { A.sfx('click'); standView = el.dataset.k; render(); },
     lvSave: () => {
@@ -8124,6 +9294,7 @@ RCM.UI = (function () {
     askNo: () => { const a = pendingAsk; pendingAsk = null; closeModal(); A.sfx('back'); if (a && a.no) a.no(); },
     seasonTab: (el) => { A.sfx('click'); setSub('season', el.dataset.t); render(); },
     weekend: () => {
+      if (eventModal()) return; // decide the pending event first
       A.sfx('click');
       const ps = G.practiceState();
       weekend = { ps: ps, prep: ps.prep };
@@ -8219,6 +9390,7 @@ RCM.UI = (function () {
       A.playMusic('garage');
       show('hq');
       if (s.pending && s.pending.type === 'seasonEnd') seasonEndModal();
+      else eventModal();
     },
     seasonEnd: () => { A.sfx('click'); seasonEndModal(); },
     closeToTeam: () => { closeModal(); show('team'); },
@@ -8311,7 +9483,7 @@ RCM.UI = (function () {
       if (!A._started && !introActive) { A._started = true; A.playMusic(current === 'title' ? 'menu' : 'garage'); }
       const t = e.target.closest('[data-act]');
       if (!t) {
-        if (e.target === modalEl && !modalEl.querySelector('.season-end, .ask')) closeModal();
+        if (e.target === modalEl && !modalEl.querySelector('.season-end, .ask, .event')) closeModal();
         return;
       }
       if (t.classList.contains('disabled') && t.dataset.act !== 'nextSeason') { A.sfx('error'); toast(T('Not enough money.'), true); return; }

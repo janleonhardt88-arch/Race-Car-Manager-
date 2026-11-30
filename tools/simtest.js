@@ -117,6 +117,25 @@ function botResearch() {
   if (full) S.rd.projects.slice().forEach(function (p) { if (S.rd.rp >= G.RUSH_RP + 2) G.rushProject(p.part); });
 }
 
+// Events between races: the bot picks a random choice (= the average
+// outcome). --noevents discards them instead (balance comparison).
+var NO_EVENTS = process.argv.indexOf('--noevents') >= 0;
+var nEv = 0, evMoney = 0, evRep = 0, evRP = 0, evIds = {};
+function botEvent() {
+  var st = G.state.story;
+  if (!st || !st.ev) return;
+  if (NO_EVENTS) { st.ev = null; return; }
+  var v = G.eventView();
+  evIds[v.id] = (evIds[v.id] || 0) + 1;
+  var res = G.resolveEvent(Math.floor(Math.random() * v.opts.length));
+  nEv++;
+  res.chips.forEach(function (c) {
+    if (c.k === 'money') evMoney += c.v / (G.econ() * 100);
+    if (c.k === 'rep') evRep += c.v;
+    if (c.k === 'rp') evRP += c.v;
+  });
+}
+
 // 2) Long progression simulation with a simple bot manager.
 console.log('\n== Bot career ==');
 store = {};
@@ -163,6 +182,7 @@ for (var season = 0; season < 70; season++) {
     // upgrade drivers if much better is affordable
     runRace(botPrep(), true);
     totalRaces++;
+    botEvent();
   }
   if (!ws10 && G.state.fac.workshop >= 10) ws10 = season + 1;
   if (!ws20 && G.state.fac.workshop >= 20) ws20 = season + 1;
@@ -170,6 +190,11 @@ for (var season = 0; season < 70; season++) {
   console.log('S' + (season + 1) + ' ' + G.cls().short + ' teamPos=' + sum.teamPos + ' money=' + U.money(S.money) + ' car=' +
     JSON.stringify(S.car) + ' fac=' + ['workshop', 'rnd', 'simulator', 'marketing', 'pitlane'].map(function (k) { return S.fac[k]; }).join('/') + ' entry=' + U.money(sum.nextEntry) + ' drivers=' + S.drivers.map(function (d) { return d ? G.rating(d) : '-'; }).join('/') + ' tier=' + G.cls().tier +
     ' rp=' + Math.floor(S.rd.rp) + ' spec=' + Object.keys(G.specLevels()).map(function (k) { return k + G.specLevels()[k]; }).join(','));
-  if (sum.legend) { console.log('LEGEND after ' + (season + 1) + ' seasons, ' + totalRaces + ' races; workshop 10 at season ' + (ws10 || '-') + ', 20 at season ' + (ws20 || '-') + '; projects ' + nProj + ', rushed ' + nRush); break; }
+  if (sum.legend) { console.log('LEGEND after ' + (season + 1) + ' seasons, ' + totalRaces + ' races; workshop 10 at season ' + (ws10 || '-') + ', 20 at season ' + (ws20 || '-') + '; projects ' + nProj + ', rushed ' + nRush);
+    var stt = G.state.story, hof = G.hallOfFame(), sm = G.storySummary();
+    console.log('events ' + nEv + ' (' + Object.keys(evIds).length + ' distinct), money ' + evMoney.toFixed(1) + ' x econ*100, rep ' + evRep + ', RP ' + evRP.toFixed(1) +
+      '; rivals met ' + Object.keys(stt.rivals).length + ', nemesis ' + (sm.nemesis ? sm.nemesis.name + ' ' + sm.nemesis.rw + '-' + sm.nemesis.rl : '-') +
+      '; champs ' + hof.champs.length + '; records ' + Object.keys(stt.records).map(function (k) { return k + '=' + stt.records[k].v; }).join(' '));
+    break; }
   G.finishSeason(sum.canPromote && S.money > sum.nextEntry + G.costsPerRace().total * 4 ? 'promote' : 'stay');
 }
