@@ -9,6 +9,16 @@ RCM.I18N = (function () {
   } catch (e) { /* ignore */ }
 
   var DE = {
+    'BRAKE!': 'BREMSEN!',
+    'TOO FAST!': 'ZU SCHNELL!',
+    'ASSIST': 'BREMSHILFE',
+    'ON': 'AN',
+    'OFF': 'AUS',
+    'BRAKE': 'BREMSE',
+    'WHO DRIVES?': 'WER FÄHRT?',
+    'WATCH': 'ZUSCHAUEN',
+    'YOU in {0}': 'DU statt {0}',
+    'Drive yourself: steer with the arrows, brake before corners. Your car upgrades still count. The other car is driven by its driver.': 'Selbst fahren: mit den Pfeilen lenken, vor Kurven bremsen. Deine Upgrades zählen trotzdem. Das andere Auto fährt sein Fahrer.',
     // ----- specials, backup -----
     'Eliminated': 'Ausgeschieden',
     'SPECIAL EVENT': 'SONDERRENNEN',

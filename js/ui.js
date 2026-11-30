@@ -85,16 +85,34 @@ RCM.UI = (function () {
     return `<canvas class="mapc" data-map="${ci}|${ti}|${size}|${color || '#fff'}" width="${size}" height="${size}"></canvas>`;
   }
 
+  // Draw a vehicle into a canvas: the painted HD art when it is loaded (sharp on
+  // retina screens), else the small pixel sprite scaled up.
+  function drawCar(cv, type, c1, c2, helmet, scale) {
+    const hd = SP.vehicleSpriteHD && SP.vehicleSpriteHD(type, c1, c2, helmet || '#ffffff');
+    const g = cv.getContext('2d');
+    if (hd) {
+      const w = Math.round(24 * scale), h = Math.round(w * hd.height / hd.width);
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      cv.style.width = w + 'px'; cv.style.height = h + 'px';
+      cv.classList.add('hd');
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(hd, 0, 0, cv.width, cv.height);
+      return true;
+    }
+    const spr = SP.vehicleSprite(type, c1, c2, helmet || '#ffffff', 1);
+    cv.width = spr.width * scale; cv.height = spr.height * scale;
+    cv.style.width = ''; cv.style.height = ''; cv.classList.remove('hd');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(spr, 0, 0, cv.width, cv.height);
+    return false;
+  }
+
   function postRender(scope) {
     if (typeof drawLivery === 'function' && (scope || root).querySelector && (scope || root).querySelector('#lvBig')) drawLivery();
     (scope || root).querySelectorAll('canvas[data-sprite]').forEach((cv) => {
       const [type, c1, c2, sc] = cv.dataset.sprite.split('|');
-      const spr = SP.vehicleSprite(type, c1, c2, '#ffffff', 1);
-      const s = +sc;
-      cv.width = spr.width * s; cv.height = spr.height * s;
-      const g = cv.getContext('2d');
-      g.imageSmoothingEnabled = false;
-      g.drawImage(spr, 0, 0, spr.width * s, spr.height * s);
+      drawCar(cv, type, c1, c2, '#ffffff', +sc);
     });
     (scope || root).querySelectorAll('canvas[data-map]').forEach((cv) => {
       const [ci, ti, size, color] = cv.dataset.map.split('|');
@@ -271,9 +289,9 @@ RCM.UI = (function () {
         <label class="lbl">${T('Main colour')}</label><div class="swatches">${sw(newC1, 'c1')}</div>
         <label class="lbl">${T('Accent colour')}</label><div class="swatches">${sw(newC2, 'c2')}</div>
         <div class="preview-row">
-          ${spriteTag('soapbox', newC1, newC2, 5)}
-          ${spriteTag('formula', newC1, newC2, 4)}
-          ${spriteTag('ultimate', newC1, newC2, 4)}
+          ${spriteTag('soapbox', newC1, newC2, 3.4)}
+          ${spriteTag('formula', newC1, newC2, 3.4)}
+          ${spriteTag('ultimate', newC1, newC2, 3.4)}
         </div>
         ${perks.length ? `<div class="note">${T('Legacy perks active: {0}', perks.map((k) => T(D.PERKS.find((p) => p.id === k).name) + ' ' + leg.perks[k]).join(', '))}</div>` : ''}
         <button class="btn big" data-act="startCareer">${T('START CAREER')}</button>
@@ -478,12 +496,7 @@ RCM.UI = (function () {
     const big = document.getElementById('lvBig'), strip = document.getElementById('lvStrip');
     if (!big || !strip) return;
     const d = lvGet(), [a, b] = draftColors(), hel = d.helmet || '#ffffff';
-    const draw = (cv, type, sc) => {
-      const spr = SP.vehicleSprite(type, a, b, hel, 1);
-      cv.width = spr.width * sc; cv.height = spr.height * sc;
-      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-      g.drawImage(spr, 0, 0, cv.width, cv.height);
-    };
+    const draw = (cv, type, sc) => drawCar(cv, type, a, b, hel, sc);
     // Painted HD car on the garage floor when the race atlas is loaded; pixel sprite until then.
     const hd = SP.vehicleSpriteHD && SP.vehicleSpriteHD(G.cls().vehicle, a, b, hel);
     if (hd) {
@@ -827,6 +840,16 @@ RCM.UI = (function () {
   }
   const gridPos = (id) => weekend.grid.findIndex((e) => e.id === id) + 1;
 
+  // Watch as team boss, or take the wheel of one of the two cars.
+  function drivePick() {
+    const s = S();
+    if (weekend.drive == null) weekend.drive = s.lastDrive != null ? s.lastDrive : -1;
+    const opt = (k, label) => `<button class="tyre-btn ${weekend.drive === k ? 'on' : ''}" data-act="drivePick" data-k="${k}">${label}</button>`;
+    return `<div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
+      <div class="tyre-pick">${opt(-1, T('WATCH'))}${[0, 1].map((k) => s.drivers[k] ? opt(k, T('YOU in {0}', esc(s.drivers[k].name))) : '').join('')}</div>
+      <div class="muted xs">${T('Drive yourself: steer with the arrows, brake before corners. Your car upgrades still count. The other car is driven by its driver.')}</div></div>`;
+  }
+
   SCREENS.quali = function () {
     const s = S(), c = G.cls();
     let html = `<div class="card"><h3>${icon('flag', 'h')}${T(weekend.grid ? 'QUALIFYING RESULT' : 'QUALIFYING')}</h3><div class="weather-now">${weatherLine(c, weekend.weather)}</div>`;
@@ -838,7 +861,7 @@ RCM.UI = (function () {
         html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`)}<div class="xs">${msg}</div></div>`;
       });
       html += hasStrategy(c) ? `<button class="btn big" data-act="toStrategy">${T('RACE STRATEGY')} &#9654;</button>`
-        : `<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button>`;
+        : drivePick() + `<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button>`;
       return html;
     }
     html += `<div class="muted xs">${T('One flying lap each. A push lap is faster on average, but a mistake costs a lot.')}</div></div>`;
@@ -879,7 +902,7 @@ RCM.UI = (function () {
       }
       html += `</div>`;
     });
-    html += `<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button>`;
+    html += drivePick() + `<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button>`;
     return html;
   };
 
@@ -1277,6 +1300,7 @@ RCM.UI = (function () {
       p.lap = U.clamp(cur + +el.dataset.d, 1, c.laps - (p.stops === 2 ? 2 : 1));
       G.save(); render();
     },
+    drivePick: (el) => { A.sfx('click'); weekend.drive = +el.dataset.k; S().lastDrive = weekend.drive; G.save(); render(); },
     tyre: (el) => { A.sfx('click'); weekend.prep[+el.dataset.k].tyre = el.dataset.t; render(); },
     startRace: () => {
       A.sfx('click');
@@ -1290,11 +1314,16 @@ RCM.UI = (function () {
       });
       s.lastPrep = weekend.prep.map((p) => ({ tyre: p.tyre }));
       const race = RCM.Sim.create({ classIdx: s.classIdx, track: weekend.track, laps: G.raceLaps(ev), raceSeconds: G.raceSeconds(ev), elimination: ev.special === 'elimination', entries: weekend.grid, seed: weekend.seed, weather: weekend.weather });
+      let driveId = null;
+      if (weekend.drive != null && weekend.drive >= 0 && s.drivers[weekend.drive]) {
+        driveId = s.drivers[weekend.drive].id;
+        race.cars.forEach((c) => { if (c.id === driveId) c.e.manual = true; });
+      }
       current = 'race';
       renderTop();
       screenEl.className = 'screen screen-race';
       RCM.RaceView.start(screenEl, {
-        race: race, night: ev.night, onFinish: (r) => {
+        race: race, night: ev.night, drive: driveId, onFinish: (r) => {
           const res = r.results();
           weekend.results = res;
           weekend.raceInfo = { wetLap: r.wetLap, dryLap: r.dryLap, weather: r.weather.type };

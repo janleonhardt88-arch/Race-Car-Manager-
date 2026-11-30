@@ -23,6 +23,9 @@ RCM.RaceView = (function () {
     var L = track.length, N = track.n, TW = track.width;
     var mine = race.cars.filter(function (c) { return c.e.isPlayer; });
     var focus = mine[0] || race.cars[0];
+    // Drive mode: the player steers one car; the view takes (almost) the whole screen.
+    var drive = opts.drive ? race.cars.filter(function (c) { return c.id === opts.drive; })[0] || null : null;
+    if (drive) focus = drive;
     var speed = 1, paused = false, phase = 'countdown', countdown = 0, lights = 0;
     var overview = false;
     var cam = { x: 0, y: 0, rot: 0, init: false };
@@ -109,6 +112,102 @@ RCM.RaceView = (function () {
 
     wrap.appendChild(top); wrap.appendChild(cwrap); wrap.appendChild(ticker); wrap.appendChild(board); wrap.appendChild(controls);
     root.appendChild(wrap);
+
+    // ---------- drive mode controls ----------
+    var dHud = null, dWarn = null;
+    function driveRunning() { return drive && (drive.status === 'run' || drive.status === 'pit'); }
+    if (drive) {
+      wrap.classList.add('drive');
+      cwrap.appendChild(ticker); ticker.classList.add('drive-ticker');
+      viewBtn.style.display = 'none'; camBtn.style.display = 'none';
+      dHud = el('div', 'drive-hud', '<div class="dh-pos"></div><div class="dh-lap"></div><div class="dh-spd"></div>');
+      dWarn = el('div', 'drive-warn', t('BRAKE!'));
+      cwrap.appendChild(dHud); cwrap.appendChild(dWarn);
+      var pad = el('div', 'drive-pad');
+      var small = el('div', 'dp-row dp-small');
+      var big = el('div', 'dp-row dp-big');
+      var assistBtn = el('button', 'dp-btn dp-mini on', '');
+      function assistLabel() { assistBtn.textContent = t('ASSIST') + ': ' + (race.input.assist ? t('ON') : t('OFF')); assistBtn.classList.toggle('on', race.input.assist); }
+      try { race.input.assist = localStorage.getItem('rcm_assist') !== 'off'; } catch (e) { /* ignore */ }
+      assistLabel();
+      assistBtn.onclick = function () {
+        A.sfx('click'); race.input.assist = !race.input.assist; assistLabel();
+        try { localStorage.setItem('rcm_assist', race.input.assist ? 'on' : 'off'); } catch (e) { /* ignore */ }
+      };
+      small.appendChild(assistBtn);
+      if (rules.pits) {
+        var dPit = el('button', 'dp-btn dp-mini', t('PIT'));
+        var dMenu = el('div', 'pit-menu dp-pitmenu');
+        dPit.onclick = function () {
+          A.sfx('click');
+          if (drive.pitReq) { race.command(drive.id, 'pit', null); }
+          else if (rules.shield) race.command(drive.id, 'pit', 'R');
+          else { dMenu.classList.toggle('open'); return; }
+          syncDrive();
+        };
+        if (!rules.shield) {
+          ['S', 'M', 'H'].concat(rules.weather ? ['W'] : []).forEach(function (k) {
+            var b = el('button', 'tyre-btn', '<i style="background:' + D.TYRES[k].color + '"></i>' + t(D.TYRES[k].name));
+            b.onclick = function () { A.sfx('radio'); race.command(drive.id, 'pit', k); dMenu.classList.remove('open'); syncDrive(); };
+            dMenu.appendChild(b);
+          });
+          pad.appendChild(dMenu);
+        }
+        small.appendChild(dPit);
+      }
+      var dPow = el('button', 'dp-btn dp-mini dp-power', rules.energy === 'battery' ? t('ATTACK') : rules.energy === 'boost' ? t('BOOST') : t('TURBO'));
+      dPow.onclick = function () {
+        var ok = race.command(drive.id, rules.energy === 'none' ? 'turbo' : 'boost');
+        A.sfx(ok ? (rules.energy === 'none' ? 'turbo' : 'boost') : 'error');
+        if (ok) { try { navigator.vibrate && navigator.vibrate(30); } catch (e) { /* ignore */ } }
+      };
+      small.appendChild(dPow);
+      var keys = { l: false, r: false, b: false };
+      function apply() { race.input.steer = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); race.input.brake = keys.b; }
+      function hold(btn, k) {
+        var on = function (e) { e.preventDefault(); keys[k] = true; btn.classList.add('on'); apply(); };
+        var off = function (e) { if (e) e.preventDefault(); keys[k] = false; btn.classList.remove('on'); apply(); };
+        btn.addEventListener('pointerdown', on);
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { btn.addEventListener(ev, off); });
+        btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      }
+      var bL = el('button', 'dp-btn dp-steer', '&#9664;'), bB = el('button', 'dp-btn dp-brake', t('BRAKE')), bR = el('button', 'dp-btn dp-steer', '&#9654;');
+      hold(bL, 'l'); hold(bB, 'b'); hold(bR, 'r');
+      big.appendChild(bL); big.appendChild(bB); big.appendChild(bR);
+      pad.appendChild(small); pad.appendChild(big);
+      cwrap.appendChild(pad);
+      var onKey = function (e) {
+        var down = e.type === 'keydown';
+        if (e.key === 'ArrowLeft' || e.key === 'a') keys.l = down;
+        else if (e.key === 'ArrowRight' || e.key === 'd') keys.r = down;
+        else if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 's') keys.b = down;
+        else return;
+        e.preventDefault(); apply();
+      };
+      window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey);
+      var syncDrive = function () {
+        if (dPit) { dPit.classList.toggle('on', !!drive.pitReq || drive.status === 'pit'); dPit.textContent = drive.status === 'pit' ? t('IN PIT') : drive.pitReq ? t('BOX {0}', drive.pitReq === 'R' ? '' : t(D.TYRES[drive.pitReq].name).charAt(0)) : (rules.shield ? t('RECHARGE') : t('PIT')); }
+        var ready = rules.energy === 'none' ? drive.turbo > 0 && drive.turboT <= 0 : rules.energy === 'boost' ? drive.energy >= 30 : drive.energy >= 8;
+        dPow.classList.toggle('ready', ready && race.time > 4);
+        dPow.classList.toggle('on', drive.turboT > 0 || drive.boostT > 0);
+        if (rules.energy === 'none') dPow.textContent = t('TURBO') + ' ' + drive.turbo;
+      };
+      var dPit = rules.pits ? small.querySelector('.dp-mini:nth-child(2)') : null;
+      var updateDriveHud = function () {
+        var n = race.cars.filter(function (c) { return c.status !== 'dnf'; }).length;
+        dHud.children[0].innerHTML = drive.status === 'dnf' ? t('DNF') : 'P' + drive.pos + '<small>/' + race.cars.length + '</small>';
+        dHud.children[1].textContent = t('LAP {0}/{1}', Math.min(race.laps, Math.max(1, drive.lap + 1)), race.laps);
+        dHud.children[2].textContent = Math.round(drive.v / race.K * cls.kmh[1] * 0.92) + ' km/h';
+        var warn = driveRunning() && !race.input.brake && drive.adv != null && drive.v > drive.adv * (race.input.assist ? 1.12 : 1.03) || drive.slide > 0.05;
+        dWarn.classList.toggle('show', !!warn);
+        dWarn.textContent = drive.slide > 0.05 ? t('TOO FAST!') : t('BRAKE!');
+        if (!driveRunning()) { wrap.classList.add('drive-done'); keys.l = keys.r = keys.b = false; apply(); }
+        syncDrive();
+        void n;
+      };
+      opts._driveHud = updateDriveHud;
+      opts._unkey = function () { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); };
+    }
 
     function refreshSpeed() {
       Array.prototype.forEach.call(speedBtns.querySelectorAll('button[data-s]'), function (b) {
@@ -402,10 +501,10 @@ RCM.RaceView = (function () {
 
     function layout() {
       cssW = cwrap.clientWidth || 375;
-      cssH = Math.round(cssW * 164 / 224);
+      cssH = drive ? Math.max(260, (wrap.clientHeight || window.innerHeight) - top.offsetHeight) : Math.round(cssW * 164 / 224);
       cwrap.style.height = cssH + 'px';
       dpr = Math.min(3, window.devicePixelRatio || 1);
-      tiltNow = tiltOn && !overview;
+      tiltNow = (tiltOn || !!drive) && !overview;
       zoom = Math.max(2.5, Math.min(7, cssW / VIEW_UNITS));
       var st = canvas.style;
       if (!tiltNow) {
@@ -427,7 +526,7 @@ RCM.RaceView = (function () {
         st.left = ((cssW - Wc) / 2) + 'px'; st.top = (cssH - Hc) + 'px'; st.width = Wc + 'px'; st.height = Hc + 'px';
         st.transformOrigin = '50% 100%';
         st.transform = 'perspective(' + P + 'px) rotateX(' + TILT_DEG + 'deg)';
-        anchorX = cw / 2; anchorY = ch - Hc * 0.3;
+        anchorX = cw / 2; anchorY = ch - Hc * (drive ? 0.4 : 0.3);
         zoom *= 1.08;
       }
       canvas.width = Math.max(1, Math.round(cw * rdpr)); canvas.height = Math.max(1, Math.round(ch * rdpr));
@@ -1030,6 +1129,7 @@ RCM.RaceView = (function () {
       render(paused || phase !== 'race' ? 0 : dt * speed, dt);
       boardT -= dt;
       if (boardT <= 0) { updateBoard(); boardT = 0.2; }
+      if (opts._driveHud) opts._driveHud();
       if (A.ready) A.engineUpdate(focus.v / race.K, phase === 'race' && !paused && focus.status !== 'dnf');
       raf = requestAnimationFrame(frame);
     }
@@ -1054,6 +1154,7 @@ RCM.RaceView = (function () {
 
     function stop() {
       alive = false;
+      if (opts._unkey) opts._unkey();
       window.removeEventListener('resize', onResize);
       cancelAnimationFrame(raf);
       A.engineStop();

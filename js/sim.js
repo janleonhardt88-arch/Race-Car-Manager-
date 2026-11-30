@@ -593,6 +593,8 @@ RCM.Sim = (function () {
         }
 
         var target = allowed(fx, K, car.d, car.v, gm);
+        var manual = car.e.manual && car.status === 'run';
+        if (manual) car.adv = target; // what a good driver would do here (brake advice)
         if (car.pressT > 0) { car.pressT -= dt; target *= 1 - car.pressK; }
         // Team orders: the car ahead lifts to let its teammate through.
         if (car.holdT > 0) car.holdT -= dt;
@@ -637,7 +639,7 @@ RCM.Sim = (function () {
         if (car.spinT > 0) { car.spinT -= dt; target = Math.min(target, K * 0.08); }
         if (car.slowT > 0) { car.slowT -= dt; target = Math.min(target, K * 0.5); }
 
-        if (blocker && blocker !== car.overTarget && blocker.v < target && state.sc <= 0) {
+        if (blocker && !manual && blocker !== car.overTarget && blocker.v < target && state.sc <= 0) {
           // Try to overtake.
           car.attemptT -= dt;
           if (car.attemptT <= 0 && !car.overTarget) {
@@ -696,7 +698,38 @@ RCM.Sim = (function () {
           }
         }
 
+        if (manual) {
+          // Player at the wheel: flat out unless braking (assist caps the entry speed).
+          var inp = state.input;
+          var mt = inp.brake ? 0 : K * fx.top * 1.2;
+          if (inp.assist) mt = Math.min(mt, car.adv * 0.97);
+          if (state.sc > 0 || startPhase || t < car.launchT || car.spinT > 0 || car.slowT > 0) mt = Math.min(mt, target);
+          if (car.offT > 0 && Math.abs(car.lat) > 1.4) mt = Math.min(mt, K * 0.42); // on the grass
+          target = mt;
+        }
         car.v = integrate(fx, K, car.v, target, dt, accMul);
+        if (manual) {
+          // Too fast for this corner: the car pushes wide and scrubs speed.
+          var cv0 = track.curv[idx];
+          var vHere = K * Math.sqrt(fx.grip * gm) * vcu[idx];
+          if (car.v > vHere * 1.02 && Math.abs(cv0) > 0.002) {
+            var ex = car.v / vHere - 1;
+            car.slide = ex;
+            car.lat -= (cv0 > 0 ? 1 : -1) * ex * dt * 7;
+            car.v *= 1 - Math.min(0.5, ex * dt * 2.5);
+            if (ex > 0.3 && r.chance(dt * ex * 3)) {
+              car.spinT = 1.1; car.mistakes++; car.v *= 0.5;
+              log(line(r, 'spin', car.e.name), 'mistake', car);
+            }
+          } else car.slide = 0;
+          // Contact with the car ahead in the same lane.
+          if (blocker && gapAhead < CAR_GAP * 0.8 && blocker.status !== 'fin') {
+            car.v = Math.min(car.v, blocker.v * 0.92);
+            car.sparks = 0.4; blocker.sparks = 0.3; blocker.v *= 0.97;
+            if (rules.shield) car.shield -= dt * 25;
+            if (!car.bumpT || t - car.bumpT > 2) { car.bumpT = t; log(line(r, 'contact', car.e.name, blocker.e.name), 'contact', car); }
+          }
+        }
         if (car.status === 'pit' && car.pitPhase === 2) car.v = 0;
         var prevD = car.d;
         car.d += car.v * dt;
@@ -711,7 +744,10 @@ RCM.Sim = (function () {
         if (car.coverT > 0) car.v *= 1 - dt * 0.04;
         if (car.status === 'pit') latTarget = inside * 1.85;
         if (car.offT > 0) { car.offT -= dt; latTarget = car.wobble; }
-        car.lat += (latTarget - car.lat) * Math.min(1, dt * (car.status === 'pit' ? 2.5 : 3));
+        if (manual && car.spinT <= 0) {
+          car.lat = U.clamp(car.lat + (state.input.steer || 0) * dt * 2.2, -1.75, 1.75);
+          if (Math.abs(car.lat) > 1.4) car.offT = Math.max(car.offT, 0.15); else if (car.offT > 0) car.offT -= dt;
+        } else car.lat += (latTarget - car.lat) * Math.min(1, dt * (car.status === 'pit' ? 2.5 : 3));
         if (car.sparks > 0) car.sparks -= dt;
         if (car.flame > 0 && car.boostT <= 0 && car.turboT <= 0) car.flame = 0;
 
@@ -757,7 +793,7 @@ RCM.Sim = (function () {
         }
 
         // Mistakes (only in corners, only while racing).
-        if (car.status === 'run' && car.spinT <= 0 && car.slowT <= 0 && curvAbs > 0.007 && state.sc <= 0) {
+        if (!manual && car.status === 'run' && car.spinT <= 0 && car.slowT <= 0 && curvAbs > 0.007 && state.sc <= 0) {
           var cons = car.e.driver.consistency;
           var rate = 0.010 * cls.risk * (1.45 - cons / 100);
           rate *= car.mode === 0 ? 0.55 : car.mode === 2 ? 1.7 : 1;
@@ -912,6 +948,7 @@ RCM.Sim = (function () {
       });
     }
 
+    state.input = { steer: 0, brake: false, assist: true };
     state.step = step;
     state.command = command;
     state.results = results;
