@@ -263,7 +263,7 @@ RCM.Mgmt = (function () {
       if (s.no1 === d.id) {
         addMorale(d, -8);
         news(t('{0} was promised number-one status and still had to give way. Not happy.', d.name));
-      } else if (m && slighted(d) - slighted(m) >= 2) addMorale(d, -3); // Diva x2, Team Player x0.5
+      } else if (m && slighted(d) - slighted(m) >= 2 && d.morale > 28) addMorale(d, -3); // Diva x2, Team Player x0.5; orders alone never wreck the mood completely
       if (o.promise) {
         o.promise = false; d.noExtend = true; addMorale(d, -6);
         news(t('{0} feels betrayed: equal treatment was promised. No contract extension with us.', d.name));
