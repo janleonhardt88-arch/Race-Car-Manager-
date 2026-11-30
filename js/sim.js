@@ -1012,8 +1012,11 @@ RCM.Sim = (function () {
         // Lap crossing.
         var lapNow = Math.floor(car.d / L);
         if (lapNow > car.lap) {
+          // The line is crossed somewhere inside this step: interpolate, so lap times are not
+          // all multiples of one step (two clean laps used to show the identical time).
+          var tCross = t - Math.min(dt, Math.max(0, car.d - lapNow * L) / Math.max(car.v, 1e-6));
           if (car.lap >= 0) {
-            var lt = t - car.lapStart;
+            var lt = tCross - car.lapStart;
             car.lapTimes.push(lt);
             if (lt < car.best) car.best = lt;
             if (lt < state.fastest.t && car.lap >= 0) {
@@ -1022,7 +1025,7 @@ RCM.Sim = (function () {
               if (hadFastest && car.lap > 0 && (car.e.isPlayer || r.chance(0.3))) log(line(r, 'fastest', car.e.name) + ' ' + U.time(lt * DISPLAY_FACTOR), 'fast', car);
             }
           }
-          car.lap = lapNow; car.lapStart = t;
+          car.lap = lapNow; car.lapStart = tCross;
           if ((car.status === 'run' || car.status === 'pit') && car.lap >= state.laps) {
             car.pitPhase = 0; car.pitReq = null;
             car.status = 'fin'; car.finishT = t; car.lapsDone = car.lap;

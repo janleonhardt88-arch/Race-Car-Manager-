@@ -4,6 +4,7 @@
 // straights and swaps tyres when the weather turns, like a sensible watcher. Prints a table of
 // the goal success share and the medal split, plus a summary per goal kind.
 // --json=file  writes the rows (for --part runs), --merge=f1,f2  prints the table and summary of such files.
+// --calibrate  runs the daily trial calibration (what the game does on the first visit of a day) before the tries.
 // --pw=kind:a:b,...  overrides the preset car strength (for tuning), --kinds=win,top  limits the goal kinds.
 var fs = require('fs'), path = require('path'), vm = require('vm');
 var store = {};
@@ -49,6 +50,7 @@ if (MERGE) {
   for (var i = 0; i < DAYS; i++) {
     if (PART) { var pp = PART.split('/'); if (i % +pp[1] !== +pp[0]) continue; }
     var key = Dly.keyOfDay(base + i), sc = Dly.scenario(key);
+    if (process.argv.indexOf('--calibrate') >= 0) Dly.calibrateSync(sc);
     if (ONLY && ONLY.indexOf(sc.goal.k) < 0) continue;
     var row = { i: i, key: key, tries: TRIES, sc: { classIdx: sc.classIdx, weather: sc.weather, special: sc.special, goal: sc.goal, grid: sc.grid, pw: sc.pw } };
     VARIANTS.forEach(function (v) {
@@ -79,6 +81,11 @@ VARIANTS.forEach(function (v) {
   var tot = 0, inr = 0, none = 0, all = 0, n = rows.length;
   rows.forEach(function (r) { var p = r[v].ok / TRIES; tot += p; if (p >= 0.15 && p <= 0.6) inr++; if (r[v].ok === 0) none++; if (r[v].ok === TRIES) all++; });
   console.log(v + ': mean success ' + (100 * tot / n).toFixed(0) + '%, days within 15-60%: ' + inr + '/' + n + ', never met: ' + none + ', always met: ' + all);
+});
+VARIANTS.forEach(function (v) {
+  var m = [0, 0, 0, 0], n = 0;
+  rows.forEach(function (r) { for (var k = 0; k < 4; k++) m[k] += r[v].med[k]; n += TRIES; });
+  console.log(v + ' medals: gold ' + Math.round(100 * m[3] / n) + '%, silver or better ' + Math.round(100 * (m[2] + m[3]) / n) + '%, bronze or better ' + Math.round(100 * (m[1] + m[2] + m[3]) / n) + '%');
 });
 console.log('Per goal kind (mean success, days): ' + Object.keys(byKind).sort().map(function (k) {
   return k + ' ' + VARIANTS.map(function (v) { return v + ' ' + Math.round(100 * byKind[k][v] / (byKind[k].n * TRIES)) + '%'; }).join('/') + ' (' + byKind[k].n + ')';

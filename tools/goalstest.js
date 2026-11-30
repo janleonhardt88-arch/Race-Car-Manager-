@@ -18,6 +18,7 @@ const F = require('./flow');
   await p.click('[data-act=goNew]'); await p.click('[data-act=startCareer]'); await p.waitForTimeout(300);
 
   // ---------- 1. Objectives card on HQ ----------
+  if (await p.$('[data-act=goalsToggle]')) await p.click('[data-act=goalsToggle]');   // compact HQ: objectives are collapsed
   const hq = await p.evaluate(() => {
     const s = RCM.Game.state;
     return { goals: s.goals, ach: s.ach, cr: s.cr, rows: document.querySelectorAll('.goals-card .goals li').length, head: (document.querySelector('.goals-card h3') || {}).textContent };
@@ -155,6 +156,7 @@ const F = require('./flow');
   // ---------- 7. Trophy cabinet ----------
   await p.evaluate(() => { RCM.UI.show('season'); });
   await p.click('[data-act=sub][data-s=season][data-k=cabinet]'); await p.waitForTimeout(300);
+  await p.click('[data-act=cabToggle][data-k=ach]'); await p.click('[data-act=cabToggle][data-k=hof]');   // collapsible sections
   const cab = await p.evaluate(() => {
     const s = RCM.Game.state;
     const q = (x) => document.querySelectorAll(x).length;
@@ -223,6 +225,7 @@ const F = require('./flow');
   if (backup.hasNew) fail('old save still has new fields');
   await p.reload(); await p.waitForTimeout(800);
   await p.click('[data-act=continue]'); await p.waitForTimeout(400);
+  if (await p.$('[data-act=goalsToggle]')) await p.click('[data-act=goalsToggle]');
   const old = await p.evaluate(() => {
     const S = RCM.Game.state;
     return { goals: S.goals, ach: Object.keys(S.ach), cr: S.cr, rows: document.querySelectorAll('.goals-card .goals li').length, banner: !!document.querySelector('.ach-banner.show'), seasonNo: S.seasonNo };

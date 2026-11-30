@@ -339,12 +339,36 @@ RCM.Events = (function () {
     return true;
   }
 
+  // Outcome hint for a choice, read from what its code can do: reputation, morale, money gained,
+  // fans, research points, and a dice for a risky outcome. Language neutral (icons and numbers).
+  var hintCache = {};
+  function hintOf(ch) {
+    var src = ch.a.toString();
+    if (hintCache[src] != null) return hintCache[src];
+    var IC = ['⭐', '🙂', '👥', '🔬'], kinds = [[], [], [], []], m;
+    function grab(re, k, sgn) { while ((m = re.exec(src))) kinds[k].push(sgn ? (m[1].charAt(0) === '-' ? -1 : 1) : parseFloat(m[1])); }
+    grab(/addRep\(\s*(-?[\d.]+)\s*\)/g, 0);
+    grab(/addMorale\([^,]+,\s*(-?[\d.]+)\s*\)/g, 1);
+    grab(/addFans\(\s*(-?[\d.]+)\s*\)/g, 2, true);
+    grab(/addRP\(\s*(-?[\d.]+)\s*\)/g, 3);
+    var parts = [];
+    function f(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); }
+    kinds.forEach(function (v, k) {
+      if (!v.length) return;
+      var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
+      parts.push(IC[k] + ' ' + (lo === hi ? f(lo) : f(lo) + '…' + f(hi)));
+    });
+    if (/addMoney\(\s*[^-\s)]/.test(src)) parts.push('💰+');
+    if (/chance\(/.test(src)) parts.push('🎲');
+    return (hintCache[src] = parts.join('  '));
+  }
+
   function view() {
     if (!current) return null;
     var e = current.e, c = current.c;
     return {
       title: L(e.title), text: fill(L(e.text), c),
-      choices: e.choices.map(function (ch) { return { label: fill(L(ch.l), c), disabled: !!ch.cost && S().money < c.mv, hidden: !!ch.when && !ch.when(c) }; })
+      choices: e.choices.map(function (ch) { return { label: fill(L(ch.l), c), disabled: !!ch.cost && S().money < c.mv, hidden: !!ch.when && !ch.when(c), hint: hintOf(ch) }; })
     };
   }
 

@@ -652,7 +652,7 @@ RCM.RaceView = (function () {
         bt.onclick = function () { A.sfx('click'); closePrompt(); b.fn(); };
         row.appendChild(bt);
       });
-      promptEl.classList.add('show');
+      promptEl.classList.add('show'); promptEl.classList.toggle('slim', !!p.slim);
       A.sfx('radio');
     }
     function closePrompt() { prompt = null; promptEl.classList.remove('show'); promptEl.innerHTML = ''; }
@@ -690,16 +690,32 @@ RCM.RaceView = (function () {
           return;
         }
       }
-      // Team orders: both cars nose to tail.
-      if (!skipping && !prompt && running.length === 2 && race.time > 10 && race.time > teamCool && race.sc <= 0) {
-        var a = running[0].d >= running[1].d ? running[0] : running[1], b = a === running[0] ? running[1] : running[0];
-        if (Math.abs(a.pos - b.pos) === 1 && a.d - b.d < RCM.Sim.CAR_GAP * 3.2 && a.lap < race.laps - 1 && !a.letBy && b.holdT <= 0) {
-          teamCool = race.time + 20;
-          showPrompt({ text: t('{0} is right behind {1}. Team orders?', b.e.name, a.e.name), ms: 5000, def: null,
-            btns: [{ label: t('LET {0} PASS', b.e.name.split(' ').pop().toUpperCase()), fn: function () { race.command(a.id, 'order', 'swap'); } },
-              { label: t('HOLD POSITION'), fn: function () { race.command(a.id, 'order', 'hold'); } }] }, false);
-        }
-      }
+      // Team orders: only when the car behind is clearly faster and stuck.
+      teamOrderCheck(running, skipping);
+    }
+    var toStuck = 0, toLast = 0, toCount = 0, toDone = {};
+    function paceOf(c) {
+      var m = c.mode === 0 ? 0.982 : c.mode === 2 ? 1.013 : 1;
+      return c.f.top * Math.sqrt(c.f.grip) * (rules.tires ? 1 - 0.07 * c.wear * c.wear : 1) * m;
+    }
+    function teamOrderCheck(running, skipping) {
+      var dtT = race.time - toLast; toLast = race.time;
+      if (skipping || running.length !== 2 || race.sc > 0 || race.time < 20 || toCount >= 2) { toStuck = 0; return; }
+      var mode = 'ask';
+      try { mode = (JSON.parse(localStorage.getItem('rcm_settings')) || {}).teamOrders || 'ask'; } catch (e) { /* ignore */ }
+      if (mode === 'never') return;
+      var a = running[0].d >= running[1].d ? running[0] : running[1], b = a === running[0] ? running[1] : running[0];
+      var close = Math.abs(a.pos - b.pos) === 1 && a.d - b.d < RCM.Sim.CAR_GAP * 2.2 && a.lap >= 1 && a.lap < race.laps - 2 && !a.letBy && b.holdT <= 0;
+      if (!close || prompt) { toStuck = 0; return; }
+      toStuck += Math.max(0, Math.min(dtT, 0.5));
+      var adv = paceOf(b) / paceOf(a) - 1;
+      var key = a.id + '>' + b.id;
+      if (toStuck < 5 || adv < 0.003 || toDone[key]) return;
+      toDone[key] = true; toCount++; toStuck = 0;
+      if (mode === 'auto') { race.command(a.id, 'order', 'swap'); ticker.textContent = t('Team orders: {0} lets {1} through.', a.e.name, b.e.name); return; }
+      showPrompt({ text: t('{0} is faster than {1}. Team orders?', b.e.name, a.e.name), ms: 5000, def: null, slim: true,
+        btns: [{ label: t('LET {0} PASS', b.e.name.split(' ').pop().toUpperCase()), fn: function () { race.command(a.id, 'order', 'swap'); } },
+          { label: t('HOLD'), fn: function () { race.command(a.id, 'order', 'hold'); } }] }, false);
     }
 
     // ---------- geometry ----------
@@ -1538,6 +1554,14 @@ RCM.RaceView = (function () {
         r.el.classList.toggle('focus', c === focus);
         r.el.classList.toggle('dnf', c.status === 'dnf');
       });
+      // Keep both own cars visible when the board has to scroll.
+      if (board.scrollHeight > board.clientHeight + 1) {
+        var lo = 1e9, hi = 0;
+        mine.forEach(function (c) { var e2 = rows[c.id].el; lo = Math.min(lo, e2.offsetTop); hi = Math.max(hi, e2.offsetTop + e2.offsetHeight); });
+        var bt = board.scrollTop, bh = board.clientHeight, st2 = bt;
+        if (hi - lo <= bh) { if (hi > bt + bh) st2 = hi - bh; if (lo < st2) st2 = lo; } else st2 = lo;
+        if (st2 !== bt) board.scrollTop = st2;
+      }
       var lapShown = Math.min(race.laps, Math.max(1, leader.lap + 1));
       lapEl.textContent = race.finished ? t('FINISH') : t('LAP {0}/{1}', lapShown, race.laps);
       var info = '';

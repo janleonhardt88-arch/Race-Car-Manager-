@@ -60,7 +60,7 @@ RCM.UI = (function () {
     if (!v) return;
     A.sfx('radio');
     modal(`<h2>${esc(v.title)}</h2><p class="center">${esc(v.text)}</p>
-      ${v.choices.map((c, i) => c.hidden ? '' : `<button class="btn ${i ? 'alt' : ''} ${c.disabled ? 'disabled' : ''}" data-act="evChoice" data-i="${i}">${esc(c.label)}</button>`).join('')}`, 'event');
+      ${v.choices.map((c, i) => c.hidden ? '' : `<button class="btn ${i ? 'alt' : ''} ${c.disabled ? 'disabled' : ''}" data-act="evChoice" data-i="${i}">${esc(c.label)}${c.hint ? `<span class="ev-hint">${c.hint}</span>` : ''}</button>`).join('')}`, 'event');
   }
 
   function closeModal() { modalEl.classList.remove('open'); modalEl.innerHTML = ''; }
@@ -256,10 +256,10 @@ RCM.UI = (function () {
   const hms = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (x < 10 ? '0' : '') + x; };
   const DC = RCM.Daily;
   const medalTag = (tier) => `${DC.MEDAL_ICON[tier]} ${DC.medalName(tier)}`;
-  function dcCard() {
+  function dcCard(compact) {
     const d = DC.today(), sc = d.sc, st = d.st;
     const status = st.ok ? `<b class="pos">${medalTag(st.tier)}</b>` : st.tries ? `<span class="neg">${plural(st.tries, 'Missed ({0} try)', 'Missed ({0} tries)')}</span>` : `<b class="dc-open">${T('OPEN')}</b>`;
-    return `<div class="card dc-card ${st.ok ? 'done' : ''}" role="button" data-act="dailyOpen" data-key="${d.key}">
+    return `<div class="card dc-card ${st.ok ? 'done' : ''} ${compact ? 'compact' : ''}" role="button" data-act="dailyOpen" data-key="${d.key}">
       <div class="card-head"><h3>&#128197; ${T('DAILY CHALLENGE')}</h3><span class="dc-status">${status}</span></div>
       <div class="dc-goal">${esc(DC.goalText(sc))}</div>
       <div class="dc-meta"><span>&#128293; ${T('Streak: {0}', st.streak)}</span><span>${DC.MEDAL_ICON[3]} ${st.medalCount}</span><span class="dc-count">${T('Next in {0}', hms(DC.secondsToNext()))}</span></div>
@@ -410,12 +410,12 @@ RCM.UI = (function () {
     return ids.length ? `<div class="xs trait-hint">${ids.map((id) => G.traitDef(id).icon + ' ' + T(tips[id])).join(' ')}</div>` : '';
   }
   // Rival card: this season's head-to-head and the all-time record.
-  function rivalCard() {
+  function rivalCard(compact) {
     const s = S(), nt = G.nemesisTeam();
     if (!nt) return '';
     const h = G.nemesisH2H(), N = s.nemesis;
     const lead = h.me > h.them ? 'pos' : h.me < h.them ? 'neg' : '';
-    return `<div class="card rival-card" role="button" data-act="goSub" data-tab="season" data-k="standings">
+    return `<div class="card rival-card ${compact ? 'compact' : ''}" role="button" data-act="goSub" data-tab="season" data-k="standings">
       <div class="rv-head"><span class="stripe" style="background:${nt.c1}"></span><span class="xs muted">&#9876;&#65039; ${T('NEMESIS')}</span><b class="grow rv-name">${esc(nt.name)}</b></div>
       <div class="rv-body"><div class="rv-score"><span class="xs muted">${T('This season')}</span><b class="${lead}">${h.me} : ${h.them}</b><span class="xs muted">${T('us : them')}</span></div>
         <div class="rv-rec xs"><div>${T('Seasons won/lost: {0}/{1}', N.seasonsWon, N.seasonsLost)}</div><div>${T('Races ahead/behind: {0}/{1}', N.racesWon, N.racesLost)}</div>${N.bet ? `<div class="sp-tag">${T('Bet running: {0}', money(N.bet))}</div>` : ''}</div></div></div>`;
@@ -544,6 +544,7 @@ RCM.UI = (function () {
   SCREENS.hq = function () {
     const s = S(), c = G.cls();
     let html = '';
+    if (s.tutorial === 1 && s.sponsors.length) { s.tutorial = 2; G.save(); }   // the sponsor tip is done once a deal is signed
     if (s.tutorial < TIPS.length) {
       html += `<div class="tip"><div class="tip-icon">&#128161;</div><div class="tip-text">${T(TIPS[s.tutorial])}</div><button class="btn-mini" data-act="tipNext">OK</button></div>`;
     }
@@ -581,9 +582,9 @@ RCM.UI = (function () {
         <span class="grow">${pj ? T('Projects (races left): {0}', pj) : `<span class="muted">${T('No development project running')}</span>`}</span>
         <span class="rs-chip">${Math.floor(s.rd.rp)} RP</span></div>`;
     }
-    html += dcCard();
-    html += goalsCard();
-    html += rivalCard();
+    html += dcCard(true);
+    html += goalsCard(true);
+    html += rivalCard(true);
     const teams = G.sortedTeams();
     const myPos = teams.findIndex((t) => t.isPlayer) + 1;
     const myPts = (s.standings.teams.player || { pts: 0 }).pts;
@@ -596,8 +597,8 @@ RCM.UI = (function () {
       <div class="tile" role="button" data-act="goSub" data-tab="office" data-k="sponsors">${icon('shield', 'tile-ico')}<span class="k">${T('SPONSORS')}</span><span class="v">${s.sponsors.length}<small>/${slots}</small></span><span class="muted xs">${plural(s.sponsorOffers.length, '{0} offer', '{0} offers')}</span></div>
     </div>`;
     const all = s.news.slice(0, 8);
-    const shown = newsOpen ? all : all.slice(0, 2);
-    html += `<div class="card news-card"><div class="card-head"><h3>${T('NEWS')}</h3>${all.length > 2 ? `<button class="link" data-act="newsToggle">${newsOpen ? T('Less') + ' &#9650;' : T('All ({0})', all.length) + ' &#9660;'}</button>` : ''}</div>
+    const shown = newsOpen ? all : all.slice(0, 1);
+    html += `<div class="card news-card"><div class="card-head"><h3>${T('NEWS')}</h3>${all.length > 1 ? `<button class="link" data-act="newsToggle">${newsOpen ? T('Less') + ' &#9650;' : T('All ({0})', all.length) + ' &#9660;'}</button>` : ''}</div>
       <ul class="news">${shown.map((n) => `<li>${esc(n.text)}</li>`).join('')}</ul></div>`;
     return html;
   };
@@ -1015,13 +1016,19 @@ RCM.UI = (function () {
     if (e.k === 'budget') return money(e.cur);
     return e.cur + '/' + e.tgt;
   }
-  function goalsCard() {
+  let goalsOpen = false;
+  function goalsCard(compact) {
     const s = S();
     if (!s.goals) return '';
     const list = RCM.Goals.evaluate();
     const ach = Object.keys(s.ach || {}).length, tot = RCM.Goals.ACH.length;
+    if (compact && !goalsOpen) {
+      const met = list.filter((e) => e.ok).length;
+      return `<div class="card goals-card compact" role="button" data-act="goalsToggle"><div class="card-head"><h3>${T('BOARD OBJECTIVES')}</h3>
+        <span class="xs"><b class="${met ? 'pos' : ''}">${T('{0}/{1} met', met, list.length)}</b> &#9660;</span></div></div>`;
+    }
     return `<div class="card goals-card"><div class="card-head"><h3>${T('BOARD OBJECTIVES')}</h3>
-      <button class="link" data-act="goSub" data-tab="season" data-k="cabinet">&#127942; ${ach}/${tot} &#9654;</button></div>
+      ${compact ? `<button class="link" data-act="goalsToggle">${T('Less')} &#9650;</button>` : ''}<button class="link" data-act="goSub" data-tab="season" data-k="cabinet">&#127942; ${ach}/${tot} &#9654;</button></div>
       <ul class="goals">${list.map((e) => `<li class="${e.ok ? 'ok' : ''} ${e.sure ? 'sure' : ''}"><span class="gi">${e.ic}</span><span class="gt">${e.text}</span><b class="gp">${e.ok ? '&#10003; ' : ''}${goalProg(e)}</b></li>`).join('')}</ul>
       <div class="muted xs">${T('Met objectives pay money, reputation and research points at season end. Missing all of them costs reputation.')}</div></div>`;
   }
@@ -1067,11 +1074,17 @@ RCM.UI = (function () {
     }
     return `<div class="dc-hist" aria-label="${T('Last 30 days')}">${cells}</div>`;
   }
+  let dcCalBusy = false;
   SCREENS.daily = function () {
     const d = DC.today(), sc = d.sc, st = d.st, c = D.CLASSES[sc.classIdx], trk = RCM.Track.get(sc.classIdx, sc.track);
     const sp = sc.special ? D.SPECIALS.find((x) => x.id === sc.special) : null;
     const tp = sc.team, rv = DC.rivalInfo(sc), wx = WX_TXT[sc.special === 'rain' ? 'wet' : sc.weather.type];
     const rules = DC.medalRules(sc);
+    // The first visit of a day tries the preset car a few times to set its strength (see daily.js).
+    if (!DC.isCalibrated(sc)) {
+      if (!dcCalBusy) { dcCalBusy = true; setTimeout(() => DC.calibrateAsync(sc, () => { dcCalBusy = false; if (current === 'daily') render(); }), 60); }
+      return `<div class="card center dc-prep"><h3>&#128197; ${T('DAILY CHALLENGE')}</h3><div class="dc-goal">${esc(DC.goalText(sc))}</div><div class="muted">${T("Preparing today's car...")}</div></div><button class="btn alt" data-act="dailyBack">${T('BACK')}</button>`;
+    }
     let html = `<div class="card race-card hero has-bg" style="${bgStyle(sc.classIdx)}">
       <div class="rc-head"><span>&#128197; ${T('DAILY CHALLENGE')}</span><span>${c.name}</span></div>
       <div class="rc-body">${mapTag(sc.classIdx, sc.track, 80, tp.c1)}
@@ -1139,6 +1152,7 @@ RCM.UI = (function () {
         : `<div class="muted xs center">${T('No photos yet. Tap the camera button during a race.')}</div>`) + '</div>';
   }
 
+  const cabOpen = { ach: false, hof: false };
   function cabinetHtml() {
     const s = S();
     const tro = (inner, lab, sub) => `<div class="tro">${inner}<span>${lab}</span><span class="muted">${sub}</span></div>`;
@@ -1174,9 +1188,11 @@ RCM.UI = (function () {
 
     const A_ = RCM.Goals.ACH, got = A_.filter((a) => s.ach && s.ach[a.id]).length;
     const hv = RCM.Goals.hallView();
-    html += `<div class="card"><h3>${T('ACHIEVEMENTS')} <span class="muted xs">${got}/${A_.length} &middot; ${T('all careers: {0}', hv.achAll)}</span></h3>
-      <div class="ach-grid">${A_.map((a) => achCell(a, s)).join('')}</div></div>`;
-    html += hallHtml(s.stats.races);
+    const head = (k, title, info) => `<div class="card-head cab-toggle" role="button" data-act="cabToggle" data-k="${k}"><h3>${title}</h3><span class="xs muted">${info} ${cabOpen[k] ? '&#9650;' : '&#9660;'}</span></div>`;
+    html += `<div class="card">${head('ach', T('ACHIEVEMENTS'), `${got}/${A_.length}`)}
+      ${cabOpen.ach ? `<div class="xs muted">${T('all careers: {0}', hv.achAll)}</div><div class="ach-grid">${A_.map((a) => achCell(a, s)).join('')}</div>` : ''}</div>`;
+    html += `<div class="card">${head('hof', T('HALL OF FAME'), `${hv.careers.length} ${T('careers')}`)}</div>`;
+    if (cabOpen.hof) html += hallHtml(s.stats.races);
     return html;
   }
 
@@ -1221,8 +1237,8 @@ RCM.UI = (function () {
       <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))} &middot; ${T('{0} laps', G.raceLaps(ev))}</div>
       <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Always dry')}</div>${ev.night ? '<div>&#127769; ' + T('Race into the night') + '</div>' : ''}
       <div class="xs">${suitLine(ev)}</div></div></div>
-      <div class="engineer">&#128295; <b>${eng}:</b> ${T('"The green band is my best guess. Every practice run narrows it."')}
-        <div class="runs">${T('Practice runs left: <b>{0}/{1}</b>', ps.runsLeft, ps.runsMax)}</div></div>
+      <div class="engineer">&#128295; <b>${eng}:</b> ${T('"The green band is my best guess. Every practice run narrows it. Fine-tune by the driver feedback."')}
+        <div class="runs">${T('Practice runs left: <b>{0}/{1}</b>', ps.runsLeft, ps.runsMax)} &middot; ${T('Engineer confidence: <b>{0} %</b>', hint.conf)}</div></div>
     </div>`;
     [0, 1].forEach((k) => {
       const d = s.drivers[k];
@@ -1264,9 +1280,13 @@ RCM.UI = (function () {
   const gridPos = (id) => weekend.grid.findIndex((e) => e.id === id) + 1;
 
   // Watch as team boss, or take the wheel of one of the two cars.
+  function driveNote() {
+    const s = S(), k = weekend.drive;
+    return `<div class="card drive-note xs">&#127918; ${k >= 0 && s.drivers[k] ? T('You drive {0} yourself.', esc(s.drivers[k].name)) : T('You watch as team boss.')} <span class="muted">${T('(chosen before qualifying)')}</span></div>`;
+  }
   function drivePick() {
     const s = S();
-    if (weekend.drive == null) weekend.drive = s.lastDrive != null ? s.lastDrive : -1;
+    if (weekend.drive == null) weekend.drive = -1;   // asked once per weekend (qualifying screen), default: watch
     const opt = (k, label) => `<button class="tyre-btn ${weekend.drive === k ? 'on' : ''}" data-act="drivePick" data-k="${k}">${label}</button>`;
     return `<div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
       <div class="tyre-pick">${opt(-1, T('WATCH'))}${[0, 1].map((k) => s.drivers[k] ? opt(k, T('YOU in {0}', esc(s.drivers[k].name))) : '').join('')}</div>
@@ -1304,7 +1324,7 @@ RCM.UI = (function () {
         html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`)}<div class="xs">${msg}</div></div>`;
       });
       html += hasStrategy(c) ? `<button class="btn big" data-act="toStrategy">${T('RACE STRATEGY')} &#9654;</button>`
-        : drivePick() + `<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button>`;
+        : driveNote() + `<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button>`;
       return html;
     }
     html += `<div class="muted xs">${T('One flying lap each. A push lap is faster on average, but a mistake costs a lot.')}</div></div>`;
@@ -1356,7 +1376,7 @@ RCM.UI = (function () {
       }
       html += `</div>`;
     });
-    html += drivePick() + `<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button>`;
+    html += `<div class="sticky-go">${driveNote()}<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button></div>`;
     return html;
   };
 
@@ -1533,6 +1553,8 @@ RCM.UI = (function () {
     lvTarget: (el) => { A.sfx('click'); lvTarget = el.dataset.k; lvRefreshCard(); },
     sub: (el) => { A.sfx('click'); setSub(el.dataset.s, el.dataset.k); render(); screenEl.scrollTop = 0; },
     goSub: (el) => { A.sfx('click'); closeModal(); lvDraft = null; setSub(el.dataset.tab, el.dataset.k); show(el.dataset.tab); },
+    cabToggle: (el) => { A.sfx('click'); cabOpen[el.dataset.k] = !cabOpen[el.dataset.k]; render(); },
+    goalsToggle: () => { A.sfx('click'); goalsOpen = !goalsOpen; render(); },
     newsToggle: () => { A.sfx('click'); newsOpen = !newsOpen; render(); },
     mkToggle: (el) => { A.sfx('click'); openMarket = openMarket === el.dataset.id ? null : el.dataset.id; render(); },
     standView: (el) => { A.sfx('click'); standView = el.dataset.k; render(); },
@@ -1607,12 +1629,18 @@ RCM.UI = (function () {
         <button class="btn" data-act="toggleLang">${I.lang === 'de' ? 'SPRACHE: DEUTSCH' : 'LANGUAGE: ENGLISH'}</button>
         <button class="btn ${st.sound ? '' : 'alt'}" data-act="toggleSound">${T(st.sound ? 'SOUND: ON' : 'SOUND: OFF')}</button>
         <button class="btn ${st.music ? '' : 'alt'}" data-act="toggleMusic">${T(st.music ? 'MUSIC: ON' : 'MUSIC: OFF')}</button>
+        <button class="btn" data-act="cycleTO">${T('TEAM ORDERS: {0}', T({ ask: 'ASK', auto: 'AUTO PASS', never: 'NEVER' }[st.teamOrders || 'ask']))}</button>
         ${S() ? `<button class="btn" data-act="diffOpen">${T('DIFFICULTY: {0}', diffName(G.diffId()).toUpperCase())}</button>` : ''}
         <button class="btn alt" data-act="exportSave">${T('BACK UP SAVE')}</button>
         <button class="btn alt" data-act="importSave">${T('RESTORE SAVE')}</button>
         <button class="btn danger" data-act="wipe">${T('DELETE SAVE')}</button>
         <p class="muted small center">${T('Your progress is saved automatically on this device.')}</p>
         <button class="btn alt" data-act="closeModal">${T('CLOSE')}</button>`);
+    },
+    cycleTO: () => {
+      const st = loadSettings(), o = ['ask', 'auto', 'never'];
+      st.teamOrders = o[(o.indexOf(st.teamOrders || 'ask') + 1) % 3];
+      applySettings(st); ACTIONS.settings();
     },
     dailyOpen: () => { A.sfx('click'); if (current !== 'dailyres') dailyFrom = current; show('daily'); },
     dailyClaim: () => {

@@ -9,9 +9,9 @@ const F = require('./flow');
   await p.click('[data-act=goNew]'); await p.click('[data-act=startCareer]'); await p.waitForTimeout(300);
   await p.evaluate(() => { RCM.Game.debugJump(4); RCM.UI.show('hq'); });
   await p.click('[data-act=weekend]'); await p.click('[data-act=quali]');
+  await p.click('[data-act=drivePick][data-k="0"]');   // asked once per weekend, before qualifying
   if (await p.$('[data-act=doQuali]')) await p.click('[data-act=doQuali]');
   if (!(await p.$('[data-act=startRace]'))) await p.click('[data-act=toStrategy]');
-  await p.click('[data-act=drivePick][data-k="0"]');
   await p.screenshot({ path: out + '/d1-pick.png', fullPage: true });
   await p.click('[data-act=startRace]');
   await p.waitForTimeout(4500);

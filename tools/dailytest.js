@@ -190,7 +190,7 @@ const F = require('./flow');
   console.log('reward test:', JSON.stringify(paid));
   if (!paid) fail('no day with a reachable goal found');
   else {
-    const want = Math.round(paid.econ * [0, 30, 50, 80][paid.tier]);
+    const want = Math.round(paid.econ * [0, 25, 40, 60][paid.tier]);
     if (!paid.first || !paid.reward || paid.reward.money !== want || paid.dm < want) fail('reward not paid correctly: ' + JSON.stringify(paid));
     if (paid.again) fail('reward paid twice');
   }

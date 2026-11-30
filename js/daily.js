@@ -14,7 +14,7 @@ RCM.Daily = (function () {
   var TEAMS = 6;
   var MEDALS = ['', 'BRONZE', 'SILVER', 'GOLD'];
   var MEDAL_ICON = ['', '&#129353;', '&#129352;', '&#129351;'];
-  var REWARD_M = [0, 30, 50, 80];  // money in class economy units, by medal
+  var REWARD_M = [0, 25, 40, 60];  // money in class economy units, by medal
   var REWARD_RP = [0, 0, 1, 2];    // research points, by medal
 
   // ---------- dates ----------
@@ -87,10 +87,80 @@ RCM.Daily = (function () {
     // and for "beat the rival" relative to the rival's own team.
     var fld = aiField(sc), pw = K.pw[0] + K.pw[1] * (P - 1) + CLASS_PW[ci] + (wType === 'drying' ? 0.5 : 0);
     if (kind === 'rival') pw += RIVAL_K * (fld.str[fld.grid[P - 1 - goal.gap].teamId] - 0.5);
-    sc.pw = Math.round(pw * 100) / 100;
-    sc.team = playerTeam(sc, r, fld);
+    sc.pw0 = sc.pw = Math.round(pw * 100) / 100;
+    var cal = calStored(key);
+    if (cal != null) { sc.pw = cal; sc.cal = true; }
+    sc.team = playerTeam(sc, U.rng(U.hashStr('dailyteam:' + key)), fld);
     cache[key] = sc;
     return sc;
+  }
+
+  // ---------- calibration by trial races ----------
+  // The formula above gets the strength about right on average, but the field, the track and the
+  // goal swing it from day to day. So the first time a day is opened, the preset car is tried a few
+  // times with nobody giving orders (a pure spectator) and its strength is nudged until such a
+  // spectator earns about 15 % gold, 35 % silver or better and 65 % bronze or better (mean medal
+  // tier CAL_TARGET). Fixed trial seeds, so every device gets about the same result; the answer
+  // is remembered per day in localStorage.
+  var CAL_TARGET = 1.36, CAL_SEEDS = 5, CAL_EVALS = 3, CAL_STEP = 1.6;
+  function calStored(key) {
+    try { var o = JSON.parse(localStorage.getItem('rcm_dcal')) || {}; return typeof o[key] === 'number' ? o[key] : null; } catch (e) { return null; }
+  }
+  function calStore(key, pw) {
+    try {
+      var o = JSON.parse(localStorage.getItem('rcm_dcal')) || {};
+      o[key] = pw;
+      var ks = Object.keys(o).sort(); while (ks.length > 8) delete o[ks.shift()];
+      localStorage.setItem('rcm_dcal', JSON.stringify(o));
+    } catch (e) { /* ignore */ }
+  }
+  function applyPw(sc, pw) {
+    sc.pw = Math.round(pw * 100) / 100;
+    sc.team = playerTeam(sc, U.rng(U.hashStr('dailyteam:' + sc.key)), aiField(sc));
+  }
+  function trialTier(sc, n) {
+    var cr = createRace(sc, { attempt: 9000 + n }), race = cr.race, steps = 0;
+    while (!race.done && steps++ < 60 * 400) race.step(1 / 60);
+    return evaluate(sc, race.results()).tier;
+  }
+  // A calibrator advances one trial race per step(); step() returns true when finished.
+  function calibrator(sc) {
+    var evals = [], cur = sc.pw0, acc = 0, n = 0, done = false;
+    function fit() {
+      // Straight line through the evaluations (slope clamped), solved for the target tier.
+      var m = evals.length, sx = 0, sy = 0, sxx = 0, sxy = 0;
+      evals.forEach(function (e) { sx += e.pw; sy += e.f; sxx += e.pw * e.pw; sxy += e.pw * e.f; });
+      var den = m * sxx - sx * sx, slope = den > 1e-6 ? (m * sxy - sx * sy) / den : 0.8;
+      slope = U.clamp(slope, 0.35, 2.5);
+      var mx = sx / m, my = sy / m;
+      return mx + (CAL_TARGET - my) / slope;
+    }
+    return {
+      step: function () {
+        if (done) return true;
+        acc += trialTier(sc, n++);
+        if (n % CAL_SEEDS) return false;
+        evals.push({ pw: cur, f: acc / CAL_SEEDS }); acc = 0; n = 0;
+        var want = fit();
+        if (evals.length >= CAL_EVALS) {
+          done = true; var pw = U.clamp(want, sc.pw0 - 2.5, sc.pw0 + 2.5);
+          applyPw(sc, pw); sc.cal = true; calStore(sc.key, sc.pw);
+          return true;
+        }
+        cur = U.clamp(want, cur - CAL_STEP, cur + CAL_STEP);
+        applyPw(sc, cur);
+        return false;
+      }
+    };
+  }
+  function isCalibrated(sc) { return !!sc.cal; }
+  // Blocking version (tools, tests).
+  function calibrateSync(sc) { if (sc.cal) return sc; var c = calibrator(sc); while (!c.step()); return sc; }
+  // Chunked version for the UI: one trial race per timer tick.
+  function calibrateAsync(sc, done) {
+    if (sc.cal) { done(); return; }
+    var c = calibrator(sc);
+    (function tick() { var fin; try { fin = c.step(); } catch (e) { fin = true; sc.cal = true; } if (fin) done(); else setTimeout(tick, 0); })();
   }
 
   // ---------- teams, drivers ----------
@@ -426,7 +496,7 @@ RCM.Daily = (function () {
   }
 
   return {
-    dateKey: dateKey, dayNum: dayNum, keyOfDay: keyOfDay, secondsToNext: secondsToNext, scenario: scenario, today: today, status: status,
+    dateKey: dateKey, dayNum: dayNum, keyOfDay: keyOfDay, secondsToNext: secondsToNext, scenario: scenario, calibrateSync: calibrateSync, calibrateAsync: calibrateAsync, isCalibrated: isCalibrated, today: today, status: status,
     createRace: createRace, rivalInfo: rivalInfo, buildEntries: buildEntries, evaluate: evaluate, detail: detail, goalText: goalText, medalRules: medalRules,
     medalName: medalName, record: record, claim: claim, finish: finish, rewardPreview: rewardPreview, load: load,
     MEDAL_ICON: MEDAL_ICON, KINDS: KINDS, HIST_MAX: HIST_MAX

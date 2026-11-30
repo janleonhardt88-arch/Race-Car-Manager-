@@ -88,7 +88,7 @@ function regenerate() {
 
 // Bot race weekend: optionally use the practice runs, then set every setup
 // dimension to the engineer's centre; safe quali lap; auto strategy.
-var BOT_PRACTICE = process.argv.indexOf('--practice') >= 0;
+var BOT_PRACTICE = process.argv.indexOf('--nopractice') < 0;   // the engineer's suggestion needs practice runs to be good
 function botPrep() {
   var S = G.state;
   if (BOT_PRACTICE) { var ps = G.practiceState(); var k = 0; while (ps.runsLeft > 0) { G.practiceRun(k); k = 1 - k; } }

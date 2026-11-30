@@ -855,7 +855,16 @@ RCM.I18N = (function () {
     'NEMESIS': 'ERZRIVALE', 'This season': 'Diese Saison', 'us : them': 'wir : die',
     'Seasons won/lost: {0}/{1}': 'Saisons gewonnen/verloren: {0}/{1}', 'Races ahead/behind: {0}/{1}': 'Rennen vorn/hinten: {0}/{1}',
     'Bet running: {0}': 'Laufende Wette: {0}', 'beaten! ({0} vs {1})': 'geschlagen! ({0} gegen {1})', 'ahead of us ({0} vs {1})': 'vor uns ({0} gegen {1})',
-    'bet won: +{0}': 'Wette gewonnen: +{0}', 'bet lost': 'Wette verloren', 'vs. {0}': 'gegen {0}', 'Board bonus +{0}': 'Prämie +{0}', 'Lost': 'Verloren'
+    'bet won: +{0}': 'Wette gewonnen: +{0}', 'bet lost': 'Wette verloren', 'vs. {0}': 'gegen {0}', 'Board bonus +{0}': 'Prämie +{0}', 'Lost': 'Verloren',
+    // ----- package A: team orders, engineer, daily, hints -----
+    'Team orders: {0} lets {1} through.': 'Stallorder: {0} lässt {1} vorbei.',
+    '{0} is faster than {1}. Team orders?': '{0} ist schneller als {1}. Stallorder?',
+    'HOLD': 'HALTEN', 'TEAM ORDERS: {0}': 'STALLORDER: {0}', 'ASK': 'FRAGEN', 'AUTO PASS': 'AUTOMATISCH', 'NEVER': 'NIE',
+    'You drive {0} yourself.': 'Du fährst selbst: {0}.', 'You watch as team boss.': 'Du schaust als Teamchef zu.', '(chosen before qualifying)': '(vor dem Qualifying gewählt)',
+    'Engineer confidence: <b>{0} %</b>': 'Sicherheit des Ingenieurs: <b>{0} %</b>',
+    '"The green band is my best guess. Every practice run narrows it. Fine-tune by the driver feedback."': '„Das grüne Band ist meine beste Schätzung. Jede Trainingsrunde grenzt es weiter ein. Den Feinschliff machst du nach dem Feedback der Fahrer.“',
+    '{0}/{1} met': '{0}/{1} erfüllt', 'careers': 'Karrieren',
+    "Preparing today's car...": 'Das Auto für heute wird vorbereitet ...',
   };
 
   // Race commentary in German (same keys as RCM.Sim LINES).

@@ -637,20 +637,24 @@ RCM.Game = (function () {
 
   function engineerHint(track) {
     var er = S.staff.engineer ? S.staff.engineer.rating : 1;
-    // Half-width of the suggested window: rookie engineer +-10, average +-7, ace +-2.
-    // The centre is off by up to 70% of that, so the ideal is always inside the
-    // window but a poor engineer leaves real guesswork. Practice runs narrow it.
-    var err = Math.max(2, Math.round(11 - er * 0.9));
+    // Half-width of the suggested window: rookie engineer +-25, average +-20,
+    // ace +-14 before any practice. The suggestion (centre) can sit anywhere in
+    // that window, so with no runs it scores roughly 70-85 %. Each practice run
+    // narrows the window (see practiceRun); manual tuning with driver feedback
+    // is what reaches 100 %.
+    var err = Math.max(6, Math.round(26 - er * 1.2));
     var r = U.rng(U.hashStr(track.id + S.seasonNo + S.raceIdx));
     var ideal = setupIdeal(track, curEvent());
     var ps = S.practice && S.practice.key === practiceKey() ? S.practice : null;
     var out = {};
     DIMS.forEach(function (k) {
-      var off = r.range(-err, err) * 0.7, hw = err;
+      var off = r.range(-err, err), hw = err;
       if (ps && ps.hint && ps.hint[k]) { off = ps.hint[k].off; hw = ps.hint[k].hw; }
       var center = U.clamp(Math.round(ideal[k] + off), 0, 100), h = Math.round(hw);
       out[k] = { lo: U.clamp(center - h, 0, 100), hi: U.clamp(center + h, 0, 100), center: center, off: off, hw: hw };
     });
+    var hwAvg = (out.w.hw + out.g.hw + out.u.hw) / 3;
+    out.conf = Math.round(U.clamp(100 - hwAvg, 5, 98));   // expected setup score of the suggestion
     out.lo = out.w.lo; out.hi = out.w.hi; out.center = out.w.center;
     return out;
   }
@@ -699,10 +703,11 @@ RCM.Game = (function () {
       fb[dim] = { dir: pv > 6 ? 1 : pv < -6 ? -1 : 0, big: Math.abs(pv) > 18 };
     });
     // The engineer's window narrows around the ideal with every run.
-    var q = U.clamp(0.72 - er * 0.02 - (d.consistency - c.tier) * 0.003, 0.5, 0.85);
+    var q = U.clamp(0.78 - er * 0.03 - (d.consistency - c.tier) * 0.003, 0.5, 0.85);
+    var floorHw = 3.5 + (10 - er) * 0.5;
     DIMS.forEach(function (dim) {
       var h = ps.hint[dim];
-      var nhw = Math.max(2, h.hw * q);
+      var nhw = Math.max(Math.min(h.hw, floorHw), h.hw * q);
       h.off = h.off * (nhw / h.hw); h.hw = nhw;
     });
     var pr = ps.prac[k];

@@ -1,5 +1,5 @@
 // Offline cache: network first for app files so updates arrive, cache fallback offline.
-var CACHE = 'rcm-v22';
+var CACHE = 'rcm-v23';
 var FILES = ['./', './index.html', './css/style.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   './js/util.js', './js/i18n.js', './js/data.js', './js/track.js', './js/sim.js', './js/game.js', './js/goals.js', './js/mgmt.js', './js/daily.js', './js/events.js', './js/sprites.js', './js/audio.js', './js/racelife.js',
   './js/raceview.js', './js/ui.js', './js/main.js',
