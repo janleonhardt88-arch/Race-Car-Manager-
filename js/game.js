@@ -266,7 +266,8 @@ RCM.Game = (function () {
       drivers: [], market: [], staff: {}, staffMarket: {}, sponsors: [], sponsorOffers: [],
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
-      legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0
+      legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0,
+      tt: {}
     };
     var hf = perks.facility || 0;
     for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf * 4);
@@ -1095,6 +1096,8 @@ RCM.Game = (function () {
       if (typeof S.rd.rp !== 'number' || !isFinite(S.rd.rp)) S.rd.rp = 0;
       if (!S.rd.tree || typeof S.rd.tree !== 'object') S.rd.tree = {};
       if (!Array.isArray(S.rd.projects)) S.rd.projects = [];
+      // Time trial records (new): best lap + ghost per class/track.
+      if (!S.tt || typeof S.tt !== 'object' || Array.isArray(S.tt)) S.tt = {};
       (S.ai || []).forEach(function (tm) { if (!tm.spec) tm.spec = genAISpec(U.rng(U.hashStr(String(tm.id))), tm.strength || 0.5); });
       // Older saves: guarantee fee-free drivers so empty seats can always be filled.
       if (S.market) ensureFreeAgents(U.rng());
@@ -1132,6 +1135,52 @@ RCM.Game = (function () {
   function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
   function deleteSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } S = null; }
 
+  // ---------- time trial ----------
+  // S.tt['classIdx:trackIdx'] = { best: lap in sim seconds, at: time stamp,
+  //   g: ghost { d: [lap distance x2, ints], l: [lateral x100, ints] } sampled
+  //   every TT_DT sim seconds over the best lap }.
+  var TT_DT = 0.1, TT_MAX_SAMPLES = 900, TT_MAX_RECORDS = 40, TT_RP = 3;
+  function ttKey(ci, ti) {
+    if (ci == null) { ci = S.classIdx; ti = curEvent().track; }
+    return ci + ':' + ti;
+  }
+  function ttRecord(key) {
+    if (!S.tt) S.tt = {};
+    var r = S.tt[key || ttKey()];
+    return r && typeof r.best === 'number' && isFinite(r.best) ? r : null;
+  }
+  // Ghost as float arrays { d: [], l: [], dt } or null.
+  function ttGhost(key) {
+    var r = ttRecord(key);
+    if (!r || !r.g || !Array.isArray(r.g.d) || !Array.isArray(r.g.l)) return null;
+    return { t: r.best, dt: TT_DT, d: r.g.d.map(function (v) { return v / 2; }), l: r.g.l.map(function (v) { return v / 100; }) };
+  }
+  // Store a finished run's best lap (sim seconds) and its samples if it beats
+  // the record. The first improvement per race weekend pays a little research.
+  function ttSubmit(lap, samples, key) {
+    key = key || ttKey();
+    var old = ttRecord(key);
+    if (!(lap > 0) || !isFinite(lap)) return { record: false, prev: old ? old.best : null, rp: 0 };
+    if (old && old.best <= lap) return { record: false, prev: old.best, rp: 0 };
+    var g = null;
+    if (samples && samples.d && samples.d.length > 1) {
+      var n = Math.min(TT_MAX_SAMPLES, samples.d.length);
+      g = { d: [], l: [] };
+      for (var i = 0; i < n; i++) { g.d.push(Math.round(samples.d[i] * 2)); g.l.push(Math.round(U.clamp(samples.l[i], -2, 2) * 100)); }
+    }
+    S.tt[key] = { best: lap, at: Date.now(), g: g };
+    // Keep the save small: only the most recent records.
+    var keys = Object.keys(S.tt);
+    if (keys.length > TT_MAX_RECORDS) {
+      keys.sort(function (a, b) { return (S.tt[a].at || 0) - (S.tt[b].at || 0); });
+      for (var k = 0; k < keys.length - TT_MAX_RECORDS; k++) delete S.tt[keys[k]];
+    }
+    var rp = 0;
+    if (old && S.ttRw !== practiceKey()) { S.ttRw = practiceKey(); rp = TT_RP; rd().rp += rp; }
+    save();
+    return { record: true, prev: old ? old.best : null, rp: rp };
+  }
+
   // Testing helper: jump straight to a class (used by automated tests).
   function debugJump(ci) {
     S.classIdx = ci;
@@ -1162,6 +1211,7 @@ RCM.Game = (function () {
     specLevels: specLevels, researchCost: researchCost, buyResearch: buyResearch, respecCost: respecCost, respec: respec,
     rpBase: rpBase, rpGain: rpGain, projectSlots: projectSlots, projectRaces: projectRaces, projectCost: projectCost,
     projectOf: projectOf, startProject: startProject, rushProject: rushProject, trackSuit: trackSuit, genAISpec: genAISpec,
-    RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP
+    RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP,
+    ttKey: ttKey, ttRecord: ttRecord, ttGhost: ttGhost, ttSubmit: ttSubmit, TT_DT: TT_DT
   };
 })();

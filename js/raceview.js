@@ -26,6 +26,13 @@ RCM.RaceView = (function () {
     // Drive mode: the player steers one car; the view takes (almost) the whole screen.
     var drive = opts.drive ? race.cars.filter(function (c) { return c.id === opts.drive; })[0] || null : null;
     if (drive) focus = drive;
+    // Solo run: opts.solo = { ghost: { t, dt, d: [], l: [] } | null, title, exit }.
+    var solo = drive && opts.solo ? opts.solo : null;
+    var GHOST_DT = solo && solo.ghost && solo.ghost.dt ? solo.ghost.dt : 0.1, GHOST_MAX = 900;
+    var ghost = solo && solo.ghost && solo.ghost.d && solo.ghost.d.length > 1 ? solo.ghost : null;
+    var rec = solo ? { lap: -1, d: [], l: [], best: null, flash: false } : null;
+    var ghostCar = null, ghostOn = false;
+    if (solo) race._soloRec = rec;
     var speed = 1, paused = false, phase = 'countdown', countdown = 0, lights = 0;
     var overview = false;
     var cam = { x: 0, y: 0, rot: 0, init: false };
@@ -128,7 +135,7 @@ RCM.RaceView = (function () {
       var pad = el('div', 'drive-pad');
       var small = el('div', 'dp-row dp-small');
       var big = el('div', 'dp-row dp-big');
-      if (rules.pits) {
+      if (rules.pits && !solo) {
         var dPit = el('button', 'dp-btn dp-mini', t('PIT'));
         var dMenu = el('div', 'pit-menu dp-pitmenu');
         dPit.onclick = function () {
@@ -156,7 +163,11 @@ RCM.RaceView = (function () {
       };
       small.appendChild(dPow);
       var keys = { l: false, r: false, b: false };
-      function apply() { race.input.steer = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); race.input.brake = keys.b; }
+      // Buttons win over tilt; tilt steers analog when no arrow is held.
+      function apply() {
+        var ks = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+        race.input.steer = ks !== 0 || !tilt.on ? ks : tilt.v; race.input.brake = keys.b;
+      }
       function hold(btn, k) {
         var on = function (e) { e.preventDefault(); keys[k] = true; btn.classList.add('on'); apply(); };
         var off = function (e) { if (e) e.preventDefault(); keys[k] = false; btn.classList.remove('on'); apply(); };
@@ -171,6 +182,7 @@ RCM.RaceView = (function () {
       cwrap.appendChild(pad);
       var onKey = function (e) {
         var down = e.type === 'keydown';
+        if (pgWaiting() && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (down && !e.repeat) pitTap(); return; }
         if (e.key === 'ArrowLeft' || e.key === 'a') keys.l = down;
         else if (e.key === 'ArrowRight' || e.key === 'd') keys.r = down;
         else if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 's') keys.b = down;
@@ -185,10 +197,11 @@ RCM.RaceView = (function () {
         dPow.classList.toggle('on', drive.turboT > 0 || drive.boostT > 0);
         if (rules.energy === 'none') dPow.textContent = t('TURBO') + ' ' + drive.turbo;
       };
-      if (!rules.pits) dPit = null;
+      if (!rules.pits || solo) dPit = null;
       var updateDriveHud = function () {
         var n = race.cars.filter(function (c) { return c.status !== 'dnf'; }).length;
-        dHud.children[0].innerHTML = drive.status === 'dnf' ? t('DNF') : 'P' + drive.pos + '<small>/' + race.cars.length + '</small>';
+        if (solo) updateSoloHud();
+        else dHud.children[0].innerHTML = drive.status === 'dnf' ? t('DNF') : 'P' + drive.pos + '<small>/' + race.cars.length + '</small>';
         dHud.children[1].textContent = t('LAP {0}/{1}', Math.min(race.laps, Math.max(1, drive.lap + 1)), race.laps);
         dHud.children[2].textContent = Math.round(drive.v / race.K * cls.kmh[1] * 0.92) + ' km/h';
         // Slipstream: label + charge bar; slingshot flash when it fires.
@@ -207,11 +220,192 @@ RCM.RaceView = (function () {
         dWarn.classList.toggle('show', !!warn);
         dWarn.textContent = drive.slide > 0.05 ? t('TOO FAST!') : t('BRAKE!');
         if (!driveRunning()) { wrap.classList.add('drive-done'); keys.l = keys.r = keys.b = false; apply(); }
+        if (pg) updatePitGame();
         syncDrive();
         void n;
       };
       opts._driveHud = updateDriveHud;
-      opts._unkey = function () { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); };
+      opts._unkey = function () {
+        window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey);
+        window.removeEventListener('deviceorientation', onOrient); clearTimeout(tilt.timer);
+      };
+
+      // ----- tilt steering (deviceorientation), remembered per device -----
+      var TILT_DEAD = 4, TILT_FULL = 22; // degrees: dead zone, full lock
+      var tilt = { on: false, v: 0, got: false, timer: 0 };
+      var dTilt = el('button', 'dp-btn dp-mini dp-tilt', t('TILT'));
+      dTilt.setAttribute('aria-pressed', 'false');
+      small.appendChild(dTilt);
+      function tiltToast(msg) { try { if (RCM.UI && RCM.UI.toast) RCM.UI.toast(msg, true); } catch (e) { /* ignore */ } }
+      function setTilt(on, store) {
+        tilt.on = on; dTilt.classList.toggle('on', on); dTilt.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (!on) { window.removeEventListener('deviceorientation', onOrient); clearTimeout(tilt.timer); tilt.v = 0; }
+        if (store) { try { localStorage.setItem('rcm_tilt', on ? '1' : '0'); } catch (e) { /* ignore */ } }
+        apply();
+      }
+      function onOrient(e) {
+        if (e.gamma == null && e.beta == null) return;
+        tilt.got = true;
+        var ang = 0;
+        try { ang = screen.orientation && screen.orientation.angle != null ? screen.orientation.angle : (window.orientation || 0); } catch (er) { ang = window.orientation || 0; }
+        var raw = ang === 90 ? (e.beta || 0) : (ang === -90 || ang === 270) ? -(e.beta || 0) : (e.gamma || 0);
+        var a = Math.abs(raw);
+        tilt.v = a < TILT_DEAD ? 0 : (raw > 0 ? 1 : -1) * Math.min(1, (a - TILT_DEAD) / (TILT_FULL - TILT_DEAD));
+        if (tilt.on) apply();
+      }
+      // Listen and wait for real sensor data; no data in time = not available here.
+      function listenTilt(onFail) {
+        tilt.got = false;
+        window.addEventListener('deviceorientation', onOrient);
+        clearTimeout(tilt.timer);
+        tilt.timer = setTimeout(function () { if (alive && tilt.on && !tilt.got) onFail(); }, 1500);
+      }
+      function tiltUnavailable() { setTilt(false, true); tiltToast(t('Tilt steering is not available here. Use the buttons.')); }
+      function startTilt(fromTap) {
+        var DOE = window.DeviceOrientationEvent;
+        if (!DOE) { if (fromTap) tiltUnavailable(); else setTilt(false, true); return; }
+        if (typeof DOE.requestPermission === 'function') {
+          // iOS: permission can only be asked from a tap.
+          if (!fromTap) {
+            setTilt(true, false);
+            listenTilt(function () { setTilt(false, false); tiltToast(t('Tap TILT to steer by tilting your phone.')); });
+            return;
+          }
+          var pr;
+          try { pr = DOE.requestPermission(); } catch (e) { tiltUnavailable(); return; }
+          Promise.resolve(pr).then(function (st) {
+            if (!alive) return;
+            if (st === 'granted') { setTilt(true, true); listenTilt(tiltUnavailable); }
+            else { setTilt(false, true); tiltToast(t('No access to the motion sensor. Steer with the buttons.')); }
+          }, function () { if (alive) tiltUnavailable(); });
+          return;
+        }
+        setTilt(true, fromTap);
+        listenTilt(tiltUnavailable);
+      }
+      dTilt.onclick = function () { A.sfx('click'); if (tilt.on) setTilt(false, true); else startTilt(true); };
+      var tiltPref = false;
+      try { tiltPref = localStorage.getItem('rcm_tilt') === '1'; } catch (e) { /* ignore */ }
+      if (tiltPref) startTilt(false);
+
+      // ----- pit stop timing game (driven car, classes with a pit box) -----
+      var pg = null, pgShown = null, pgHideAt = 0, PG = race.pitGame;
+      function pgWaiting() { return !!pg && drive.status === 'pit' && drive.pitPhase === 2 && drive.pitGame === 'wait'; }
+      function pitTap() {
+        var res = race.command(drive.id, 'pitgame');
+        if (!res) return;
+        A.sfx(res === 'perfect' ? 'overtake' : res === 'miss' ? 'error' : 'click');
+        try { navigator.vibrate && navigator.vibrate(res === 'perfect' ? [20, 30, 20] : 30); } catch (e) { /* ignore */ }
+        updatePitGame();
+      }
+      if (rules.pits && !rules.shield && PG) {
+        pg = el('div', 'pit-game', '<div class="pg-t"></div><div class="pg-bar"><i class="pg-y"></i><i class="pg-g"></i><b class="pg-m"></b></div><button class="pg-stop">' + t('STOP') + '</button>');
+        var pgY = pg.querySelector('.pg-y'), pgG = pg.querySelector('.pg-g');
+        pgY.style.left = (PG.y0 * 100) + '%'; pgY.style.width = ((PG.y1 - PG.y0) * 100) + '%';
+        pgG.style.left = (PG.g0 * 100) + '%'; pgG.style.width = ((PG.g1 - PG.g0) * 100) + '%';
+        var pgStop = pg.querySelector('.pg-stop');
+        pgStop.addEventListener('pointerdown', function (e) { e.preventDefault(); pitTap(); });
+        pgStop.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        cwrap.appendChild(pg);
+      }
+      var updatePitGame = function () {
+        var inPit = drive.status === 'pit' && drive.pitPhase > 0 && drive.pitPhase < 4;
+        var st = drive.pitGame;
+        if (inPit && drive.pitPhase === 1) pgShown = null;
+        if (!inPit && !(pgShown && performance.now() < pgHideAt)) { pg.classList.remove('show'); return; }
+        pg.classList.add('show');
+        var txt = '', pos = 0, live = false;
+        if (drive.pitPhase === 1 && drive.status === 'pit') txt = t('PIT STOP! Get ready...');
+        else if (st === 'wait') { live = true; pos = U.clamp((race.time - drive.pitGameT0) / PG.sweep, 0, 1); txt = t('Tap STOP in the green zone!'); }
+        else if (st) {
+          if (pgShown !== st) { pgShown = st; pgHideAt = performance.now() + 1600; pg.dataset.res = st; }
+          var dd = Math.abs(drive.pitGameD || 0) * race.displayFactor;
+          txt = st === 'perfect' ? t('PERFECT STOP! -{0}s', dd.toFixed(1)) : st === 'miss' ? t('Fumbled! +{0}s', dd.toFixed(1)) : t('Normal stop.');
+          pos = -1;
+        }
+        pg.classList.toggle('live', live);
+        pg.classList.toggle('done', !!st && st !== 'wait');
+        if (!st || st === 'wait') pg.dataset.res = '';
+        pg.firstChild.textContent = txt;
+        var m = pg.querySelector('.pg-m');
+        m.style.display = pos < 0 ? 'none' : '';
+        if (pos >= 0) m.style.left = (pos * 100) + '%';
+      };
+
+      // ----- solo runs (time trial, driven qualifying lap): lap timer, best, ghost -----
+      if (solo) {
+        wrap.classList.add('solo');
+        var ttEl = el('div', 'dh-tt', '<span class="tt-best"></span><span class="tt-delta"></span>');
+        dHud.appendChild(ttEl);
+        var dBest = el('div', 'drive-sling drive-best', t('NEW BEST LAP!')); cwrap.appendChild(dBest);
+        if (solo.title) ticker.textContent = solo.title;
+      }
+      var updateSoloHud = function () {
+        var DF = race.displayFactor;
+        var lapOn = drive.lap >= 0 && drive.status === 'run';
+        var tl = lapOn ? race.time - drive.lapStart : 0;
+        dHud.children[0].textContent = drive.status === 'fin' && rec.best ? U.time(rec.best.t * DF) : U.time(tl * DF);
+        var best = bestLap();
+        ttEl.firstChild.textContent = best ? t('BEST {0}', U.time(best * DF)) : t('BEST --:--.---');
+        var dl = lapOn && ghost ? ghostDelta(drive.d - drive.lap * L, tl) : null;
+        ttEl.lastChild.textContent = dl == null ? '' : (dl < 0 ? '-' : '+') + Math.abs(dl * DF).toFixed(2);
+        ttEl.lastChild.className = 'tt-delta ' + (dl == null ? '' : dl < 0 ? 'fast' : 'slow');
+        if (rec.flash) { rec.flash = false; A.sfx('overtake'); dBest.classList.remove('show'); void dBest.offsetWidth; dBest.classList.add('show'); }
+      };
+    }
+
+    // ---------- solo run: lap recording and ghost ----------
+    function bestLap() {
+      var b = ghost ? ghost.t : null;
+      if (rec && rec.best && (b == null || rec.best.t < b)) b = rec.best.t;
+      return b;
+    }
+    // Time the ghost needed to reach lap distance dRel (null when unknown).
+    function ghostDelta(dRel, tl) {
+      var d = ghost.d, n = d.length;
+      if (dRel <= d[0]) return null;
+      if (dRel >= d[n - 1]) return tl - ghost.t;
+      var lo = 0, hi = n - 1;
+      while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (d[mid] < dRel) lo = mid; else hi = mid; }
+      var u = (dRel - d[lo]) / Math.max(1e-6, d[hi] - d[lo]);
+      return tl - (lo + u) * ghost.dt;
+    }
+    // After every sim step: samples (lap distance, lateral) every GHOST_DT of lap time.
+    function recordStep() {
+      var c = drive;
+      if (c.lap !== rec.lap) {
+        if (rec.lap >= 0 && c.lapTimes.length > rec.lap) {
+          var lt = c.lapTimes[rec.lap];
+          if (!rec.best || lt < rec.best.t) {
+            rec.best = { t: lt, d: rec.d, l: rec.l };
+            if (!ghost || lt < ghost.t) { ghost = { t: lt, dt: GHOST_DT, d: rec.d.slice(), l: rec.l.slice() }; rec.flash = true; }
+          }
+        }
+        rec.lap = c.lap; rec.d = []; rec.l = [];
+      }
+      if (c.lap >= 0 && c.lap < race.laps && c.status === 'run') {
+        var tl = race.time - c.lapStart;
+        while (rec.d.length * GHOST_DT <= tl + 1e-9 && rec.d.length < GHOST_MAX) { rec.d.push(c.d - c.lap * L); rec.l.push(c.lat); }
+      }
+    }
+    function updateGhost() {
+      ghostOn = false;
+      if (!ghost || drive.lap < 0 || drive.lap >= race.laps || drive.status !== 'run') return;
+      var k = (race.time - drive.lapStart) / ghost.dt, n = ghost.d.length;
+      if (k >= n - 1) return;
+      var i = Math.floor(k), u = k - i;
+      if (!ghostCar) {
+        ghostCar = { id: 'ghost', idx: 0, ghost: true, status: 'run', v: 0, lat: 0, d: 0,
+          e: { color: '#cfe8ff', color2: '#6f9fe0', helmet: '#ffffff', name: '' } };
+      }
+      ghostCar.d = drive.lap * L + ghost.d[i] + (ghost.d[i + 1] - ghost.d[i]) * u;
+      ghostCar.lat = ghost.l[i] + (ghost.l[i + 1] - ghost.l[i]) * u;
+      ghostOn = true;
+    }
+    if (solo && solo.exit) {
+      var exitBtn = el('button', 'btn-mini race-exit', t('QUIT'));
+      exitBtn.onclick = function () { A.sfx('click'); stop(); opts.onFinish(race, true); };
+      top.appendChild(exitBtn);
     }
 
     function refreshSpeed() {
@@ -541,8 +735,8 @@ RCM.RaceView = (function () {
         var k = Math.sqrt(Math.abs(fx * sy - fy * sx) / proj.cs);
         var hpx = spr.wid * (BODY_H[cls.vehicle] || 0.4) * k * proj.sn;
         var lift = hover ? (1.2 + Math.sin(race.time * 5 + c.idx) * 0.35) * k * proj.sn : 0;
-        var layers = Math.max(2, Math.min(lowFx ? 14 : 30, Math.round(hpx * d / 0.6)));
-        var alpha = c.status === 'dnf' ? 0.6 : 1;
+        var layers = c.ghost ? 0 : Math.max(2, Math.min(lowFx ? 14 : 30, Math.round(hpx * d / 0.6)));
+        var alpha = c.ghost ? 0.42 : c.status === 'dnf' ? 0.6 : 1;
         if (it.y < fogY) alpha *= U.clamp(it.y / fogY, 0.15, 1);
         hg.globalAlpha = alpha;
         hg.imageSmoothingEnabled = true;
@@ -928,6 +1122,19 @@ RCM.RaceView = (function () {
       // Cars.
       vis.sort(function (a, b) { return (a.status === 'dnf' ? 0 : 1) - (b.status === 'dnf' ? 0 : 1); });
       cars3d = tiltNow && proj ? vis.slice() : null;
+      // Ghost of the best lap: a translucent car replaying the recorded line.
+      var gh = ghostOn ? ghostCar : null;
+      if (gh) {
+        carPos(gh, gh._p || (gh._p = {})); gh._ang = gh._p.a;
+        if (!inView(gh._p.x, gh._p.y)) gh = null;
+      }
+      if (cars3d && gh) cars3d.unshift(gh);
+      else if (gh) {
+        var gsp = sprite(gh);
+        g.save(); g.translate(gh._p.x, gh._p.y); g.rotate(gh._ang); g.globalAlpha = 0.42;
+        g.drawImage(gsp.img, -gsp.len / 2, -gsp.wid / 2, gsp.len, gsp.wid);
+        g.restore(); g.globalAlpha = 1;
+      }
       if (!cars3d) vis.forEach(function (c) {
         var spr = sprite(c);
         g.save(); g.translate(c._p.x, c._p.y);
@@ -1132,6 +1339,10 @@ RCM.RaceView = (function () {
         hg.beginPath(); hg.arc(x, y, s2 / 2, 0, Math.PI * 2); hg.fill();
         if (c === focus) { hg.strokeStyle = '#ffffff'; hg.lineWidth = d; hg.beginPath(); hg.arc(x, y, s2, 0, Math.PI * 2); hg.stroke(); }
       });
+      if (ghostOn && ghostCar && ghostCar._p) {
+        hg.fillStyle = 'rgba(190,225,255,0.6)';
+        hg.beginPath(); hg.arc(mx + mini.ox + ghostCar._p.x * mini.scale, my + mini.oy + ghostCar._p.y * mini.scale, 1.8 * d, 0, Math.PI * 2); hg.fill();
+      }
       hg.globalAlpha = 1;
     }
 
@@ -1218,7 +1429,7 @@ RCM.RaceView = (function () {
       } else if (phase === 'race' && !paused) {
         acc += dt * speed;
         var steps = 0;
-        while (acc >= 1 / 60 && steps < 12) { race.step(1 / 60); acc -= 1 / 60; steps++; }
+        while (acc >= 1 / 60 && steps < 12) { race.step(1 / 60); acc -= 1 / 60; steps++; if (rec) recordStep(); }
         if (steps >= 12) acc = 0;
         autoRadio();
         processEvents(false);
@@ -1229,6 +1440,7 @@ RCM.RaceView = (function () {
           finishUI();
         }
       }
+      if (rec) { updateGhost(); race._ghostOn = ghostOn; }
       render(paused || phase !== 'race' ? 0 : dt * speed, dt);
       boardT -= dt;
       if (boardT <= 0) { updateBoard(); boardT = 0.2; }
@@ -1241,6 +1453,17 @@ RCM.RaceView = (function () {
       closePrompt();
       updateBoard();
       A.engineUpdate(0, false);
+      if (solo) {
+        // Solo run: show the best lap of this run instead of a race result.
+        var bl = rec.best ? U.time(rec.best.t * race.displayFactor) : '--:--.---';
+        bannerEl.innerHTML = '<div class="flag"></div><div>' + t('LAP {0}', bl) + '</div>';
+        bannerEl.classList.add('show');
+        A.sfx('flag');
+        var sb = el('button', 'btn big race-results-btn', t('CONTINUE') + ' &#9654;');
+        sb.onclick = function () { A.sfx('click'); stop(); opts.onFinish(race, false); };
+        controls.innerHTML = ''; controls.appendChild(sb);
+        return;
+      }
       var res = race.results();
       var best = res.filter(function (r) { return r.isPlayer && !r.dnf; }).map(function (r) { return r.pos; });
       var b = best.length ? Math.min.apply(null, best) : 99;

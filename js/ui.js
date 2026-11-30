@@ -346,6 +346,7 @@ RCM.UI = (function () {
       const tr = RCM.Track.get(s.classIdx, ev.track);
       const ready = G.seatsFilled();
       const wx = c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Dry');
+      const ttr = G.ttRecord(G.ttKey(s.classIdx, ev.track));
       html += `<div class="card race-card hero has-bg" style="${bgStyle(s.classIdx)}">
         <div class="rc-head"><span>${T('ROUND {0}/{1}', s.raceIdx + 1, s.calendar.length)}</span><span>${c.name}</span></div>
         <div class="rc-body">
@@ -356,10 +357,12 @@ RCM.UI = (function () {
             <div>${wx}${ev.night ? ' &middot; &#127769; ' + T('Night') : ''}</div>
             <div class="xs" role="button" data-act="goSub" data-tab="car" data-k="research">${suitLine(ev)}</div>
             <div class="muted xs">${ruleTags(c)}</div>
+            ${ttr ? `<div class="xs tt-line">&#9201; ${T('Best lap: {0}', U.time(ttr.best * RCM.Sim.DISPLAY_FACTOR))}</div>` : ''}
           </div>
         </div>
         ${specialBanner(ev)}
-        ${ready ? `<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>` : `<button class="btn big warn" data-act="goSub" data-tab="team" data-k="market">${T('HIRE 2 DRIVERS FIRST')}</button>`}
+        ${ready ? `<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>
+          <button class="btn alt tt-btn" data-act="timeTrial">&#9201; ${T('TIME TRIAL')}</button>` : `<button class="btn big warn" data-act="goSub" data-tab="team" data-k="market">${T('HIRE 2 DRIVERS FIRST')}</button>`}
       </div>`;
     }
     if (s.rd) {
@@ -850,6 +853,21 @@ RCM.UI = (function () {
       <div class="muted xs">${T('Drive yourself: steer with the arrows, brake before corners. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.')}</div></div>`;
   }
 
+  // Solo drive run (time trial, driven qualifying lap) in the race view: one car,
+  // dry track, Medium tyres, the practice speed scale. o = { entry, track, laps,
+  // ghost, title, exit, night }; done(race, aborted).
+  const TT_LAPS = 3;
+  function runSolo(o, done) {
+    const s = S();
+    const e = Object.assign({}, o.entry, { manual: true, tyre: 'M', plan: null });
+    const race = RCM.Sim.create({ classIdx: s.classIdx, track: o.track, laps: o.laps, raceSeconds: 60, entries: [e], seed: (Math.random() * 1e9) | 0,
+      weather: { type: 'dry' }, solo: true, K: RCM.Sim.practiceK(o.track, s.classIdx) });
+    current = 'race';
+    renderTop();
+    screenEl.className = 'screen screen-race';
+    RCM.RaceView.start(screenEl, { race: race, night: !!o.night, drive: e.id, solo: { ghost: o.ghost || null, title: o.title, exit: !!o.exit }, onFinish: done });
+  }
+
   SCREENS.quali = function () {
     const s = S(), c = G.cls();
     let html = `<div class="card"><h3>${icon('flag', 'h')}${T(weekend.grid ? 'QUALIFYING RESULT' : 'QUALIFYING')}</h3><div class="weather-now">${weatherLine(c, weekend.weather)}</div>`;
@@ -857,7 +875,12 @@ RCM.UI = (function () {
       html += `<div class="grid-list cols2" style="grid-template-rows:repeat(${Math.ceil(weekend.grid.length / 2)},auto)">${weekend.grid.map((e, i) => `<div class="tr ${e.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${e.color}"></span><span class="n">${esc(e.name)}</span></div>`).join('')}</div></div>`;
       [0, 1].forEach((k) => {
         const d = s.drivers[k], e = weekend.grid.find((x) => x.id === d.id);
-        const msg = e.qmode === 'push' ? (e.qMistake ? '<span class="neg">' + T('Push lap: mistake! Lost time.') + '</span>' : '<span class="pos">' + T('Push lap: nailed it!') + '</span>') : T('Safe lap, clean and tidy.');
+        let msg = e.qmode === 'push' ? (e.qMistake ? '<span class="neg">' + T('Push lap: mistake! Lost time.') + '</span>' : '<span class="pos">' + T('Push lap: nailed it!') + '</span>') : T('Safe lap, clean and tidy.');
+        if (weekend.qTimes && weekend.qDriven === d.id) {
+          const DF = RCM.Sim.DISPLAY_FACTOR, my = weekend.qTimes[d.id], pole = weekend.qTimes[weekend.grid[0].id];
+          msg = '&#127918; ' + T('Your lap: {0}', isFinite(my) ? U.time(my * DF) : '--:--.---') + (weekend.grid[0].id === d.id ? ' &middot; <span class="pos">' + T('POLE!') + '</span>'
+            : ' &middot; ' + T('Pole: {0} ({1})', U.time(pole * DF), isFinite(my) ? U.gap((my - pole) * DF) : '-'));
+        }
         html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`)}<div class="xs">${msg}</div></div>`;
       });
       html += hasStrategy(c) ? `<button class="btn big" data-act="toStrategy">${T('RACE STRATEGY')} &#9654;</button>`
@@ -865,12 +888,15 @@ RCM.UI = (function () {
       return html;
     }
     html += `<div class="muted xs">${T('One flying lap each. A push lap is faster on average, but a mistake costs a lot.')}</div></div>`;
+    html += drivePick();
     [0, 1].forEach((k) => {
       const d = s.drivers[k], p = weekend.prep[k];
       const risk = Math.round(RCM.Sim.pushRisk(d) * 100);
+      const canDrive = weekend.drive === k, driving = canDrive && p.qmode === 'drive';
       html += `<div class="card prep">${driverHead(d)}
-        <div class="seg">${[['safe', 'SAFE LAP'], ['push', 'PUSH LAP']].map(([v, l]) => `<button class="${p.qmode === v ? 'on' : ''}" data-act="qmode" data-k="${k}" data-v="${v}">${T(l)}</button>`).join('')}</div>
-        <div class="xs muted">${T('Mistake risk on a push lap: ~{0}%', risk)}</div></div>`;
+        <div class="seg">${[['safe', 'SAFE LAP'], ['push', 'PUSH LAP']].map(([v, l]) => `<button class="${p.qmode === v || (v === 'safe' && p.qmode === 'drive' && !canDrive) ? 'on' : ''}" data-act="qmode" data-k="${k}" data-v="${v}">${T(l)}</button>`).join('')}</div>
+        ${canDrive ? `<button class="btn small q-drive ${driving ? 'on' : 'alt'}" data-act="qmode" data-k="${k}" data-v="drive">&#127918; ${T('DRIVE THE LAP')}</button>` : ''}
+        <div class="xs muted">${driving ? T('You drive one flying lap alone. Your time decides your grid slot.') : T('Mistake risk on a push lap: ~{0}%', risk)}</div></div>`;
     });
     html += `<button class="btn big" data-act="doQuali">${T('GO QUALIFYING')} &#9201;</button>`;
     return html;
@@ -949,7 +975,7 @@ RCM.UI = (function () {
     let html = `<div class="card debrief"><h3>${icon('gear', 'h')}${T('STRATEGY DEBRIEF')}</h3>`;
     mine.forEach((r) => {
       const dv = r.setupDev || { w: 0, g: 0, u: 0 };
-      html += `<div class="db-drv"><div class="db-head"><b>${esc(r.name)}</b><span class="muted xs">${r.dnf ? T(r.dnf) : 'P' + r.pos} &middot; ${T('grid P{0}', r.grid)}${r.qmode === 'push' ? ' &middot; ' + T('push lap') : ''}</span></div>
+      html += `<div class="db-drv"><div class="db-head"><b>${esc(r.name)}</b><span class="muted xs">${r.dnf ? T(r.dnf) : 'P' + r.pos} &middot; ${T('grid P{0}', r.grid)}${r.qmode === 'push' ? ' &middot; ' + T('push lap') : r.qmode === 'drive' ? ' &middot; ' + T('driven lap') : ''}</span></div>
         <div class="db-setup">${DIMS.map((dim) => {
           const sc = setupScore(dv[dim]);
           const arrow = sc >= 90 ? '&#10003;' : dv[dim] < 0 ? '&#9650;' : '&#9660;';
@@ -1280,10 +1306,51 @@ RCM.UI = (function () {
       const s = S();
       const wetStart = weekend.weather.type === 'wet' || weekend.weather.type === 'drying';
       const b = G.buildEntries({ 0: weekend.prep[0], 1: weekend.prep[1], wetStart: wetStart }, weekend.seed);
-      weekend.track = b.track;
+      weekend.track = b.track; weekend.qTimes = null; weekend.qDriven = null;
+      const reverse = s.calendar[s.raceIdx].special === 'reverse';
+      const dk = weekend.drive;
+      if (dk != null && dk >= 0 && s.drivers[dk] && weekend.prep[dk].qmode === 'drive') {
+        // The player drives this car's flying lap; the lap time sets its grid slot.
+        const did = s.drivers[dk].id, entry = b.entries.find((e) => e.id === did);
+        runSolo({ entry: entry, track: b.track, laps: 1, ghost: G.ttGhost(G.ttKey()), title: T('QUALIFYING: one flying lap. Go!') }, (r) => {
+          const rec = r._soloRec, lap = rec && rec.best ? rec.best.t : Infinity;
+          const q = RCM.Sim.qualiGrid(b.entries, b.track, s.classIdx, weekend.seed, did, lap);
+          entry.qmode = 'drive';
+          weekend.grid = q.grid; weekend.qTimes = q.times; weekend.qDriven = did;
+          if (reverse) weekend.grid.reverse();
+          A.playMusic('garage');
+          show('quali');
+        });
+        return;
+      }
       weekend.grid = RCM.Sim.gridOrder(b.entries, b.track, s.classIdx, weekend.seed);
-      if (s.calendar[s.raceIdx].special === 'reverse') weekend.grid.reverse();
+      if (reverse) weekend.grid.reverse();
       render(); screenEl.scrollTop = 0;
+    },
+    timeTrial: () => {
+      const s = S();
+      if (!G.seatsFilled()) return;
+      A.sfx('go');
+      const ev = s.calendar[s.raceIdx], ps = G.practiceState();
+      const k = s.lastDrive != null && s.lastDrive >= 0 && s.drivers[s.lastDrive] ? s.lastDrive : 0;
+      const b = G.buildEntries({ 0: ps.prep[0], 1: ps.prep[1] }, 1);
+      const entry = b.entries.find((e) => e.id === s.drivers[k].id);
+      const key = G.ttKey(s.classIdx, ev.track);
+      runSolo({ entry: entry, track: b.track, laps: TT_LAPS, ghost: G.ttGhost(key), night: ev.night, exit: true,
+        title: T('TIME TRIAL: {0} laps, beat your best!', TT_LAPS) }, (r) => {
+        const rec = r._soloRec, best = rec && rec.best;
+        const out = best ? G.ttSubmit(best.t, best, key) : null;
+        A.playMusic('garage');
+        show('hq');
+        const DF = RCM.Sim.DISPLAY_FACTOR, laps = r.cars[0].lapTimes;
+        if (!laps.length) return;
+        modal(`<h2>&#9201; ${T('TIME TRIAL')}</h2>
+          <div class="grid-list">${laps.map((x, i) => `<div class="tr ${best && x === best.t ? 'me' : ''}"><span class="p">${i + 1}</span><span class="n">${T('Lap {0}', i + 1)}</span><span class="g">${U.time(x * DF)}</span></div>`).join('')}</div>
+          <p class="center">${out && out.record ? '<b class="pos">' + T('NEW BEST LAP!') + '</b>' + (out.prev ? ' ' + T('{0} faster than before.', U.gap((out.prev - best.t) * DF).slice(1) + 's') : '')
+            : T('Best lap stays {0}.', U.time((out && out.prev ? out.prev : best.t) * DF))}</p>
+          ${out && out.rp ? `<p class="center pos">${T('The engineers learned something: +{0} research points.', out.rp)}</p>` : ''}
+          <button class="btn big" data-act="closeModal">${T('OK')}</button>`);
+      });
     },
     toStrategy: () => { A.sfx('click'); show('strategy'); },
     plan: (el) => {
@@ -1300,7 +1367,12 @@ RCM.UI = (function () {
       p.lap = U.clamp(cur + +el.dataset.d, 1, c.laps - (p.stops === 2 ? 2 : 1));
       G.save(); render();
     },
-    drivePick: (el) => { A.sfx('click'); weekend.drive = +el.dataset.k; S().lastDrive = weekend.drive; G.save(); render(); },
+    drivePick: (el) => {
+      A.sfx('click'); weekend.drive = +el.dataset.k; S().lastDrive = weekend.drive;
+      // Only the car you drive can have its qualifying lap driven by you.
+      weekend.prep.forEach((p, i) => { if (p.qmode === 'drive' && i !== weekend.drive) p.qmode = 'safe'; });
+      G.save(); render();
+    },
     tyre: (el) => { A.sfx('click'); weekend.prep[+el.dataset.k].tyre = el.dataset.t; render(); },
     startRace: () => {
       A.sfx('click');
