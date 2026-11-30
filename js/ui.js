@@ -235,27 +235,29 @@ RCM.UI = (function () {
     return pos === 2 ? 1 : pos === 3 ? 0 : -1;
   }
   function trophyImg(k, cls) { return k >= 0 ? `<img class="trophy ${cls || ''}" src="${UI_ART.trophy[k]}" alt="" draggable="false">` : ''; }
-  // Painted portrait sheet (tools/prep-portraits.py): 4x4 cells, index = row*4 + col.
-  // 0-3 kids, 4-7 teens, 8-11 adult drivers, 12 old engineer, 13 old mechanic, 14 sci-fi pilot, 15 team principal.
-  // If the sheet fails to load, the old pixel strip (art/portraits.jpg) is drawn instead.
-  const PORTRAIT_SHEET = 'art/ui/portraits-hd.webp';
+  // Painted portrait sheets (tools/prep-portraits.py): 4x4 cells each, index = row*4 + col.
+  //  h = the original mixed sheet, f = 16 female faces, m = 16 male faces.
+  //  f and m: row 0 kids, row 1 teens, row 2 adults, row 3 older staff.
+  //  h: 0-3 kids, 4-7 teens, 8-11 adults, 12-13 older men, 14 sci-fi pilot, 15 older woman.
+  // If any sheet fails to load, the old pixel strip (art/portraits.jpg) is drawn instead.
+  const SHEET_URL = { h: 'art/ui/portraits-hd.webp', f: 'art/ui/portraits-f.webp', m: 'art/ui/portraits-m.webp' };
+  // gender -> age band -> [sheet, index] list (band 0 kids, 1 teens, 2 adults, 3 older)
+  const FACES = { f: [[], [], [], []], m: [[], [], [], []] };
+  [['f', 'f'], ['m', 'm']].forEach(([sh, g]) => { for (let i = 0; i < 16; i++) FACES[g][i >> 2].push([sh, i]); });
+  // tags of the original mixed sheet
+  [[0, 'f', 0], [1, 'm', 0], [2, 'f', 0], [3, 'm', 0], [4, 'f', 1], [5, 'm', 1], [6, 'f', 1], [7, 'm', 1], [8, 'm', 2], [9, 'f', 2], [10, 'm', 2], [11, 'f', 2],
+    [12, 'm', 3], [13, 'm', 3], [15, 'f', 3]].forEach(([i, g, band]) => FACES[g][band].push(['h', i]));
+  const SCIFI = ['h', 14];
   let paintedOK = true;
   (function () {
-    const im = new Image();
-    im.onerror = () => { paintedOK = false; if (screenEl && current && current !== 'race') render(); };
-    im.src = PORTRAIT_SHEET;
+    Object.keys(SHEET_URL).forEach((k) => {
+      const im = new Image();
+      im.onerror = () => { const was = paintedOK; paintedOK = false; if (was && screenEl && current && current !== 'race') render(); };
+      im.src = SHEET_URL[k];
+    });
   })();
   // Pixel strip: 0 kid, 1 old mechanic, 2 engineer, 3 young woman, 4 helmeted driver, 5 sci-fi helmet, 6-15 adults (7/11/15 old).
-  function portraitPool(age, staff, painted) {
-    if (painted) {
-      if (staff) return [12, 13, 15, 10, 8];
-      if (age == null) return [12, 13, 15, 10];
-      if (age < 14) return [0, 1, 2, 3];
-      if (age < 18) return [4, 5, 6, 7, 1, 3];
-      if (age < 30) return [4, 5, 6, 7, 8, 9, 10, 11];
-      if (age < 45) return [8, 9, 10, 11].concat(G.state && G.state.classIdx >= 12 ? [14] : []);
-      return [8, 10, 12, 13, 15];
-    }
+  function pixelPool(age, staff) {
     let pool;
     if (staff || age == null) pool = [1, 2, 7, 8, 9, 10, 11, 12, 13, 14, 15];
     else if (age < 15) pool = [0, 4];
@@ -271,19 +273,42 @@ RCM.UI = (function () {
     for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
     return h >>> 0;
   }
-  // Deterministic per person (no saved state). Drivers of the player's own team never share a face when avoidable.
-  function portrait(key, size, age, staff) {
-    const sz = size || 48, painted = paintedOK;
-    const pool = portraitPool(age, staff, painted);
-    let start = faceHash(key) % pool.length, idx = pool[start];
-    const own = G.state && G.state.drivers;
-    if (painted && !staff && own && own[1] && String(own[1].id || own[1].first + own[1].last) === String(key) && own[0]) {
-      const k0 = String(own[0].id || own[0].first + own[0].last);
-      const p0 = portraitPool(own[0].age, false, true), i0 = p0[faceHash(k0) % p0.length];
-      for (let i = 0; i < pool.length && idx === i0; i++) idx = pool[(start + 1 + i) % pool.length];
+  const ageBand = (age) => age == null ? 3 : age < 14 ? 0 : age < 18 ? 1 : age < 45 ? 2 : 3;
+  // Gender of a first name: 'f', 'm' or 'n' (neutral / unknown).
+  function genderOf(first) {
+    const g = D.FIRST_GENDER && D.FIRST_GENDER[String(first || '').split(' ')[0]];
+    return g || 'n';
+  }
+  // Candidate faces [sheet, index] for a person. Neutral names may use either gender's faces.
+  function facePool(first, age, h) {
+    const gd = genderOf(first), band = ageBand(age);
+    const g = gd === 'n' ? ((h >>> 9) & 1 ? 'f' : 'm') : gd;
+    let pool = FACES[g][band];
+    // the sci-fi pilot: adult drivers only, top classes
+    if (age != null && band === 2 && G.state && G.state.classIdx >= 13) pool = pool.concat([SCIFI]);
+    return pool;
+  }
+  // Deterministic per person (no saved state): gender from the first name, age band from the age, face from the id hash.
+  function faceFor(key, age, first) {
+    const h = faceHash(key), pool = facePool(first, age, h);
+    return { pool, start: h % pool.length, face: pool[h % pool.length] };
+  }
+  // Drivers of the player's own team never share a face when avoidable.
+  function portrait(key, size, age, staff, first) {
+    const sz = size || 48;
+    if (!paintedOK) {
+      const pool = pixelPool(age, staff), idx = pool[faceHash(key) % pool.length];
+      return `<span class="portrait" style="--ps:${sz}px;background-image:url(art/portraits.jpg);background-position:${-idx * sz}px 0"></span>`;
     }
-    if (painted) return `<span class="portrait hd" style="--ps:${sz}px;background-image:url(${PORTRAIT_SHEET});background-position:${-(idx % 4) * sz}px ${-Math.floor(idx / 4) * sz}px"></span>`;
-    return `<span class="portrait" style="--ps:${sz}px;background-image:url(art/portraits.jpg);background-position:${-idx * sz}px 0"></span>`;
+    const f = faceFor(key, staff ? null : age, first);
+    let face = f.face;
+    const own = G.state && G.state.drivers;
+    if (!staff && own && own[1] && own[0] && String(own[1].id || own[1].first + own[1].last) === String(key)) {
+      const f0 = faceFor(own[0].id || own[0].first + own[0].last, own[0].age, own[0].first).face;
+      for (let i = 0; i < f.pool.length && face[0] === f0[0] && face[1] === f0[1]; i++) face = f.pool[(f.start + 1 + i) % f.pool.length];
+    }
+    const idx = face[1];
+    return `<span class="portrait hd" style="--ps:${sz}px;background-image:url(${SHEET_URL[face[0]]});background-position:${-(idx % 4) * sz}px ${-Math.floor(idx / 4) * sz}px"></span>`;
   }
 
   // ---------- daily challenge card (title screen and HQ) ----------
@@ -403,7 +428,7 @@ RCM.UI = (function () {
 
   // portrait with the helmet colour as a small badge
   function face(d, size) {
-    return `<span class="face">${portrait(d.id || d.first + d.last, size, d.age)}<span class="helmet sm" style="background:${d.helmet}"></span></span>`;
+    return `<span class="face">${portrait(d.id || d.first + d.last, size, d.age, false, d.first)}<span class="helmet sm" style="background:${d.helmet}"></span></span>`;
   }
   function potStars(d) { return stars(Math.round(U.clamp((d.potential - G.cls().tier + 20) / 8, 1, 5)), 5); }
   // Personality chips. hot: trait ids that matter right now (highlighted).
@@ -670,12 +695,12 @@ RCM.UI = (function () {
       D.STAFF_ROLES.forEach((role) => {
         const st = s.staff[role.id], open = openStaff === role.id;
         html += `<div class="card staff ${open ? 'open' : ''}">
-          <div class="staff-row">${st ? portrait(st.id || st.name, 40, null, true) : ''}
+          <div class="staff-row">${st ? portrait(st.id || st.name, 40, null, true, st.name) : ''}
             <div class="grow"><b>${T(role.name)}</b><div class="xs">${st ? esc(st.name) + ' ' + stars(st.rating, 10) : '-'}</div><div class="muted xs">${T(role.desc)}</div></div>
             <div class="right"><div class="muted xs">${st ? T('{0}/race', money(G.staffSalary(st))) : ''}</div><button class="btn-mini" data-act="staffToggle" data-role="${role.id}">${open ? T('CLOSE') : T('CANDIDATES')}</button></div>
           </div>
           ${open ? (s.staffMarket[role.id] || []).map((x) => `
-            <div class="cand">${portrait(x.id || x.name, 36, null, true)}<span class="grow">${esc(x.name)} ${stars(x.rating, 10)}<br><span class="muted xs">${T('{0}/race', money(G.staffSalary(x)))} &middot; ${T('fee {0}', money(G.staffSalary(x) * 3))}</span></span>
+            <div class="cand">${portrait(x.id || x.name, 36, null, true, x.name)}<span class="grow">${esc(x.name)} ${stars(x.rating, 10)}<br><span class="muted xs">${T('{0}/race', money(G.staffSalary(x)))} &middot; ${T('fee {0}', money(G.staffSalary(x) * 3))}</span></span>
             <button class="btn-mini" data-act="hireStaff" data-role="${role.id}" data-id="${x.id}">${T('HIRE')}</button></div>`).join('') : ''}
         </div>`;
       });
@@ -2186,5 +2211,5 @@ RCM.UI = (function () {
     }
   }
 
-  return { init: init, show: show, render: render, toast: toast, showEvent: showEvent };
+  return { init: init, show: show, render: render, toast: toast, showEvent: showEvent, faceFor: faceFor, faceTables: { FACES: FACES, SCIFI: SCIFI, genderOf: genderOf, ageBand: ageBand } };
 })();

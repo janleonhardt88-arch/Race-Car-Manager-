@@ -105,3 +105,11 @@ Sonstiges
 - Rennansicht: Abkürzungs-Reihe (6 Tasten) mit größerer Schrift in der Abk.-Taste, kleinere Schrift bei den Modus-Tasten; Wettertext in der Kopfzeile fällt auf das reine Symbol zurück, wenn der Platz nicht reicht.
 - Test: `node tools/pkgdtest.js <ordner>`.
 - Offen: Mitarbeiter haben nur 5 Gesichter, bei vier Kandidaten kommen Doppelte vor. Die Porträts sind nicht nach Geschlecht des Namens gewählt.
+
+## Paket E: Porträts passend zum Vornamen
+
+- Zwei neue gemalte Bögen (4x4, Zeile 0 Kinder, 1 Teenager, 2 Erwachsene, 3 ältere Mitarbeiter): `art/src/hd2/portraits-f.jpg` (16 Frauen/Mädchen) und `portraits-m.jpg` (16 Männer/Jungs), mit Gemini erzeugt (art/src ist nicht im Git). `tools/prep-portraits.py` schneidet sie zu `art/ui/portraits-f.webp` und `portraits-m.webp` (160-px-Zellen). Beim F-Bogen werden die schwachen Kachelhintergründe per Flood-Fill auf die Hintergrundfarbe gesetzt.
+- Die 16 alten Gesichter sind nach Geschlecht/Alter getaggt und bleiben im Pool (`FACES` in `js/ui.js`); der Sci-Fi-Pilot nur für Erwachsene (18-44) ab Klasse 13.
+- `D.FIRST_GENDER` (js/data.js) ordnet jeden Vornamen aus `FIRST` f/m/n zu (n: Kai, Yuki, Juno, Wren nehmen je nach ID-Hash einen der beiden Pools). `portrait(key, size, age, staff, first)` wählt Geschlechts-Pool + Altersband (<14, <18, <45, älter; Mitarbeiter immer älteres Band) + ID-Hash. Kein neuer Spielstand. Die zwei eigenen Fahrer teilen nie ein Gesicht. Schlägt eines der drei Bilder fehl, wird der alte Pixelstreifen genutzt.
+- Cache `rcm-v27`. Test: `node tools/pkgetest.js <ordner>`.
+- Offen: keine Vermeidung gleicher Nachbargesichter in Listen (würde das Gesicht von der Listenposition abhängig machen). Der Männer-Bogen hat wenig Hauttonvielfalt und sehr ähnliche Teenager; F-Bogen Zeile 3 Spalte 1 hat einen kleinen Helmrest am oberen Rand.

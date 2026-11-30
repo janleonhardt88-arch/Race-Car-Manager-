@@ -154,6 +154,14 @@ RCM.D = (function () {
     'Jonas', 'Yuki', 'Mateo', 'Freya', 'Oscar', 'Lara', 'Felix', 'Anya', 'Diego', 'Elsa', 'Nico', 'Isla', 'Theo', 'Maya', 'Ravi', 'Chloe',
     'Bruno', 'Amara', 'Sven', 'Keiko', 'Pablo', 'Greta', 'Omar', 'Hana', 'Marco', 'Vera', 'Axel', 'Juno', 'Dante', 'Tilda', 'Kenji', 'Rosa',
     'Bjorn', 'Lucia', 'Arlo', 'Nadia', 'Emil', 'Priya', 'Otto', 'Selma', 'Igor', 'Wren', 'Caspar', 'Dina'];
+  // Apparent gender of each first name, used to pick a matching painted portrait (js/ui.js).
+  // 'f' female, 'm' male, 'n' neutral (either pool, chosen by the person's id hash).
+  var FIRST_GENDER = {
+    Max: 'm', Lena: 'f', Kai: 'n', Sofia: 'f', Tom: 'm', Mia: 'f', Luca: 'm', Ava: 'f', Finn: 'm', Nora: 'f', Leo: 'm', Emma: 'f', Hugo: 'm', Zoe: 'f', Rico: 'm', Ines: 'f',
+    Jonas: 'm', Yuki: 'n', Mateo: 'm', Freya: 'f', Oscar: 'm', Lara: 'f', Felix: 'm', Anya: 'f', Diego: 'm', Elsa: 'f', Nico: 'm', Isla: 'f', Theo: 'm', Maya: 'f', Ravi: 'm', Chloe: 'f',
+    Bruno: 'm', Amara: 'f', Sven: 'm', Keiko: 'f', Pablo: 'm', Greta: 'f', Omar: 'm', Hana: 'f', Marco: 'm', Vera: 'f', Axel: 'm', Juno: 'n', Dante: 'm', Tilda: 'f', Kenji: 'm', Rosa: 'f',
+    Bjorn: 'm', Lucia: 'f', Arlo: 'm', Nadia: 'f', Emil: 'm', Priya: 'f', Otto: 'm', Selma: 'f', Igor: 'm', Wren: 'n', Caspar: 'm', Dina: 'f'
+  };
   var LAST = ['Speedwell', 'Throttleton', 'Kowalski', 'Gearhart', 'Rossi', 'Lindqvist', 'Nakamura', 'Fernandes', 'Brakeman', 'Okafor',
     'Vettori', 'Pitstopoulos', 'Schumann', 'Apexton', 'Drifter', 'Moreau', 'Hakkinen', 'Castillo', 'Burnout', 'Novak', 'Sato', 'Weber',
     'Laptime', 'Duval', 'Petrov', 'Kerbside', 'Oversteer', 'Fontaine', 'Marquez', 'Van Dijk', 'Bianchi', 'Tanaka', 'Kowal', 'Revsworth',
@@ -293,7 +301,7 @@ RCM.D = (function () {
   var TEAM_COLORS = ['#e8443a', '#3f8de0', '#f2c94c', '#3fbf6a', '#b04fe0', '#ff8c2a', '#2ad4d4', '#ff5fa2', '#9aa4b0', '#7a4f2a', '#f0f0f0', '#4a4ae0'];
 
   return {
-    CLASSES: CLASSES, TRACK_NAMES: TRACK_NAMES, FIRST: FIRST, LAST: LAST, TEAM_PARTS: TEAM_PARTS,
+    CLASSES: CLASSES, TRACK_NAMES: TRACK_NAMES, FIRST: FIRST, FIRST_GENDER: FIRST_GENDER, LAST: LAST, TEAM_PARTS: TEAM_PARTS,
     SPONSOR_NAMES: SPONSOR_NAMES, TYRES: TYRES, PARTS: PARTS, FACILITIES: FACILITIES, FACILITY_MAX: FACILITY_MAX,
     STAFF_ROLES: STAFF_ROLES, SPECIALS: SPECIALS, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS, TRAITS: TRAITS, DIFFS: DIFFS
   };
