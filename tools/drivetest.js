@@ -16,15 +16,29 @@ const F = require('./flow');
   await p.click('[data-act=startRace]');
   await p.waitForTimeout(4500);
   // Simple driver: brake on warning, steer back to centre.
-  const t0 = Date.now();
-  let shot = false;
-  while (Date.now() - t0 < 25000) {
-    const st = await p.evaluate(() => { const r = RCM.RaceView.race(); const c = r.cars.find((x) => x.e.manual); return { lat: c.lat, warn: c.adv != null && c.v > c.adv, done: r.done }; });
+  // Simple driver in the page: brake when too fast, tuck in behind the car ahead,
+  // pull out once the slipstream is charged.
+  await p.evaluate(() => {
+    const r = RCM.RaceView.race(), c = r.cars.find((x) => x.e.manual), L = r.track.length;
+    let side = 1;
+    window._bot = setInterval(() => {
+      r.input.brake = c.adv != null && c.v > c.adv * 1.03;
+      let ah = null, g0 = 1e9;
+      r.cars.forEach((o) => { if (o === c || o.status !== 'run') return; const g = ((o.d - c.d) % L + L) % L; if (g > 0 && g < 70 && g < g0) { g0 = g; ah = o; } });
+      let tgt = 0;
+      if (ah) { if ((c.sling || 0) > 0.6 || g0 < 16) { if (Math.abs(c.lat - ah.lat) < 0.75) side = ah.lat > 0 ? -1 : 1; tgt = Math.max(-1, Math.min(1, ah.lat + side * 0.95)); } else tgt = ah.lat; }
+      r.input.steer = Math.max(-1, Math.min(1, (tgt - c.lat) * 3));
+    }, 16);
+  });
+  let n = 0;
+  for (let i = 0; i < 250; i++) {
+    const st = await p.evaluate(() => { const r = RCM.RaceView.race(); const c = r.cars.find((x) => x.e.manual); return { draft: c.draft, sling: c.sling || 0, slingT: c.slingT || 0, done: r.done || c.status !== 'run' }; });
     if (st.done) break;
-    await p.evaluate((st) => { const r = RCM.RaceView.race(); r.input.brake = st.warn; r.input.steer = Math.max(-1, Math.min(1, -st.lat * 2)); }, st);
-    if (!shot && Date.now() - t0 > 6000) { await p.screenshot({ path: out + '/d2-drive.png' }); shot = true; }
+    if (n === 0 && st.draft > 0.6 && st.sling > 0.3) { await p.screenshot({ path: out + '/d2-draft.png' }); n = 1; }
+    if (n === 1 && st.slingT > 0.5) { await p.screenshot({ path: out + '/d2-sling.png' }); n = 2; }
     await p.waitForTimeout(100);
   }
+  await p.evaluate(() => clearInterval(window._bot));
   // Hold the right button for a moment via real touch/pointer.
   const btn = await p.$('.dp-steer:last-child');
   if (btn) { const bb = await btn.boundingBox(); await p.mouse.move(bb.x + 10, bb.y + 10); await p.mouse.down(); await p.waitForTimeout(400); await p.mouse.up(); }

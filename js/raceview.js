@@ -120,21 +120,14 @@ RCM.RaceView = (function () {
       wrap.classList.add('drive');
       cwrap.appendChild(ticker); ticker.classList.add('drive-ticker');
       viewBtn.style.display = 'none'; camBtn.style.display = 'none';
-      dHud = el('div', 'drive-hud', '<div class="dh-pos"></div><div class="dh-lap"></div><div class="dh-spd"></div>');
+      dHud = el('div', 'drive-hud', '<div class="dh-pos"></div><div class="dh-lap"></div><div class="dh-spd"></div><div class="dh-draft"><span class="dd-l"></span><span class="dd-bar"><i></i></span></div>');
+      var dSling = el('div', 'drive-sling', t('SLINGSHOT!')); cwrap.appendChild(dSling);
+      var slingSeen = 0, draftSnd = 0;
       dWarn = el('div', 'drive-warn', t('BRAKE!'));
       cwrap.appendChild(dHud); cwrap.appendChild(dWarn);
       var pad = el('div', 'drive-pad');
       var small = el('div', 'dp-row dp-small');
       var big = el('div', 'dp-row dp-big');
-      var assistBtn = el('button', 'dp-btn dp-mini on', '');
-      function assistLabel() { assistBtn.textContent = t('ASSIST') + ': ' + (race.input.assist ? t('ON') : t('OFF')); assistBtn.classList.toggle('on', race.input.assist); }
-      try { race.input.assist = localStorage.getItem('rcm_assist') !== 'off'; } catch (e) { /* ignore */ }
-      assistLabel();
-      assistBtn.onclick = function () {
-        A.sfx('click'); race.input.assist = !race.input.assist; assistLabel();
-        try { localStorage.setItem('rcm_assist', race.input.assist ? 'on' : 'off'); } catch (e) { /* ignore */ }
-      };
-      small.appendChild(assistBtn);
       if (rules.pits) {
         var dPit = el('button', 'dp-btn dp-mini', t('PIT'));
         var dMenu = el('div', 'pit-menu dp-pitmenu');
@@ -192,13 +185,25 @@ RCM.RaceView = (function () {
         dPow.classList.toggle('on', drive.turboT > 0 || drive.boostT > 0);
         if (rules.energy === 'none') dPow.textContent = t('TURBO') + ' ' + drive.turbo;
       };
-      var dPit = rules.pits ? small.querySelector('.dp-mini:nth-child(2)') : null;
+      if (!rules.pits) dPit = null;
       var updateDriveHud = function () {
         var n = race.cars.filter(function (c) { return c.status !== 'dnf'; }).length;
         dHud.children[0].innerHTML = drive.status === 'dnf' ? t('DNF') : 'P' + drive.pos + '<small>/' + race.cars.length + '</small>';
         dHud.children[1].textContent = t('LAP {0}/{1}', Math.min(race.laps, Math.max(1, drive.lap + 1)), race.laps);
         dHud.children[2].textContent = Math.round(drive.v / race.K * cls.kmh[1] * 0.92) + ' km/h';
-        var warn = driveRunning() && !race.input.brake && drive.adv != null && drive.v > drive.adv * (race.input.assist ? 1.12 : 1.03) || drive.slide > 0.05;
+        // Slipstream: label + charge bar; slingshot flash when it fires.
+        var dr = drive.draft || 0, dd = dHud.children[3];
+        dd.classList.toggle('show', driveRunning() && (dr > 0.15 || drive.sling > 0.05 || drive.slingT > 0));
+        dd.classList.toggle('full', (drive.sling || 0) >= 0.3);
+        dd.firstChild.textContent = drive.slingT > 0 ? t('SLINGSHOT!') : t('SLIPSTREAM') + (dr > 0.15 ? ' +' + Math.round(dr * 100) + '%' : '');
+        dd.lastChild.firstChild.style.width = Math.round((drive.slingT > 0 ? drive.slingT / (drive.slingMax || 1) : (drive.sling || 0)) * 100) + '%';
+        if ((drive.slingHit || 0) > slingSeen) {
+          slingSeen = drive.slingHit; A.sfx('boost'); bump(5);
+          try { navigator.vibrate && navigator.vibrate([20, 30, 40]); } catch (e) { /* ignore */ }
+          dSling.classList.remove('show'); void dSling.offsetWidth; dSling.classList.add('show');
+        }
+        if (dr > 0.5 && race.time - draftSnd > 1.6 && driveRunning()) { draftSnd = race.time; A.sfx('pass'); }
+        var warn = driveRunning() && !race.input.brake && drive.adv != null && drive.v > drive.adv * 1.06 || drive.slide > 0.05;
         dWarn.classList.toggle('show', !!warn);
         dWarn.textContent = drive.slide > 0.05 ? t('TOO FAST!') : t('BRAKE!');
         if (!driveRunning()) { wrap.classList.add('drive-done'); keys.l = keys.r = keys.b = false; apply(); }
@@ -883,7 +888,21 @@ RCM.RaceView = (function () {
 
       // Speed lines + flames behind boosting cars.
       vis.forEach(function (c) {
-        if (c.status !== 'run' || !(c.turboT > 0 || c.boostT > 0)) return;
+        if (c.status === 'run' && c.draft > 0.3 && !(c.turboT > 0 || c.boostT > 0 || c.slingT > 0)) {
+          // Slipstream: thin air streaks flowing over the towed car.
+          var sp0 = sprite(c), da = (c.draft - 0.3) / 0.7 * (c === drive ? 0.75 : 0.4);
+          g.save(); g.translate(c._p.x, c._p.y); g.rotate(c._ang);
+          g.globalCompositeOperation = 'lighter';
+          g.strokeStyle = 'rgba(190,225,255,' + da.toFixed(2) + ')'; g.lineWidth = 0.28; g.lineCap = 'round';
+          g.beginPath();
+          for (var di = 0; di < 6; di++) {
+            var dy0 = (di - 2.5) * sp0.wid * 0.3, d0 = sp0.len * (0.9 + Math.random() * 1.6), d1 = d0 - 4 - Math.random() * 9;
+            g.moveTo(d0, dy0 * 0.6); g.lineTo(d1, dy0);
+          }
+          g.stroke(); g.restore();
+          return;
+        }
+        if (c.status !== 'run' || !(c.turboT > 0 || c.boostT > 0 || c.slingT > 0)) return;
         var spr = sprite(c);
         g.save(); g.translate(c._p.x, c._p.y); g.rotate(c._ang);
         g.globalCompositeOperation = 'lighter';
@@ -1062,6 +1081,21 @@ RCM.RaceView = (function () {
       var hw2 = hud.width, hh = hud.height, d = dpr;
       if (cars3d) drawCars3D(cars3d);
       hg.drawImage(vignette, 0, 0);
+      // Drive mode: wind rushing past while in a slipstream or slingshot.
+      if (drive && (drive.status === 'run') && ((drive.draft || 0) > 0.2 || drive.slingT > 0)) {
+        var wa = drive.slingT > 0 ? 0.55 : Math.min(0.45, (drive.draft - 0.2) * 0.6);
+        var wn = drive.slingT > 0 ? 26 : 16, wt = performance.now() / 1000;
+        hg.strokeStyle = drive.slingT > 0 ? 'rgba(255,220,140,' + wa + ')' : 'rgba(200,230,255,' + wa + ')';
+        hg.lineWidth = 2 * d; hg.lineCap = 'round';
+        hg.beginPath();
+        for (var wi = 0; wi < wn; wi++) {
+          var side = wi % 2 ? 1 : -1, fr = ((wi * 0.37 + wt * (1.6 + (wi % 5) * 0.25)) % 1);
+          var wx = hw2 / 2 + side * hw2 * (0.2 + 0.3 * ((wi * 0.618) % 1)) * (0.6 + fr * 0.8);
+          var wy = hh * (0.2 + fr * 0.75), wl = hh * (0.05 + fr * 0.09);
+          hg.moveTo(wx, wy); hg.lineTo(wx + side * wl * 0.12, wy + wl);
+        }
+        hg.stroke();
+      }
       // Rain.
       var raining = wet > 0.05 || (race.weather && race.weather.type === 'rain' && race.time > race.weather.at * race.seconds);
       if (raining) {

@@ -56,8 +56,9 @@ Test: `node tools/featuretest.js out` (Sonderrennen, Ereignisse, Sicherung).
 
 Vor dem Start (Qualifying- oder Strategiebildschirm) unter **WER FÄHRT?** einen der beiden Fahrer wählen. Das Rennen läuft dann im Vollbild mit Verfolgerkamera:
 - ◀ / ▶ lenken, BREMSE bremst, sonst Vollgas
-- Zu schnell in der Kurve: Das Auto schiebt nach außen, neben der Strecke wird es langsam, im Extremfall dreht es sich
-- **Bremshilfe** (an/aus) bremst vor Kurven automatisch; ohne sie kann man später bremsen und ist schneller
+- Zu schnell in der Kurve: Das Auto schiebt nach außen, neben der Strecke wird es langsam
+- Kein Drehen: Wer zu schnell ist, rutscht nur nach außen und verliert Tempo. Gebremst wird immer selbst.
+- **Windschatten:** Direkt hinter einem Auto ist man deutlich schneller und lädt einen Balken auf. Beim Ausscheren gibt es dann einen kurzen Extra-Schub („Schwung“).
 - BOX, TURBO bzw. BOOST direkt im Fahrbildschirm; Tastatur: Pfeiltasten und Leertaste
 - Autoteile und Setup zählen weiter, das zweite Auto fährt sein Fahrer
 

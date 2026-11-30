@@ -530,7 +530,7 @@ RCM.Sim = (function () {
             // Account for lapping: compare modulo track length.
             var gm2 = (((other.d - car.d) % L) + L) % L;
             if (gm2 <= 0 || gm2 >= DRAFT_RANGE) continue;
-            if (gm2 < towGap) towGap = gm2;
+            if (gm2 < towGap && !(car.e.manual && Math.abs(other.lat - car.lat) > 0.7)) towGap = gm2;
             // Off the line cars stay in their grid lane and only queue behind that lane.
             // Side by side: a car in another lane does not block (wide tracks allow 2-3 abreast).
             if (other.status === 'run' && Math.abs(other.lat - car.lat) > LANE_W) continue;
@@ -564,7 +564,18 @@ RCM.Sim = (function () {
         var fm = 1 + car.form;
         var fx = { top: f.top * mm * (1 + car.noise) * fm * car.power, grip: f.grip * mm * (1 + car.noise) * fm * fm, acc: f.acc * car.power, brk: f.brk };
         var accMul = 1;
-        if (car.draft > 0.01) { fx.top *= 1 + 0.6 * DRAFT_K * car.draft; accMul *= 1 + 2 * DRAFT_K * car.draft; }
+        if (car.e.manual && car.status === 'run') {
+          // Driving yourself: a small edge over the AI, a strong tow, and a slingshot
+          // when you pull out of the slipstream with the charge built up behind a car.
+          fx.top *= 1.03; fx.grip *= 1.06;
+          if (car.draft > 0.01) { fx.top *= 1 + 2.4 * DRAFT_K * car.draft; accMul *= 1 + 5 * DRAFT_K * car.draft; }
+          if (car.draft > 0.3) car.sling = Math.min(1, (car.sling || 0) + dt * 0.55 * car.draft);
+          else if (car.sling > 0) {
+            if (car.sling > 0.3 && !(car.slingT > 0)) { car.slingT = 1.2 + 2 * car.sling; car.slingMax = car.slingT; car.slingHit = (car.slingHit || 0) + 1; }
+            car.sling = Math.max(0, car.sling - dt * 1.5);
+          }
+          if (car.slingT > 0) { car.slingT -= dt; fx.top *= 1.11; accMul *= 1.7; }
+        } else if (car.draft > 0.01) { fx.top *= 1 + 0.6 * DRAFT_K * car.draft; accMul *= 1 + 2 * DRAFT_K * car.draft; }
         if (car.overTarget) {
           // Side-by-side phase: the attacker carries extra speed, the defender is
           // squeezed off the ideal line (how much depends on the racecraft duel).
@@ -699,10 +710,9 @@ RCM.Sim = (function () {
         }
 
         if (manual) {
-          // Player at the wheel: flat out unless braking (assist caps the entry speed).
+          // Player at the wheel: flat out unless braking.
           var inp = state.input;
           var mt = inp.brake ? 0 : K * fx.top * 1.2;
-          if (inp.assist) mt = Math.min(mt, car.adv * 0.97);
           if (state.sc > 0 || startPhase || t < car.launchT || car.spinT > 0 || car.slowT > 0) mt = Math.min(mt, target);
           if (car.offT > 0 && Math.abs(car.lat) > 1.4) mt = Math.min(mt, K * 0.42); // on the grass
           target = mt;
@@ -712,15 +722,12 @@ RCM.Sim = (function () {
           // Too fast for this corner: the car pushes wide and scrubs speed.
           var cv0 = track.curv[idx];
           var vHere = K * Math.sqrt(fx.grip * gm) * vcu[idx];
-          if (car.v > vHere * 1.02 && Math.abs(cv0) > 0.002) {
-            var ex = car.v / vHere - 1;
+          // (No spins when you drive yourself: you only lose the line and some speed.)
+          if (car.v > vHere * 1.04 && Math.abs(cv0) > 0.002) {
+            var ex = car.v / vHere - 1.02;
             car.slide = ex;
-            car.lat -= (cv0 > 0 ? 1 : -1) * ex * dt * 7;
-            car.v *= 1 - Math.min(0.5, ex * dt * 2.5);
-            if (ex > 0.3 && r.chance(dt * ex * 3)) {
-              car.spinT = 1.1; car.mistakes++; car.v *= 0.5;
-              log(line(r, 'spin', car.e.name), 'mistake', car);
-            }
+            car.lat -= (cv0 > 0 ? 1 : -1) * (0.25 + ex) * dt * 6;
+            car.v *= 1 - Math.min(0.6, (0.12 + ex) * dt * 3.2);
           } else car.slide = 0;
           // Contact with the car ahead in the same lane.
           if (blocker && gapAhead < CAR_GAP * 0.8 && blocker.status !== 'fin') {
@@ -948,7 +955,7 @@ RCM.Sim = (function () {
       });
     }
 
-    state.input = { steer: 0, brake: false, assist: true };
+    state.input = { steer: 0, brake: false };
     state.step = step;
     state.command = command;
     state.results = results;

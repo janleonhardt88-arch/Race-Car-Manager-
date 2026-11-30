@@ -9,6 +9,8 @@ RCM.I18N = (function () {
   } catch (e) { /* ignore */ }
 
   var DE = {
+    'SLINGSHOT!': 'SCHWUNG!',
+    'SLIPSTREAM': 'WINDSCHATTEN',
     'BRAKE!': 'BREMSEN!',
     'TOO FAST!': 'ZU SCHNELL!',
     'ASSIST': 'BREMSHILFE',
@@ -18,7 +20,7 @@ RCM.I18N = (function () {
     'WHO DRIVES?': 'WER FÄHRT?',
     'WATCH': 'ZUSCHAUEN',
     'YOU in {0}': 'DU statt {0}',
-    'Drive yourself: steer with the arrows, brake before corners. Your car upgrades still count. The other car is driven by its driver.': 'Selbst fahren: mit den Pfeilen lenken, vor Kurven bremsen. Deine Upgrades zählen trotzdem. Das andere Auto fährt sein Fahrer.',
+    'Drive yourself: steer with the arrows, brake before corners. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.': 'Selbst fahren: mit den Pfeilen lenken, vor Kurven bremsen. Bleib hinter einem Auto, um den Windschatten aufzuladen, und scher dann aus für den Schwung. Deine Upgrades zählen trotzdem.',
     // ----- specials, backup -----
     'Eliminated': 'Ausgeschieden',
     'SPECIAL EVENT': 'SONDERRENNEN',

@@ -847,7 +847,7 @@ RCM.UI = (function () {
     const opt = (k, label) => `<button class="tyre-btn ${weekend.drive === k ? 'on' : ''}" data-act="drivePick" data-k="${k}">${label}</button>`;
     return `<div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
       <div class="tyre-pick">${opt(-1, T('WATCH'))}${[0, 1].map((k) => s.drivers[k] ? opt(k, T('YOU in {0}', esc(s.drivers[k].name))) : '').join('')}</div>
-      <div class="muted xs">${T('Drive yourself: steer with the arrows, brake before corners. Your car upgrades still count. The other car is driven by its driver.')}</div></div>`;
+      <div class="muted xs">${T('Drive yourself: steer with the arrows, brake before corners. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.')}</div></div>`;
   }
 
   SCREENS.quali = function () {

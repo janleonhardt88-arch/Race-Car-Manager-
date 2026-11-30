@@ -557,6 +557,18 @@ canvas.spr.hd { image-rendering: auto; }
 .dp-pitmenu { position: static; }
 .race.drive .race-focus { display: none; }
 
+/* Slipstream / slingshot (drive mode) */
+.dh-draft { display: none; flex-direction: column; gap: 3px; margin-top: 4px; }
+.dh-draft.show { display: flex; }
+.dh-draft .dd-l { font-family: var(--pixel); font-size: 9px; color: #bfe4ff; }
+.dh-draft .dd-bar { width: 120px; height: 8px; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.4); border-radius: 4px; overflow: hidden; }
+.dh-draft .dd-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6fc3ff, #ffffff); }
+.dh-draft.full .dd-l { color: var(--accent); }
+.dh-draft.full .dd-bar i { background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+.drive-sling { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 4; font-family: var(--pixel); font-size: 20px; color: var(--accent); text-shadow: 0 3px 0 #000, 0 0 14px rgba(255,170,40,0.9); opacity: 0; pointer-events: none; white-space: nowrap; }
+.drive-sling.show { animation: slingpop 1.3s ease-out; }
+@keyframes slingpop { 0% { opacity: 0; transform: translateX(-50%) scale(0.5); } 15% { opacity: 1; transform: translateX(-50%) scale(1.15); } 70% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(1.05); } }
+
 </style>
 <div id="app">
     <header id="topbar"></header>
@@ -681,6 +693,8 @@ RCM.I18N = (function () {
   } catch (e) { /* ignore */ }
 
   var DE = {
+    'SLINGSHOT!': 'SCHWUNG!',
+    'SLIPSTREAM': 'WINDSCHATTEN',
     'BRAKE!': 'BREMSEN!',
     'TOO FAST!': 'ZU SCHNELL!',
     'ASSIST': 'BREMSHILFE',
@@ -690,7 +704,7 @@ RCM.I18N = (function () {
     'WHO DRIVES?': 'WER FÄHRT?',
     'WATCH': 'ZUSCHAUEN',
     'YOU in {0}': 'DU statt {0}',
-    'Drive yourself: steer with the arrows, brake before corners. Your car upgrades still count. The other car is driven by its driver.': 'Selbst fahren: mit den Pfeilen lenken, vor Kurven bremsen. Deine Upgrades zählen trotzdem. Das andere Auto fährt sein Fahrer.',
+    'Drive yourself: steer with the arrows, brake before corners. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.': 'Selbst fahren: mit den Pfeilen lenken, vor Kurven bremsen. Bleib hinter einem Auto, um den Windschatten aufzuladen, und scher dann aus für den Schwung. Deine Upgrades zählen trotzdem.',
     // ----- specials, backup -----
     'Eliminated': 'Ausgeschieden',
     'SPECIAL EVENT': 'SONDERRENNEN',
@@ -2255,7 +2269,7 @@ RCM.Sim = (function () {
             // Account for lapping: compare modulo track length.
             var gm2 = (((other.d - car.d) % L) + L) % L;
             if (gm2 <= 0 || gm2 >= DRAFT_RANGE) continue;
-            if (gm2 < towGap) towGap = gm2;
+            if (gm2 < towGap && !(car.e.manual && Math.abs(other.lat - car.lat) > 0.7)) towGap = gm2;
             // Off the line cars stay in their grid lane and only queue behind that lane.
             // Side by side: a car in another lane does not block (wide tracks allow 2-3 abreast).
             if (other.status === 'run' && Math.abs(other.lat - car.lat) > LANE_W) continue;
@@ -2289,7 +2303,18 @@ RCM.Sim = (function () {
         var fm = 1 + car.form;
         var fx = { top: f.top * mm * (1 + car.noise) * fm * car.power, grip: f.grip * mm * (1 + car.noise) * fm * fm, acc: f.acc * car.power, brk: f.brk };
         var accMul = 1;
-        if (car.draft > 0.01) { fx.top *= 1 + 0.6 * DRAFT_K * car.draft; accMul *= 1 + 2 * DRAFT_K * car.draft; }
+        if (car.e.manual && car.status === 'run') {
+          // Driving yourself: a small edge over the AI, a strong tow, and a slingshot
+          // when you pull out of the slipstream with the charge built up behind a car.
+          fx.top *= 1.03; fx.grip *= 1.06;
+          if (car.draft > 0.01) { fx.top *= 1 + 2.4 * DRAFT_K * car.draft; accMul *= 1 + 5 * DRAFT_K * car.draft; }
+          if (car.draft > 0.3) car.sling = Math.min(1, (car.sling || 0) + dt * 0.55 * car.draft);
+          else if (car.sling > 0) {
+            if (car.sling > 0.3 && !(car.slingT > 0)) { car.slingT = 1.2 + 2 * car.sling; car.slingMax = car.slingT; car.slingHit = (car.slingHit || 0) + 1; }
+            car.sling = Math.max(0, car.sling - dt * 1.5);
+          }
+          if (car.slingT > 0) { car.slingT -= dt; fx.top *= 1.11; accMul *= 1.7; }
+        } else if (car.draft > 0.01) { fx.top *= 1 + 0.6 * DRAFT_K * car.draft; accMul *= 1 + 2 * DRAFT_K * car.draft; }
         if (car.overTarget) {
           // Side-by-side phase: the attacker carries extra speed, the defender is
           // squeezed off the ideal line (how much depends on the racecraft duel).
@@ -2424,10 +2449,9 @@ RCM.Sim = (function () {
         }
 
         if (manual) {
-          // Player at the wheel: flat out unless braking (assist caps the entry speed).
+          // Player at the wheel: flat out unless braking.
           var inp = state.input;
           var mt = inp.brake ? 0 : K * fx.top * 1.2;
-          if (inp.assist) mt = Math.min(mt, car.adv * 0.97);
           if (state.sc > 0 || startPhase || t < car.launchT || car.spinT > 0 || car.slowT > 0) mt = Math.min(mt, target);
           if (car.offT > 0 && Math.abs(car.lat) > 1.4) mt = Math.min(mt, K * 0.42); // on the grass
           target = mt;
@@ -2437,15 +2461,12 @@ RCM.Sim = (function () {
           // Too fast for this corner: the car pushes wide and scrubs speed.
           var cv0 = track.curv[idx];
           var vHere = K * Math.sqrt(fx.grip * gm) * vcu[idx];
-          if (car.v > vHere * 1.02 && Math.abs(cv0) > 0.002) {
-            var ex = car.v / vHere - 1;
+          // (No spins when you drive yourself: you only lose the line and some speed.)
+          if (car.v > vHere * 1.04 && Math.abs(cv0) > 0.002) {
+            var ex = car.v / vHere - 1.02;
             car.slide = ex;
-            car.lat -= (cv0 > 0 ? 1 : -1) * ex * dt * 7;
-            car.v *= 1 - Math.min(0.5, ex * dt * 2.5);
-            if (ex > 0.3 && r.chance(dt * ex * 3)) {
-              car.spinT = 1.1; car.mistakes++; car.v *= 0.5;
-              log(line(r, 'spin', car.e.name), 'mistake', car);
-            }
+            car.lat -= (cv0 > 0 ? 1 : -1) * (0.25 + ex) * dt * 6;
+            car.v *= 1 - Math.min(0.6, (0.12 + ex) * dt * 3.2);
           } else car.slide = 0;
           // Contact with the car ahead in the same lane.
           if (blocker && gapAhead < CAR_GAP * 0.8 && blocker.status !== 'fin') {
@@ -2673,7 +2694,7 @@ RCM.Sim = (function () {
       });
     }
 
-    state.input = { steer: 0, brake: false, assist: true };
+    state.input = { steer: 0, brake: false };
     state.step = step;
     state.command = command;
     state.results = results;
@@ -6493,21 +6514,14 @@ RCM.RaceView = (function () {
       wrap.classList.add('drive');
       cwrap.appendChild(ticker); ticker.classList.add('drive-ticker');
       viewBtn.style.display = 'none'; camBtn.style.display = 'none';
-      dHud = el('div', 'drive-hud', '<div class="dh-pos"></div><div class="dh-lap"></div><div class="dh-spd"></div>');
+      dHud = el('div', 'drive-hud', '<div class="dh-pos"></div><div class="dh-lap"></div><div class="dh-spd"></div><div class="dh-draft"><span class="dd-l"></span><span class="dd-bar"><i></i></span></div>');
+      var dSling = el('div', 'drive-sling', t('SLINGSHOT!')); cwrap.appendChild(dSling);
+      var slingSeen = 0, draftSnd = 0;
       dWarn = el('div', 'drive-warn', t('BRAKE!'));
       cwrap.appendChild(dHud); cwrap.appendChild(dWarn);
       var pad = el('div', 'drive-pad');
       var small = el('div', 'dp-row dp-small');
       var big = el('div', 'dp-row dp-big');
-      var assistBtn = el('button', 'dp-btn dp-mini on', '');
-      function assistLabel() { assistBtn.textContent = t('ASSIST') + ': ' + (race.input.assist ? t('ON') : t('OFF')); assistBtn.classList.toggle('on', race.input.assist); }
-      try { race.input.assist = localStorage.getItem('rcm_assist') !== 'off'; } catch (e) { /* ignore */ }
-      assistLabel();
-      assistBtn.onclick = function () {
-        A.sfx('click'); race.input.assist = !race.input.assist; assistLabel();
-        try { localStorage.setItem('rcm_assist', race.input.assist ? 'on' : 'off'); } catch (e) { /* ignore */ }
-      };
-      small.appendChild(assistBtn);
       if (rules.pits) {
         var dPit = el('button', 'dp-btn dp-mini', t('PIT'));
         var dMenu = el('div', 'pit-menu dp-pitmenu');
@@ -6565,13 +6579,25 @@ RCM.RaceView = (function () {
         dPow.classList.toggle('on', drive.turboT > 0 || drive.boostT > 0);
         if (rules.energy === 'none') dPow.textContent = t('TURBO') + ' ' + drive.turbo;
       };
-      var dPit = rules.pits ? small.querySelector('.dp-mini:nth-child(2)') : null;
+      if (!rules.pits) dPit = null;
       var updateDriveHud = function () {
         var n = race.cars.filter(function (c) { return c.status !== 'dnf'; }).length;
         dHud.children[0].innerHTML = drive.status === 'dnf' ? t('DNF') : 'P' + drive.pos + '<small>/' + race.cars.length + '</small>';
         dHud.children[1].textContent = t('LAP {0}/{1}', Math.min(race.laps, Math.max(1, drive.lap + 1)), race.laps);
         dHud.children[2].textContent = Math.round(drive.v / race.K * cls.kmh[1] * 0.92) + ' km/h';
-        var warn = driveRunning() && !race.input.brake && drive.adv != null && drive.v > drive.adv * (race.input.assist ? 1.12 : 1.03) || drive.slide > 0.05;
+        // Slipstream: label + charge bar; slingshot flash when it fires.
+        var dr = drive.draft || 0, dd = dHud.children[3];
+        dd.classList.toggle('show', driveRunning() && (dr > 0.15 || drive.sling > 0.05 || drive.slingT > 0));
+        dd.classList.toggle('full', (drive.sling || 0) >= 0.3);
+        dd.firstChild.textContent = drive.slingT > 0 ? t('SLINGSHOT!') : t('SLIPSTREAM') + (dr > 0.15 ? ' +' + Math.round(dr * 100) + '%' : '');
+        dd.lastChild.firstChild.style.width = Math.round((drive.slingT > 0 ? drive.slingT / (drive.slingMax || 1) : (drive.sling || 0)) * 100) + '%';
+        if ((drive.slingHit || 0) > slingSeen) {
+          slingSeen = drive.slingHit; A.sfx('boost'); bump(5);
+          try { navigator.vibrate && navigator.vibrate([20, 30, 40]); } catch (e) { /* ignore */ }
+          dSling.classList.remove('show'); void dSling.offsetWidth; dSling.classList.add('show');
+        }
+        if (dr > 0.5 && race.time - draftSnd > 1.6 && driveRunning()) { draftSnd = race.time; A.sfx('pass'); }
+        var warn = driveRunning() && !race.input.brake && drive.adv != null && drive.v > drive.adv * 1.06 || drive.slide > 0.05;
         dWarn.classList.toggle('show', !!warn);
         dWarn.textContent = drive.slide > 0.05 ? t('TOO FAST!') : t('BRAKE!');
         if (!driveRunning()) { wrap.classList.add('drive-done'); keys.l = keys.r = keys.b = false; apply(); }
@@ -7256,7 +7282,21 @@ RCM.RaceView = (function () {
 
       // Speed lines + flames behind boosting cars.
       vis.forEach(function (c) {
-        if (c.status !== 'run' || !(c.turboT > 0 || c.boostT > 0)) return;
+        if (c.status === 'run' && c.draft > 0.3 && !(c.turboT > 0 || c.boostT > 0 || c.slingT > 0)) {
+          // Slipstream: thin air streaks flowing over the towed car.
+          var sp0 = sprite(c), da = (c.draft - 0.3) / 0.7 * (c === drive ? 0.75 : 0.4);
+          g.save(); g.translate(c._p.x, c._p.y); g.rotate(c._ang);
+          g.globalCompositeOperation = 'lighter';
+          g.strokeStyle = 'rgba(190,225,255,' + da.toFixed(2) + ')'; g.lineWidth = 0.28; g.lineCap = 'round';
+          g.beginPath();
+          for (var di = 0; di < 6; di++) {
+            var dy0 = (di - 2.5) * sp0.wid * 0.3, d0 = sp0.len * (0.9 + Math.random() * 1.6), d1 = d0 - 4 - Math.random() * 9;
+            g.moveTo(d0, dy0 * 0.6); g.lineTo(d1, dy0);
+          }
+          g.stroke(); g.restore();
+          return;
+        }
+        if (c.status !== 'run' || !(c.turboT > 0 || c.boostT > 0 || c.slingT > 0)) return;
         var spr = sprite(c);
         g.save(); g.translate(c._p.x, c._p.y); g.rotate(c._ang);
         g.globalCompositeOperation = 'lighter';
@@ -7435,6 +7475,21 @@ RCM.RaceView = (function () {
       var hw2 = hud.width, hh = hud.height, d = dpr;
       if (cars3d) drawCars3D(cars3d);
       hg.drawImage(vignette, 0, 0);
+      // Drive mode: wind rushing past while in a slipstream or slingshot.
+      if (drive && (drive.status === 'run') && ((drive.draft || 0) > 0.2 || drive.slingT > 0)) {
+        var wa = drive.slingT > 0 ? 0.55 : Math.min(0.45, (drive.draft - 0.2) * 0.6);
+        var wn = drive.slingT > 0 ? 26 : 16, wt = performance.now() / 1000;
+        hg.strokeStyle = drive.slingT > 0 ? 'rgba(255,220,140,' + wa + ')' : 'rgba(200,230,255,' + wa + ')';
+        hg.lineWidth = 2 * d; hg.lineCap = 'round';
+        hg.beginPath();
+        for (var wi = 0; wi < wn; wi++) {
+          var side = wi % 2 ? 1 : -1, fr = ((wi * 0.37 + wt * (1.6 + (wi % 5) * 0.25)) % 1);
+          var wx = hw2 / 2 + side * hw2 * (0.2 + 0.3 * ((wi * 0.618) % 1)) * (0.6 + fr * 0.8);
+          var wy = hh * (0.2 + fr * 0.75), wl = hh * (0.05 + fr * 0.09);
+          hg.moveTo(wx, wy); hg.lineTo(wx + side * wl * 0.12, wy + wl);
+        }
+        hg.stroke();
+      }
       // Rain.
       var raining = wet > 0.05 || (race.weather && race.weather.type === 'rain' && race.time > race.weather.at * race.seconds);
       if (raining) {
@@ -8496,7 +8551,7 @@ RCM.UI = (function () {
     const opt = (k, label) => `<button class="tyre-btn ${weekend.drive === k ? 'on' : ''}" data-act="drivePick" data-k="${k}">${label}</button>`;
     return `<div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
       <div class="tyre-pick">${opt(-1, T('WATCH'))}${[0, 1].map((k) => s.drivers[k] ? opt(k, T('YOU in {0}', esc(s.drivers[k].name))) : '').join('')}</div>
-      <div class="muted xs">${T('Drive yourself: steer with the arrows, brake before corners. Your car upgrades still count. The other car is driven by its driver.')}</div></div>`;
+      <div class="muted xs">${T('Drive yourself: steer with the arrows, brake before corners. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.')}</div></div>`;
   }
 
   SCREENS.quali = function () {

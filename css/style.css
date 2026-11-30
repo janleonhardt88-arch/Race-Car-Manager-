@@ -540,3 +540,15 @@ canvas.spr.hd { image-rendering: auto; }
 .dp-brake.on { background: rgba(232,68,58,0.9); }
 .dp-pitmenu { position: static; }
 .race.drive .race-focus { display: none; }
+
+/* Slipstream / slingshot (drive mode) */
+.dh-draft { display: none; flex-direction: column; gap: 3px; margin-top: 4px; }
+.dh-draft.show { display: flex; }
+.dh-draft .dd-l { font-family: var(--pixel); font-size: 9px; color: #bfe4ff; }
+.dh-draft .dd-bar { width: 120px; height: 8px; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.4); border-radius: 4px; overflow: hidden; }
+.dh-draft .dd-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6fc3ff, #ffffff); }
+.dh-draft.full .dd-l { color: var(--accent); }
+.dh-draft.full .dd-bar i { background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+.drive-sling { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 4; font-family: var(--pixel); font-size: 20px; color: var(--accent); text-shadow: 0 3px 0 #000, 0 0 14px rgba(255,170,40,0.9); opacity: 0; pointer-events: none; white-space: nowrap; }
+.drive-sling.show { animation: slingpop 1.3s ease-out; }
+@keyframes slingpop { 0% { opacity: 0; transform: translateX(-50%) scale(0.5); } 15% { opacity: 1; transform: translateX(-50%) scale(1.15); } 70% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(1.05); } }
