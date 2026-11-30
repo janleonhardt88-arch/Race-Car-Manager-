@@ -569,6 +569,13 @@ canvas.spr.hd { image-rendering: auto; }
 .drive-sling.show { animation: slingpop 1.3s ease-out; }
 @keyframes slingpop { 0% { opacity: 0; transform: translateX(-50%) scale(0.5); } 15% { opacity: 1; transform: translateX(-50%) scale(1.15); } 70% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(1.05); } }
 
+/* Drive mode: big turbo/boost button */
+.dp-small { align-items: stretch; }
+.dp-small .dp-power { flex: 1; font-size: 14px; padding: 16px 10px; min-height: 56px; border-width: 3px; background: rgba(120,70,10,0.55); }
+.dp-small .dp-power.ready { background: rgba(255,140,42,0.8); color: #111; border-color: #ffd28a; box-shadow: 0 0 14px rgba(255,160,60,0.7); }
+.dp-small .dp-power.on { background: #fff; color: #111; }
+.dp-small .dp-mini:not(.dp-power) { font-size: 11px; padding: 0 16px; min-height: 56px; }
+
 </style>
 <div id="app">
     <header id="topbar"></header>
