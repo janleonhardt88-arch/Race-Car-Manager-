@@ -10,7 +10,7 @@ html = html.replace(/<script src="(js\/[^"]+)"><\/script>/g, (m, f) => '<script>
 html = html.replace("const INTRO_SRC = 'art/intro.mp4';", "const INTRO_SRC = '';");
 const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const inline = (f) => 'data:' + MIME[f.split('.').pop()] + ';base64,' + fs.readFileSync(path.join(root, f)).toString('base64');
-html = html.replace(/art\/ui\/[\w-]+\.(jpg|png)/g, inline);
+html = html.replace(/art\/ui\/[\w-]+\.(jpg|png|webp)/g, inline);
 html = html.replace(/art\/race\/[\w-]+\.(jpg|webp)/g, inline);
 html = html.replace(/art\/[\w-]+\.jpg/g, (f) => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(root, f)).toString('base64'));
 html = html.replace(/art\/race\/[\w-]+\.png/g, (f) => 'data:image/png;base64,' + fs.readFileSync(path.join(root, f)).toString('base64'));

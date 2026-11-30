@@ -96,3 +96,12 @@ Sonstiges
 
 - Echte App (Android/Play Store): zurückgestellt.
 - Tagesaufgabe gleichmäßiger machen (Stärke des vorgegebenen Autos pro Tag an einer Probesimulation ausrichten).
+
+## Paket D: gemalte Porträts und Titelbild
+
+- `tools/prep-portraits.py` schneidet `art/src/hd2/portraits-hd.jpg` (4x4) in `art/ui/portraits-hd.webp` (160-px-Zellen, Index = Zeile*4 + Spalte) und `art/src/hd2/title-hd.jpg` in `art/ui/title-hd.jpg` (900 px). Zuordnung: 0-3 Kinder, 4-7 Teenager, 8-11 erwachsene Fahrer, 12/13 ältere Mitarbeiter, 14 Sci-Fi-Pilot (nur Erwachsene ab Klasse 13), 15 Teamchefin.
+- `portrait()` in `js/ui.js` wählt das Gesicht per Hash aus der Fahrer-/Mitarbeiter-ID und dem Alter (kein neuer Spielstand). Die zwei eigenen Fahrer bekommen nie dasselbe Gesicht. Schlägt das Laden der Bilddatei fehl, wird neu gerendert und der alte Pixelstreifen (`art/portraits.jpg`) benutzt.
+- Titelbild: `art/ui/title-hd.jpg` mit Logo darüber (Verlauf unten); `tools/build.js` bettet jetzt auch `art/ui/*.webp` ein. Cache `rcm-v26`.
+- Rennansicht: Abkürzungs-Reihe (6 Tasten) mit größerer Schrift in der Abk.-Taste, kleinere Schrift bei den Modus-Tasten; Wettertext in der Kopfzeile fällt auf das reine Symbol zurück, wenn der Platz nicht reicht.
+- Test: `node tools/pkgdtest.js <ordner>`.
+- Offen: Mitarbeiter haben nur 5 Gesichter, bei vier Kandidaten kommen Doppelte vor. Die Porträts sind nicht nach Geschlecht des Namens gewählt.

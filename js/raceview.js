@@ -1919,10 +1919,16 @@ RCM.RaceView = (function () {
       var lapShown = Math.min(race.laps, Math.max(1, leader.lap + 1));
       lapEl.textContent = race.finished ? t('FINISH') : t('LAP {0}/{1}', lapShown, race.laps);
       var info = '';
-      if (rules.weather) info += race.wetness > 0.5 ? '&#127783; ' + t('WET') + ' ' : race.wetness > 0.1 ? '&#127782; ' + t('DAMP') + ' ' : '&#9728; ' + t('DRY') + ' ';
+      if (rules.weather) info += race.wetness > 0.5 ? '&#127783;<span class="wtx"> ' + t('WET') + '</span> ' : race.wetness > 0.1 ? '&#127782;<span class="wtx"> ' + t('DAMP') + '</span> ' : '&#9728;<span class="wtx"> ' + t('DRY') + '</span> ';
       if (race.sc > 0) info += '<b class="sc">' + (rules.shield ? t('DRONES') : t('SC')) + '</b>';
       if (race.flare > 0) info += '<b class="sc">' + t('FLARE') + '</b>';
-      infoEl.innerHTML = info;
+      if (infoEl.dataset.h !== info) {
+        infoEl.dataset.h = info;
+        infoEl.innerHTML = info;
+        // Not enough room next to the speed buttons: show the weather icon only (the word returns when space is free again).
+        infoEl.classList.remove('icon-only');
+        if (infoEl.scrollWidth > infoEl.clientWidth + 1) infoEl.classList.add('icon-only');
+      }
       updateRadar();
       var fsp = Math.round(focus.v / race.K * cls.kmh[1] * 0.92);
       focusEl.innerHTML = '<span style="color:' + focus.e.color + '">&#9632;</span> ' + focus.e.name + ' P' + focus.pos + ' &middot; ' + fsp + ' km/h';

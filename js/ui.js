@@ -235,21 +235,55 @@ RCM.UI = (function () {
     return pos === 2 ? 1 : pos === 3 ? 0 : -1;
   }
   function trophyImg(k, cls) { return k >= 0 ? `<img class="trophy ${cls || ''}" src="${UI_ART.trophy[k]}" alt="" draggable="false">` : ''; }
-  // Face strip: 0 kid, 1 old mechanic, 2 engineer, 3 young woman, 4 helmeted driver, 5 sci-fi helmet, 6-15 adults (7/11/15 old).
-  // Pick is deterministic per person and age-aware: kids and teens get kid/helmet faces, old faces only for older people.
-  function portrait(key, size, age) {
-    let h = 2166136261; key = String(key);
-    for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  // Painted portrait sheet (tools/prep-portraits.py): 4x4 cells, index = row*4 + col.
+  // 0-3 kids, 4-7 teens, 8-11 adult drivers, 12 old engineer, 13 old mechanic, 14 sci-fi pilot, 15 team principal.
+  // If the sheet fails to load, the old pixel strip (art/portraits.jpg) is drawn instead.
+  const PORTRAIT_SHEET = 'art/ui/portraits-hd.webp';
+  let paintedOK = true;
+  (function () {
+    const im = new Image();
+    im.onerror = () => { paintedOK = false; if (screenEl && current && current !== 'race') render(); };
+    im.src = PORTRAIT_SHEET;
+  })();
+  // Pixel strip: 0 kid, 1 old mechanic, 2 engineer, 3 young woman, 4 helmeted driver, 5 sci-fi helmet, 6-15 adults (7/11/15 old).
+  function portraitPool(age, staff, painted) {
+    if (painted) {
+      if (staff) return [12, 13, 15, 10, 8];
+      if (age == null) return [12, 13, 15, 10];
+      if (age < 14) return [0, 1, 2, 3];
+      if (age < 18) return [4, 5, 6, 7, 1, 3];
+      if (age < 30) return [4, 5, 6, 7, 8, 9, 10, 11];
+      if (age < 45) return [8, 9, 10, 11].concat(G.state && G.state.classIdx >= 12 ? [14] : []);
+      return [8, 10, 12, 13, 15];
+    }
     let pool;
-    if (age == null) pool = [1, 2, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+    if (staff || age == null) pool = [1, 2, 7, 8, 9, 10, 11, 12, 13, 14, 15];
     else if (age < 15) pool = [0, 4];
     else if (age < 18) pool = [0, 4, 3, 12, 13, 6];
     else if (age < 30) pool = [3, 4, 6, 9, 12, 13];
     else if (age < 45) pool = [6, 8, 9, 10, 12, 13, 14];
     else pool = [1, 7, 11, 14, 15];
     if (age != null && age >= 18 && age < 45 && G.state && G.state.classIdx >= 12) pool = pool.concat([5]);
-    const idx = pool[(h >>> 0) % pool.length];
-    return `<span class="portrait" style="--ps:${size || 48}px;background-image:url(art/portraits.jpg);background-position:${-idx * (size || 48)}px 0"></span>`;
+    return pool;
+  }
+  function faceHash(key) {
+    let h = 2166136261; key = String(key);
+    for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  // Deterministic per person (no saved state). Drivers of the player's own team never share a face when avoidable.
+  function portrait(key, size, age, staff) {
+    const sz = size || 48, painted = paintedOK;
+    const pool = portraitPool(age, staff, painted);
+    let start = faceHash(key) % pool.length, idx = pool[start];
+    const own = G.state && G.state.drivers;
+    if (painted && !staff && own && own[1] && String(own[1].id || own[1].first + own[1].last) === String(key) && own[0]) {
+      const k0 = String(own[0].id || own[0].first + own[0].last);
+      const p0 = portraitPool(own[0].age, false, true), i0 = p0[faceHash(k0) % p0.length];
+      for (let i = 0; i < pool.length && idx === i0; i++) idx = pool[(start + 1 + i) % pool.length];
+    }
+    if (painted) return `<span class="portrait hd" style="--ps:${sz}px;background-image:url(${PORTRAIT_SHEET});background-position:${-(idx % 4) * sz}px ${-Math.floor(idx / 4) * sz}px"></span>`;
+    return `<span class="portrait" style="--ps:${sz}px;background-image:url(art/portraits.jpg);background-position:${-idx * sz}px 0"></span>`;
   }
 
   // ---------- daily challenge card (title screen and HQ) ----------
@@ -303,9 +337,8 @@ RCM.UI = (function () {
           <button class="${I.lang === 'en' ? 'on' : ''}" data-act="lang" data-l="en">EN</button>
           <button class="${I.lang === 'de' ? 'on' : ''}" data-act="lang" data-l="de">DE</button>
         </div>
-        <img class="title-art" src="art/title.jpg" alt="">
+        <div class="title-hero"><img class="title-art" src="art/ui/title-hd.jpg" alt=""><h1 class="logo">RACE CAR<br>MANAGER</h1></div>
         <canvas id="titleAnim" width="200" height="90" hidden></canvas>
-        <h1 class="logo">RACE CAR<br>MANAGER</h1>
         <div class="subtitle">${T('From Soapbox to the Stars')}</div>
         <div class="title-menu">
           ${dcCard()}
@@ -637,12 +670,12 @@ RCM.UI = (function () {
       D.STAFF_ROLES.forEach((role) => {
         const st = s.staff[role.id], open = openStaff === role.id;
         html += `<div class="card staff ${open ? 'open' : ''}">
-          <div class="staff-row">${st ? portrait(st.id || st.name, 40) : ''}
+          <div class="staff-row">${st ? portrait(st.id || st.name, 40, null, true) : ''}
             <div class="grow"><b>${T(role.name)}</b><div class="xs">${st ? esc(st.name) + ' ' + stars(st.rating, 10) : '-'}</div><div class="muted xs">${T(role.desc)}</div></div>
             <div class="right"><div class="muted xs">${st ? T('{0}/race', money(G.staffSalary(st))) : ''}</div><button class="btn-mini" data-act="staffToggle" data-role="${role.id}">${open ? T('CLOSE') : T('CANDIDATES')}</button></div>
           </div>
           ${open ? (s.staffMarket[role.id] || []).map((x) => `
-            <div class="cand">${portrait(x.id || x.name, 36)}<span class="grow">${esc(x.name)} ${stars(x.rating, 10)}<br><span class="muted xs">${T('{0}/race', money(G.staffSalary(x)))} &middot; ${T('fee {0}', money(G.staffSalary(x) * 3))}</span></span>
+            <div class="cand">${portrait(x.id || x.name, 36, null, true)}<span class="grow">${esc(x.name)} ${stars(x.rating, 10)}<br><span class="muted xs">${T('{0}/race', money(G.staffSalary(x)))} &middot; ${T('fee {0}', money(G.staffSalary(x) * 3))}</span></span>
             <button class="btn-mini" data-act="hireStaff" data-role="${role.id}" data-id="${x.id}">${T('HIRE')}</button></div>`).join('') : ''}
         </div>`;
       });
