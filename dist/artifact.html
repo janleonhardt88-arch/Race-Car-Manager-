@@ -6868,6 +6868,70 @@ RCM.RaceView = (function () {
     var cssW = 375, cssH = 274, dpr = 1, rdpr = 1, cw = 1, ch = 1, zoom = 4, tiltNow = false, anchorX = 0, anchorY = 0;
     var VIEW_UNITS = 98;          // world units across the view in top-down mode
     var TILT_DEG = 52;
+    var proj = null, camM = null, cars3d = null, nightA = 0;
+    // Body height of each vehicle as a share of its width (for the 3D view).
+    var BODY_H = { soapbox: 0.42, kart: 0.32, superkart: 0.3, bike: 0.5, formula: 0.3, touring: 0.48, rally: 0.5, gt: 0.4,
+      proto: 0.46, apex: 0.3, eformula: 0.3, hover: 0.4, antigrav: 0.34, orbital: 0.36, ultimate: 0.36 };
+    // World point -> screen (css px) through the canvas transform and the CSS tilt.
+    function project(x, y, out) {
+      var m = camM, pr = proj;
+      var u = (m.cr * x - m.sr * y + m.e) / rdpr, v = (m.sr * x + m.cr * y + m.f) / rdpr;
+      var X = u - pr.cw / 2, Y = v - pr.ch;
+      var k = pr.P / (pr.P - Y * pr.sn);
+      out.x = pr.left + pr.cw / 2 + X * k; out.y = pr.top + pr.ch + Y * pr.cs * k;
+      return out;
+    }
+    // Darkened copies of a car sprite for the side walls.
+    var sideCache = {};
+    function sideOf(img, a) {
+      var key = (img._sid || (img._sid = Math.random().toString(36).slice(2))) + a;
+      if (sideCache[key]) return sideCache[key];
+      var cv = SP.makeCanvas(img.width, img.height), cg = cv.getContext('2d');
+      cg.drawImage(img, 0, 0);
+      cg.globalCompositeOperation = 'source-atop';
+      cg.fillStyle = 'rgba(8,8,16,' + a + ')'; cg.fillRect(0, 0, cv.width, cv.height);
+      sideCache[key] = cv;
+      return cv;
+    }
+    var pA = {}, pB = {}, pC = {};
+    // Cars as solid bodies on the HUD layer: stacked darker walls, painted roof on top.
+    function drawCars3D(list) {
+      if (!proj || !camM) return;
+      var d = dpr;
+      var items = list.map(function (c) { project(c._p.x, c._p.y, pA); return { c: c, x: pA.x, y: pA.y }; });
+      items.sort(function (a, b) { return a.y - b.y; });
+      var fogY = cssH * 0.3;
+      items.forEach(function (it) {
+        var c = it.c, spr = sprite(c), ang = c._ang;
+        var ca = Math.cos(ang), sa = Math.sin(ang);
+        project(c._p.x + ca, c._p.y + sa, pB); project(c._p.x - sa, c._p.y + ca, pC);
+        var fx = pB.x - it.x, fy = pB.y - it.y, sx = pC.x - it.x, sy = pC.y - it.y;
+        var k = Math.sqrt(Math.abs(fx * sy - fy * sx) / proj.cs);
+        var hpx = spr.wid * (BODY_H[cls.vehicle] || 0.4) * k * proj.sn;
+        var lift = hover ? (1.2 + Math.sin(race.time * 5 + c.idx) * 0.35) * k * proj.sn : 0;
+        var layers = Math.max(2, Math.min(lowFx ? 14 : 30, Math.round(hpx * d / 0.6)));
+        var alpha = c.status === 'dnf' ? 0.6 : 1;
+        if (it.y < fogY) alpha *= U.clamp(it.y / fogY, 0.15, 1);
+        hg.globalAlpha = alpha;
+        hg.imageSmoothingEnabled = true;
+        // Walls: darker at the bottom, lighter towards the roof edge.
+        var shades = [sideOf(spr.img, 0.7), sideOf(spr.img, 0.58), sideOf(spr.img, 0.46), sideOf(spr.img, 0.32)];
+        for (var i = 0; i < layers; i++) {
+          var oy = -lift - hpx * i / layers;
+          hg.setTransform(d * fx, d * fy, d * sx, d * sy, d * it.x, d * (it.y + oy));
+          hg.drawImage(shades[Math.min(3, Math.floor(i / layers * 4))], -spr.len / 2, -spr.wid / 2, spr.len, spr.wid);
+        }
+        hg.setTransform(d * fx, d * fy, d * sx, d * sy, d * it.x, d * (it.y - lift - hpx));
+        hg.drawImage(spr.img, -spr.len / 2, -spr.wid / 2, spr.len, spr.wid);
+      });
+      hg.setTransform(1, 0, 0, 1, 0, 0);
+      hg.globalAlpha = 1;
+      if (nightA > 0.02) {
+        hg.globalCompositeOperation = 'source-atop';
+        hg.fillStyle = 'rgba(4,6,24,' + (nightA * 0.75) + ')'; hg.fillRect(0, 0, hud.width, hud.height);
+        hg.globalCompositeOperation = 'source-over';
+      }
+    }
     var lightCv = SP.makeCanvas(2, 2), lg = lightCv.getContext('2d');
     var vignette = null;
     var mini = null, miniSize = 0;
@@ -6899,6 +6963,7 @@ RCM.RaceView = (function () {
         st.left = ((cssW - Wc) / 2) + 'px'; st.top = (cssH - Hc) + 'px'; st.width = Wc + 'px'; st.height = Hc + 'px';
         st.transformOrigin = '50% 100%';
         st.transform = 'perspective(' + P + 'px) rotateX(' + TILT_DEG + 'deg)';
+        proj = { left: (cssW - Wc) / 2, top: cssH - Hc, cw: Wc, ch: Hc, P: P, cs: cs, sn: sn };
         anchorX = cw / 2; anchorY = ch - Hc * (drive ? 0.4 : 0.3);
         zoom *= 1.08;
       }
@@ -7074,6 +7139,7 @@ RCM.RaceView = (function () {
         if (wx < vx0) vx0 = wx; if (wx > vx1) vx1 = wx; if (wy < vy0) vy0 = wy; if (wy > vy1) vy1 = wy;
       }
       g.setTransform(cr, sr, -sr, cr, e, f);
+      camM = { cr: cr, sr: sr, e: e, f: f };
       // Static layer from cached tiles.
       var tx0 = Math.floor(vx0 / TS), tx1 = Math.floor(vx1 / TS), ty0 = Math.floor(vy0 / TS), ty1 = Math.floor(vy1 / TS);
       for (var ty = ty0; ty <= ty1; ty++) {
@@ -7215,7 +7281,8 @@ RCM.RaceView = (function () {
 
       // Cars.
       vis.sort(function (a, b) { return (a.status === 'dnf' ? 0 : 1) - (b.status === 'dnf' ? 0 : 1); });
-      vis.forEach(function (c) {
+      cars3d = tiltNow && proj ? vis.slice() : null;
+      if (!cars3d) vis.forEach(function (c) {
         var spr = sprite(c);
         g.save(); g.translate(c._p.x, c._p.y);
         if (hover) g.translate(0, -0.6 - Math.sin(race.time * 5 + c.id) * 0.25);
@@ -7242,6 +7309,7 @@ RCM.RaceView = (function () {
       if (night) darkA = U.clamp((race.time / race.seconds - 0.15) * 1.6, 0, 0.8);
       else if (theme.dark) darkA = 0.55;
       if (darkA > 0.02) drawNight(darkA, vis, cr, sr, e, f, inView);
+      nightA = darkA;
 
       // Tilted view: fade the far edge into the sky.
       if (tiltNow) {
@@ -7365,6 +7433,7 @@ RCM.RaceView = (function () {
 
     function renderHud(wet) {
       var hw2 = hud.width, hh = hud.height, d = dpr;
+      if (cars3d) drawCars3D(cars3d);
       hg.drawImage(vignette, 0, 0);
       // Rain.
       var raining = wet > 0.05 || (race.weather && race.weather.type === 'rain' && race.time > race.weather.at * race.seconds);
