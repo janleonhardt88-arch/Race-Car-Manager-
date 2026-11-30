@@ -1,0 +1,98 @@
+# Übergabe: Stand und Vorgehen
+
+Diese Datei ist für die Sitzung, die am Projekt weiterarbeitet. Sie beschreibt, was zuletzt gebaut wurde, wie gearbeitet wurde und was offen ist.
+
+## Stand holen
+
+```
+git fetch origin ccr-603551c1-u7sf7m
+git checkout ccr-603551c1-u7sf7m
+git pull --ff-only origin ccr-603551c1-u7sf7m
+```
+
+Alles liegt im Branch `ccr-603551c1-u7sf7m`. Es gibt keine offenen, nicht gepushten Änderungen. Die Ein-Datei-Versionen in `dist/` entsprechen dem letzten Commit (`node tools/build.js` erzeugt sie neu).
+
+## Wünsche des Auftraggebers (gelten weiter)
+
+- Sprache der Antworten: Deutsch. Das Spiel selbst ist zweisprachig (Deutsch/Englisch, umschaltbar).
+- Handy zuerst, Hochformat. Hobbyprojekt, Monetarisierung vielleicht später. Eine echte App (Play Store) ist ausdrücklich **noch nicht** gewünscht.
+- Die Rennen sollen spannend sein: viele Überholmanöver, breite Strecken.
+- Selbst fahren: kein Drehen der Autos, keine Bremshilfe, Windschatten wird belohnt und mit Effekten gezeigt. Es ist in Ordnung, wenn man beim Selberfahren eher gewinnt.
+- Arbeitsweise: Umsetzung durch günstigere Unter-Agenten mit klaren Aufträgen; die Hauptsitzung schreibt die Aufträge, prüft und pusht. Siehe unten.
+
+## Was in dieser Runde dazukam (in Reihenfolge der Commits)
+
+| Commit | Inhalt | Wo im Spiel | Test |
+|---|---|---|---|
+| `da72033` | Sonderrennen (6 Arten), Ereignisse zwischen Rennen, Spielstand sichern/laden, breitere Strecken und mehr Überholmanöver | HQ-Rennkarte, nach Rennen, Einstellungen | `tools/featuretest.js` |
+| `da8e179`, `1ff449e`, `0dde764` | Selbst fahren: Vollbild, Lenken/Bremsen, Windschatten mit Schwung, großer Turbo-Knopf; HD-Autos in allen Menüs | „WER FÄHRT?“ vor dem Start | `tools/drivetest.js` |
+| `7b69dc3` | 3D-Ansicht: Autos als Körper statt flach | Kamera 3D, Selbstfahr-Modus | `tools/cam3dtest.js` |
+| `cf23b42` | Zeitfahren mit Geist und Bestzeiten, Qualifying selbst fahren, Boxenstopp-Spiel, Lenken durch Neigen | HQ „ZEITFAHREN“, Qualifying, Fahrbildschirm | `tools/driveextratest.js` |
+| `63b71d5` | Fahrer-Eigenschaften (13), Erzrivale mit Karte, News, Ereignissen | Fahrerkarten, Markt, HQ, Wertung | `tools/rivaltest.js` |
+| `54cb37b`, `a225350` | Vorstandsziele, 34 Erfolge, Pokalvitrine, Ruhmeshalle | HQ, SAISON → POKALE, Titelbildschirm | `tools/goalstest.js` |
+| `9dd14a8`, `8d0a9de` | Schaden/Reparatur, Fans und Fanartikel, Bieten/Abwerben/Herauskaufen, Teamorder mit Folgen, Juniorteam | Ergebnis, AUTO, BÜRO, TEAM | `tools/mgmttest.js` |
+| `90ddaa2` | Highlights nach dem Rennen, Wetterradar, Sprünge/Tunnel/Abkürzungen, Fotomodus mit Album | Rennansicht, Strategie, SAISON → POKALE | `tools/racelifetest.js` |
+| `aae4265` | Tägliche Herausforderung, Schwierigkeitsgrade (Leicht/Normal/Schwer) | Titel, HQ, Neue Karriere, Einstellungen | `tools/dailytest.js`, `tools/dailygen.js` |
+
+Neue Dateien seit der ersten Version: `js/events.js`, `js/goals.js`, `js/mgmt.js`, `js/racelife.js`, `js/daily.js`. Übersicht aller Dateien und Regeln: `docs/AGENT_BRIEF.md`.
+
+## Vorgehen (so wurde gearbeitet, so bitte weitermachen)
+
+1. **Pakete schneiden.** Wünsche zu Arbeitspaketen bündeln, die fachlich zusammengehören.
+2. **Nacheinander, nicht parallel.** Fast jedes Paket fasst `js/ui.js`, `js/game.js`, `js/sim.js` und `js/i18n.js` an. Parallele Agenten überschreiben sich gegenseitig. Auch Tests nicht starten, während ein Agent Dateien ändert: das hat hier einmal zu falschen Fehlermeldungen geführt.
+3. **Auftrag = `docs/AGENT_BRIEF.md` + paketspezifischer Teil.** Der paketspezifische Teil nennt: welche Stellen im Code der Agent zuerst lesen soll, was genau gebaut wird, was nicht kaputtgehen darf (Balance, alte Spielstände), welcher neue Test verlangt ist, und was im Bericht stehen muss. Anspruchsvolle Pakete (Simulation, Rennansicht) an ein stärkeres Modell, Menüs und Listen an ein günstigeres.
+4. **Agent committet lokal, pusht nicht.** Er meldet zurück: was gebaut wurde, geänderte Dateien, neue Spielstand-Felder, Testausgaben, offene Punkte.
+5. **Prüfen durch die Hauptsitzung:** den neuen Test selbst laufen lassen, die Screenshots ansehen (Layout bei 390 px, deutsche Texte), den Bericht auf verschwiegene Vereinfachungen lesen, bei Bedarf selbst nachbessern oder den Agenten nachbessern lassen. Erst dann pushen und den Spiel-Link neu veröffentlichen.
+6. **Dem Auftraggeber berichten:** kurz, auf Deutsch, mit dem, was er im Spiel findet, und ehrlich mit Einschränkungen.
+
+## Tests
+
+Voraussetzung für Browsertests: ein Server im Projektordner auf Port 8765 (`python3 -m http.server 8765`). Playwright mit Chromium muss vorhanden sein.
+
+| Befehl | Prüft |
+|---|---|
+| `node tools/simtest.js` | Balance ohne Browser, Bot-Karriere bis zum Finale. Endet mit `LEGEND after N seasons`. Normal liegt bei etwa 19–25 Saisons. `DIFF=easy` bzw. `DIFF=hard` für die anderen Stufen (zuletzt etwa 18 bzw. 27). |
+| `node tools/uitest.js <ordner>` | Menüs und ein Rennen |
+| `node tools/featuretest.js <ordner>` | Sonderrennen, Ereignisse, Sicherung |
+| `node tools/drivetest.js <ordner>` | Selbst fahren, Windschatten |
+| `node tools/driveextratest.js <ordner>` | Zeitfahren, Quali-Runde, Boxenstopp-Spiel, Neigen |
+| `node tools/rivaltest.js <ordner>` | Eigenschaften, Erzrivale |
+| `node tools/goalstest.js <ordner>` | Ziele, Erfolge, Vitrine, Ruhmeshalle |
+| `node tools/mgmttest.js <ordner>` | Schaden, Fans, Markt, Teamorder, Juniorteam |
+| `node tools/racelifetest.js <ordner>` | Highlights, Radar, Streckenbesonderheiten, Fotomodus |
+| `node tools/dailytest.js <ordner>` | Tagesaufgabe, Schwierigkeit |
+| `node tools/dailygen.js` | 60 Tagesaufgaben erzeugen und durchsimulieren |
+| `node tools/cam3dtest.js <ordner>` | Screenshots der 3D-Ansicht |
+
+Jeder Browsertest endet mit `NO ERRORS` oder listet die Fehler. `tools/flow.js` enthält gemeinsame Helfer.
+
+## Offene Punkte und bekannte Einschränkungen
+
+Selbst fahren
+- Die Steuerung wurde nur automatisiert getestet, nicht mit echten Fingern. Lenkgeschwindigkeit, Bremsverhalten und Stärke des Schwungs nach Rückmeldung justieren.
+- Lenken durch Neigen ist auf keinem echten Gerät getestet (Richtung im Querformat geraten). Im veröffentlichten Spiel-Link sind Bewegungssensoren voraussichtlich gesperrt.
+- Zeitfahren und die selbst gefahrene Quali-Runde sind immer trocken auf Medium-Reifen. Eine Abkürzung gibt in der Quali-Runde einen kleinen Vorteil.
+- Das Boxenstopp-Spiel hat ein kurzes Zeitfenster und bestraft einen Fehlversuch deutlich.
+
+Rennen
+- Sprünge sind in der 3D-Ansicht nur schwach zu erkennen. Im Tunnel kann in 3D ein nahes Auto teilweise hinter dem Dach liegen.
+- Die 3D-Autos haben keine Seitenansichten, nur abgedunkelte Seitenwände. Echte Seiten- oder Heckbilder pro Fahrzeug würden das verbessern (der Auftraggeber erzeugt Bilder mit Gemini; Einbau über `tools/prep-race-art.py`).
+
+Wirtschaft und Balance
+- Sponsorenangebote wurden um 3–13 % gesenkt, damit Fanartikel die Wirtschaft nicht aufblähen.
+- Der Balance-Bot nutzt Juniorteam, Bieten, Herauskaufen und Fanartikel-Preise nicht. Ob sich das ausnutzen lässt, ist ungetestet.
+- Schwierigkeit „Schwer“ verlängert die Bot-Karriere um etwa 5 Saisons. Falls zu hart: zuerst Sponsoren, Preisgeld oder Startgebühr lockern, nicht die Rivalenstärke.
+
+Tagesaufgabe
+- Im Schnitt passt die Schwierigkeit (Bot schafft etwa 40 %), aber sie schwankt stark von Tag zu Tag: nur etwa 4 von 10 Tagen liegen im Zielbereich von 15–60 %, an einzelnen Tagen ist das Ziel für reine Zuschauer kaum zu schaffen.
+
+Sonstiges
+- „ALS DATEI SPEICHERN“ bei der Spielstand-Sicherung funktioniert im veröffentlichten Spiel-Link nicht (Downloads sind dort gesperrt). „CODE KOPIEREN“ funktioniert.
+- Die deutschen Texte stammen von den Agenten und wurden nur stichprobenartig gegengelesen.
+- Erfolge für Schwung-Manöver, selbst gefahrenen Sieg und perfekten Boxenstopp wurden nur mit künstlichen Renndaten getestet.
+
+## Ideen, die noch nicht gebaut sind
+
+- Echte App (Android/Play Store): zurückgestellt.
+- Seiten- und Heckansichten der Autos für die 3D-Ansicht (wartet auf Bilder).
+- Tagesaufgabe gleichmäßiger machen (Stärke des vorgegebenen Autos pro Tag an einer Probesimulation ausrichten).
