@@ -165,6 +165,7 @@ RCM.Track = (function () {
 
     var themes = cls.themes;
     var theme = themes[idx % themes.length];
+    var features = trackFeatures(cls, theme, seed, xs, ys, curv, N, cls.width, Math.round(70 / SPACING));
 
     return {
       id: cls.id + '_' + idx,
@@ -176,8 +177,95 @@ RCM.Track = (function () {
       pitIn: N - Math.round(70 / SPACING), pitOut: Math.round(70 / SPACING),
       idealSetup: idealSetup, character: character,
       ideal: { w: idealSetup, g: idealGear, u: idealSusp },
-      gravel: !!cls.rules.gravel
+      gravel: !!cls.rules.gravel, features: features
     };
+  }
+
+  // Set pieces per track, from their own rng so the layout above is unchanged:
+  //  jumps    rally tracks: a crest on a straight (sample index i).
+  //  tunnels  neon/space themes: a covered stretch from sample a to b.
+  //  shortcut mid classes and up, about one track in three: a straight cut
+  //           across the inside of a long corner from sample a to b (chord
+  //           length len, side = inside of the corner, +1 = right).
+  function trackFeatures(cls, theme, seed, xs, ys, curv, N, width, pitR) {
+    var r = U.rng(seed + 57);
+    var out = { jumps: [], tunnels: [], shortcut: null };
+    var classIdx = RCM.D.CLASSES.indexOf(cls);
+    function near0(i, m) { return i < m || i > N - m; }
+    // Straight runs (|curvature| small), longest first.
+    var runs = [], run = 0;
+    for (var i = 0; i < N; i++) {
+      if (Math.abs(curv[i]) < 0.004) run++;
+      else { if (run > 0) runs.push({ s: i - run, len: run }); run = 0; }
+    }
+    if (run > 0) runs.push({ s: N - run, len: run });
+    runs.sort(function (a, b) { return b.len - a.len; });
+    if (cls.rules.gravel) {
+      for (var k = 0; k < runs.length && out.jumps.length < 2; k++) {
+        if (runs[k].len < 34) break;
+        var ji = runs[k].s + Math.round(runs[k].len * 0.35);
+        if (near0(ji, pitR + 20)) continue;
+        if (out.jumps.some(function (j) { return Math.abs(j.i - ji) < 60; })) continue;
+        out.jumps.push({ i: ji });
+      }
+    }
+    if (theme === 'neon' || theme === 'space') {
+      // A covered stretch of 30-46 samples, away from the start and pits.
+      for (var tries = 0; tries < 20 && !out.tunnels.length; tries++) {
+        var len = r.int(30, 46), a = r.int(pitR + 40, N - pitR - 40 - len);
+        if (a < 0) break;
+        out.tunnels.push({ a: a, b: a + len });
+      }
+    }
+    if (classIdx >= 4 && r.next() < 0.5) out.shortcut = findShortcut(xs, ys, curv, N, width, pitR);
+    return out;
+  }
+
+  // Best corner to cut: turns 70..170 degrees over 20..90 samples, the chord
+  // stays well clear of every other part of the track.
+  function findShortcut(xs, ys, curv, N, width, pitR) {
+    var best = null;
+    var i = 0;
+    while (i < N && Math.abs(curv[i]) > 0.006) i++;
+    for (var q = 0; q < N; q++) {
+      var s = (i + q) % N;
+      if (Math.abs(curv[s]) <= 0.006) continue;
+      // One corner, or two in the same direction with a short straight between.
+      var sg = curv[s] > 0 ? 1 : -1, e = s, turn = 0, gap = 0, last = s;
+      while (e - s < N / 3) {
+        var cv = curv[e % N];
+        if (cv * sg < -0.004) break;
+        if (Math.abs(cv) > 0.004) { gap = 0; last = e; } else if (++gap > 12) break;
+        turn += cv * SPACING; e++;
+      }
+      e = last + 1;
+      q += e - s;
+      var a = s - 3, b = e + 3, n = b - a;
+      if (n < 20 || n > 150 || Math.abs(turn) < 1.1 || Math.abs(turn) > 3.0) continue;
+      var A = (a + N) % N, B = b % N;
+      if (A < pitR + 12 || B > N - pitR - 12 || B < A) continue;
+      var dx = xs[B] - xs[A], dy = ys[B] - ys[A], len = Math.sqrt(dx * dx + dy * dy);
+      var arc = n * SPACING;
+      if (len > arc * 0.9 || len < 20) continue;
+      // Clear of the rest of the track (other samples than a..b).
+      var ok = true;
+      for (var t = 0.05; t <= 0.96 && ok; t += 0.05) {
+        var px = xs[A] + dx * t, py = ys[A] + dy * t, mid = t > 0.3 && t < 0.7;
+        for (var m = 0; m < N; m += 2) {
+          var rel = (m - A + N) % N;
+          var own = rel <= n + 30 || rel >= N - 30;
+          if (own && (!mid || rel > n)) continue;
+          var mx = xs[m] - px, my = ys[m] - py, d2 = mx * mx + my * my;
+          var lim = own ? width * 0.4 : width * 0.85 + 4;
+          if (d2 < lim * lim) { ok = false; break; }
+        }
+      }
+      if (!ok) continue;
+      var gain = arc - len;
+      if (!best || gain > best.gain) best = { a: A, b: B, len: len, arc: arc, gain: gain, side: sg };
+    }
+    if (best) delete best.gain;
+    return best;
   }
 
   var cache = {};

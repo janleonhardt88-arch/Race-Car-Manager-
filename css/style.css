@@ -692,3 +692,57 @@ canvas.spr.hd { image-rendering: auto; }
 .jr-driver .traits { margin: 4px 0; display: block; }
 .jr-empty { text-align: center; }
 .danger-t { color: #ffb0b0; }
+
+/* ---------- race life: radar, highlights, photo mode, shortcut, album ---------- */
+.race-radar { background: #07070d; padding: 2px 6px 3px; flex: none; }
+.radar { display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 1; }
+.radar .rb-l { white-space: nowrap; color: #bcd8ff; min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.radar .rb-bar { position: relative; flex: 1; height: 10px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.25); overflow: hidden; }
+.radar .rb-bar b { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(0,0,0,0.45); }
+.radar .rb-unc { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,0.35) 0 2px, transparent 2px 5px); border-left: 1px dashed #fff; border-right: 1px dashed #fff; }
+.radar .rb-maybe { position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(63,141,224,0.7) 0 3px, transparent 3px 7px); }
+.radar .rb-fin { position: absolute; right: 0; top: 0; bottom: 0; width: 5px; background: conic-gradient(#000 25%, #fff 0 50%, #000 0 75%, #fff 0) 0 0 / 4px 4px; }
+.radar.compact { flex-direction: column; align-items: stretch; gap: 4px; font-size: 16px; }
+.radar.compact .rb-l { max-width: none; }
+.radar.compact .rb-bar { height: 16px; flex: none; }
+.radar-pre { margin: 4px 0 6px; }
+.race-fin-row { display: flex; gap: 6px; }
+.race-fin-row .btn { flex: 1; margin: 4px 0; }
+.hl-cap { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 4; display: none; pointer-events: none; }
+.hl-cap.show { display: block; }
+.hl-cap .hl-top { display: inline-flex; gap: 8px; align-items: center; background: #e8443a; color: #fff; font-family: var(--pixel); font-size: 9px; padding: 4px 6px; border-radius: 4px 4px 0 0; }
+.hl-cap .hl-top b { animation: blink 1s infinite; }
+.hl-cap .hl-txt { background: rgba(0,0,0,0.72); padding: 4px 8px; font-size: 17px; line-height: 1.15; border-radius: 0 6px 6px 6px; }
+.hl-cap .hl-txt b { color: var(--accent); font-family: var(--pixel); font-size: 9px; margin-right: 4px; }
+.race.replay .race-focus, .race.replay .race-photo-btn ~ .race-banner { display: none; }
+.race-photo-btn { position: absolute; left: 4px; top: 68px; z-index: 3; opacity: 0.9; font-size: 14px !important; padding: 4px 8px !important; }
+.race.drive .race-photo-btn { left: auto; right: 6px; top: 78px; z-index: 5; }
+.photo-bar { display: none; flex-direction: column; gap: 6px; padding: 6px; background: #000; flex: none; }
+.photo-bar .pb-row { display: flex; gap: 6px; }
+.photo-bar .pb-row .btn-mini { flex: 1; min-height: 44px; font-size: 9px; }
+.photo-bar .pb-row .btn { flex: 1; margin: 0; }
+.photo-bar .pb-hint { text-align: center; }
+.race.photo-mode .photo-bar { display: flex; }
+.race.photo-mode .race-top, .race.photo-mode .race-radar, .race.photo-mode .race-ticker, .race.photo-mode .race-board, .race.photo-mode .race-controls,
+.race.photo-mode .race-canvas-wrap > :not(canvas), .race.photo-mode .drive-pad { display: none !important; }
+.race.photo-mode .race-canvas-wrap { touch-action: none; cursor: grab; }
+.race.photo-mode.drive .race-canvas-wrap { flex: 1 1 auto; }
+.photo-result { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; padding: 12px; }
+.photo-result.show { display: flex; }
+.photo-result .pr-box { background: var(--card); border: 2px solid var(--accent); border-radius: 10px; padding: 10px; max-width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.photo-result .pr-img { width: 100%; height: auto; display: block; border-radius: 6px; -webkit-touch-callout: default; user-select: auto; }
+.photo-result .pr-hint { font-size: 17px; text-align: center; color: var(--accent); }
+.photo-result .pr-btns { display: flex; gap: 6px; }
+.photo-result .pr-btns .btn { flex: 1; margin: 0; }
+.btn-sc { display: block; width: 100%; min-height: 30px; margin: 0 0 3px; font-size: 8px; background: var(--card2); border: 2px dashed #8a7254; color: var(--text); }
+.btn-sc.on { background: #8a6a2a; border: 2px solid #ffcc22; color: #fff; }
+.drive-sc { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); z-index: 4; font-family: var(--pixel); font-size: 11px; color: #141414; background: rgba(255,204,34,0.92); padding: 6px 10px; border-radius: 6px; display: none; pointer-events: none; white-space: nowrap; }
+.drive-sc.show { display: block; }
+.album-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.album .ph { background: #000; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+.album .ph-img { padding: 0; border: 0; background: none; display: block; }
+.album .ph-img img { width: 100%; height: auto; display: block; }
+.album .ph-cap { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 2px 4px; }
+.album .ph-del { min-width: 44px; min-height: 40px; font-size: 16px; }
+.album-big { width: 100%; height: auto; border-radius: 6px; -webkit-touch-callout: default; }
+.race.replay .race-radar { visibility: hidden; }

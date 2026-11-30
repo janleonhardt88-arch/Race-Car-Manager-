@@ -8,6 +8,7 @@ RCM.RaceView = (function () {
   var CAM_ICON = '<svg width="13" height="10" viewBox="0 0 13 10" style="vertical-align:-1px;margin-right:4px" fill="currentColor">' +
     '<rect x="0" y="2" width="9" height="7" rx="1.5"/><path d="M9 5l4-2.5v6L9 6z"/><circle cx="3" cy="1.6" r="1.6"/><circle cx="6.6" cy="1.6" r="1.6"/></svg>';
 
+  function escH(x) { return String(x).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
   function el(tag, cls, html) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -41,6 +42,14 @@ RCM.RaceView = (function () {
     var last = 0, acc = 0, boardT = 0, alive = true;
     var radioFlags = {};
     var raf;
+    // Replay buffer for the post-race highlights, highlight playback, photo mode.
+    var LIFE = RCM.RaceLife;
+    var recR = !solo && LIFE ? LIFE.recorder(race) : null;
+    var hl = null, photo = null;
+    race._life = { rec: recR, hl: null, photos: 0 }; // test hooks
+    // Track features: shortcut chord geometry (sample a -> b).
+    var feat = track.features || { jumps: [], tunnels: [], shortcut: null };
+    var scut = feat.shortcut, scArc = scut ? ((scut.b - scut.a + N) % N) * track.spacing : 0;
 
     // ---------- DOM ----------
     root.innerHTML = '';
@@ -71,11 +80,19 @@ RCM.RaceView = (function () {
       }
       var guard = 0;
       closePrompt();
-      while (!race.done && guard++ < 60 * 300) { race.step(1 / 60); autoRadio(true); checkPrompts(true); }
+      while (!race.done && guard++ < 60 * 300) { race.step(1 / 60); if (recR) recR.tick(); autoRadio(true); checkPrompts(true); }
       processEvents(true);
     };
     speedBtns.appendChild(skipBtn);
     top.appendChild(lapEl); top.appendChild(infoEl); top.appendChild(speedBtns);
+    // Weather radar strip (classes with weather).
+    var radarEl = rules.weather && !solo && LIFE ? el('div', 'race-radar', '') : null, radarHtml = '';
+    function updateRadar() {
+      if (!radarEl || hl) return;
+      var fc = LIFE.forecast({ w: race.weather, seconds: race.seconds, now: race.time, eng: opts.eng || 1, seed: opts.seed || 1, chance: opts.chance || 0 });
+      var h = LIFE.radarHtml(fc, race.time, Math.max(race.seconds, race.time + 1), race.laps);
+      if (h !== radarHtml) { radarHtml = h; radarEl.innerHTML = h; }
+    }
 
     var cwrap = el('div', 'race-canvas-wrap');
     cwrap.style.overflow = 'hidden';
@@ -117,7 +134,7 @@ RCM.RaceView = (function () {
     var board = el('div', 'race-board');
     var controls = el('div', 'race-controls');
 
-    wrap.appendChild(top); wrap.appendChild(cwrap); wrap.appendChild(ticker); wrap.appendChild(board); wrap.appendChild(controls);
+    wrap.appendChild(top); if (radarEl) wrap.appendChild(radarEl); wrap.appendChild(cwrap); wrap.appendChild(ticker); wrap.appendChild(board); wrap.appendChild(controls);
     root.appendChild(wrap);
 
     // ---------- drive mode controls ----------
@@ -131,6 +148,8 @@ RCM.RaceView = (function () {
       var dSling = el('div', 'drive-sling', t('SLINGSHOT!')); cwrap.appendChild(dSling);
       var slingSeen = 0, draftSnd = 0;
       dWarn = el('div', 'drive-warn', t('BRAKE!'));
+      var dSc = scut ? el('div', 'drive-sc', '') : null;
+      if (dSc) cwrap.appendChild(dSc);
       cwrap.appendChild(dHud); cwrap.appendChild(dWarn);
       var pad = el('div', 'drive-pad');
       var small = el('div', 'dp-row dp-small');
@@ -218,6 +237,12 @@ RCM.RaceView = (function () {
         if (dr > 0.5 && race.time - draftSnd > 1.6 && driveRunning()) { draftSnd = race.time; A.sfx('pass'); }
         var warn = driveRunning() && !race.input.brake && drive.adv != null && drive.v > drive.adv * 1.06 || drive.slide > 0.05;
         dWarn.classList.toggle('show', !!warn);
+        if (dSc) {
+          var toSc = ((scut.a * track.spacing - drive.d) % L + L) % L;
+          var showSc = driveRunning() && !drive.scOn && toSc < 110 && toSc > 2;
+          dSc.classList.toggle('show', showSc);
+          if (showSc) dSc.innerHTML = scut.side > 0 ? t('SHORTCUT: keep right') + ' &#9654;' : '&#9664; ' + t('SHORTCUT: keep left');
+        }
         dWarn.textContent = drive.slide > 0.05 ? t('TOO FAST!') : t('BRAKE!');
         if (!driveRunning()) { wrap.classList.add('drive-done'); keys.l = keys.r = keys.b = false; apply(); }
         if (pg) updatePitGame();
@@ -481,10 +506,17 @@ RCM.RaceView = (function () {
         btnRow.appendChild(turboBtn);
       }
       p.appendChild(btnRow);
+      var scBtn = null;
+      if (scut && !c.e.manual) {
+        // Live toggle: take the rough shortcut on the next laps (or not).
+        scBtn = el('button', 'btn-sc', '');
+        scBtn.onclick = function () { A.sfx('click'); race.command(c.id, 'shortcut', !c.scWant); syncPanel(); };
+        p.appendChild(scBtn);
+      }
       var bars = el('div', 'ctrl-bars');
       p.appendChild(bars);
       controls.appendChild(p);
-      return { car: c, el: p, modes: modes, pitBtn: pitBtn, boostBtn: boostBtn, turboBtn: turboBtn, pitWas: false, head: head, bars: bars };
+      return { car: c, el: p, modes: modes, pitBtn: pitBtn, scBtn: scBtn, boostBtn: boostBtn, turboBtn: turboBtn, pitWas: false, head: head, bars: bars };
     });
 
     function syncPanel() {
@@ -496,6 +528,10 @@ RCM.RaceView = (function () {
         if (pn.pitBtn) {
           pn.pitBtn.classList.toggle('on', !!c.pitReq || c.status === 'pit');
           pn.pitBtn.textContent = c.status === 'pit' ? t('IN PIT') : c.pitReq ? (rules.shield ? t('BOXING') : t('BOX {0}', t(D.TYRES[c.pitReq].name).charAt(0))) : (rules.shield ? t('RECHARGE') : t('PIT'));
+        }
+        if (pn.scBtn) {
+          pn.scBtn.classList.toggle('on', !!c.scWant);
+          pn.scBtn.textContent = c.scWant ? t('SHORTCUT: ON') : t('SHORTCUT: OFF');
         }
         if (pn.turboBtn) {
           var dots = '';
@@ -671,6 +707,14 @@ RCM.RaceView = (function () {
     function carPos(c, out) {
       out = out || {};
       var s = ((c.d % L) + L) % L;
+      if (scut && c.scOn) {
+        // On the shortcut: straight along the chord from its entry to its exit.
+        var u2 = U.clamp((((s - scut.a * track.spacing) % L) + L) % L / scArc, 0, 1);
+        var ax = TX[scut.a], ay = TY[scut.a], dxs = TX[scut.b] - ax, dys = TY[scut.b] - ay, ls = Math.sqrt(dxs * dxs + dys * dys) || 1;
+        var hxs = dxs / ls, hys = dys / ls, offs = (c.lat || 0) * TW * 0.25;
+        out.x = ax + dxs * u2 - hys * offs; out.y = ay + dys * u2 + hxs * offs; out.a = Math.atan2(hys, hxs); out.hx = hxs; out.hy = hys;
+        return out;
+      }
       var f = s / track.spacing;
       var i0 = Math.floor(f) % N, i1 = (i0 + 1) % N, u = f - Math.floor(f);
       var x = TX[i0] + (TX[i1] - TX[i0]) * u, y = TY[i0] + (TY[i1] - TY[i0]) * u;
@@ -735,6 +779,7 @@ RCM.RaceView = (function () {
         var k = Math.sqrt(Math.abs(fx * sy - fy * sx) / proj.cs);
         var hpx = spr.wid * (BODY_H[cls.vehicle] || 0.4) * k * proj.sn;
         var lift = hover ? (1.2 + Math.sin(race.time * 5 + c.idx) * 0.35) * k * proj.sn : 0;
+        if (c._h) lift += c._h * spr.wid * 2.4 * k * proj.sn;
         var layers = c.ghost ? 0 : Math.max(2, Math.min(lowFx ? 14 : 30, Math.round(hpx * d / 0.6)));
         var alpha = c.ghost ? 0.42 : c.status === 'dnf' ? 0.6 : 1;
         if (it.y < fogY) alpha *= U.clamp(it.y / fogY, 0.15, 1);
@@ -764,7 +809,9 @@ RCM.RaceView = (function () {
 
     function layout() {
       cssW = cwrap.clientWidth || 375;
-      cssH = drive ? Math.max(260, (wrap.clientHeight || window.innerHeight) - top.offsetHeight) : Math.round(cssW * 164 / 224);
+      cssH = drive ? Math.max(260, (wrap.clientHeight || window.innerHeight) - top.offsetHeight - (radarEl ? radarEl.offsetHeight : 0) - photoBar.offsetHeight) : Math.round(cssW * 164 / 224);
+      // Photo mode: the picture gets the whole screen above the photo toolbar.
+      if (photo && !drive) cssH = Math.max(cssH, (wrap.clientHeight || window.innerHeight) - photoBar.offsetHeight - 4);
       cwrap.style.height = cssH + 'px';
       dpr = Math.min(3, window.devicePixelRatio || 1);
       tiltNow = (tiltOn || !!drive) && !overview;
@@ -812,7 +859,7 @@ RCM.RaceView = (function () {
     var skids = [], pendingSkids = [];
     function setTileScale() {
       // Tilted view: most of the ground is far away and shrunk, so coarser tiles suffice.
-      var s = Math.max(3, Math.min(lowFx ? 6 : 9, Math.round(zoom * (tiltNow ? rdpr * 0.8 : dpr))));
+      var s = Math.max(3, Math.min(lowFx ? 6 : 9, Math.round(zoom * (photo ? Math.max(1, photo.z) : 1) * (tiltNow ? rdpr * 0.8 : dpr))));
       if (s !== tileS || tileVer !== world.version()) { tileS = s; TS = TILE_PX / s; tiles = {}; tileCount = 0; tileVer = world.version(); }
     }
     function drawSkid(tg, k) {
@@ -947,11 +994,11 @@ RCM.RaceView = (function () {
 
       if (overview) { renderOverview(W, Hh); return; }
 
-      camTarget(dtR);
+      if (photo) { cam.x = photo.x; cam.y = photo.y; shake = 0; } else camTarget(dtR);
       shake *= Math.exp(-dtR * 7);
       var sx = 0, sy = 0;
       if (shake > 0.2) { sx = (Math.random() - 0.5) * shake; sy = (Math.random() - 0.5) * shake; }
-      var S = zoom * rdpr;
+      var S = zoom * rdpr * (photo ? photo.z : 1);
       var rot = tiltNow ? -cam.rot - Math.PI / 2 : 0;
       var cr = Math.cos(rot) * S, sr = Math.sin(rot) * S;
       var ax = anchorX * rdpr + sx * rdpr, ay = anchorY * rdpr + sy * rdpr;
@@ -1017,6 +1064,9 @@ RCM.RaceView = (function () {
         if (c.spinT > 0) { c._spin = (c._spin || 0) + dt * 14; ang += c._spin; } else c._spin = 0;
         if (c.status === 'dnf') ang += 0.6;
         if (c.offT > 0) ang += Math.sin(race.time * 30) * 0.12;
+        // Jumps: height share 0..1 (live from the sim, or from the replay buffer).
+        c._h = c._rh != null ? c._rh : c.airT > 0 ? Math.sin(Math.PI * (1 - c.airT / (c.airMax || 1))) : 0;
+        if (c.landT > 0) ang += Math.sin(race.time * 38 + c.idx) * 0.1 * Math.min(1, c.landT * 3);
         c._ang = ang;
         if (dt <= 0 || c.status === 'dnf') continue;
         var ca = Math.cos(ang), sa = Math.sin(ang);
@@ -1025,7 +1075,7 @@ RCM.RaceView = (function () {
         var braking = c._acc < -race.K * 0.55 && vr > 0.3 && c.status === 'run';
         var sliding = c.spinT > 0 || c.offT > 0 || braking;
         // Skid marks (wheeled vehicles on tarmac or gravel).
-        if (!hover && sliding && c.v > 6) {
+        if (!hover && sliding && c.v > 6 && !c._h) {
           var wx2 = -sa * spr.wid * 0.36, wy2 = ca * spr.wid * 0.36;
           var lx = bx + wx2, ly = by + wy2, rx2 = bx - wx2, ry2 = by - wy2;
           if (c._sk) {
@@ -1051,9 +1101,11 @@ RCM.RaceView = (function () {
       // Car shadows.
       var sh = hover ? 2.2 : 0.9;
       g.globalAlpha = hover ? 0.32 : 0.5;
+      var shA = g.globalAlpha;
       vis.forEach(function (c) {
-        var spr = sprite(c), shd = spr.shadow, k = spr.len / spr.img.width;
-        g.save(); g.translate(c._p.x + 0.55 * sh, c._p.y + 0.85 * sh); g.rotate(c._ang); g.scale(k, k);
+        var spr = sprite(c), shd = spr.shadow, k = spr.len / spr.img.width, h = c._h || 0;
+        g.globalAlpha = shA * (1 - 0.45 * h);
+        var ho = tiltNow ? 0 : h; g.save(); g.translate(c._p.x + 0.55 * sh + ho * 3.4, c._p.y + 0.85 * sh + ho * 5.2); g.rotate(c._ang); g.scale(k * (1 + 0.15 * h), k * (1 + 0.15 * h));
         g.drawImage(shd, -shd.width / 2, -shd.height / 2);
         g.restore();
       });
@@ -1140,6 +1192,7 @@ RCM.RaceView = (function () {
         g.save(); g.translate(c._p.x, c._p.y);
         if (hover) g.translate(0, -0.6 - Math.sin(race.time * 5 + c.id) * 0.25);
         g.rotate(c._ang);
+        if (c._h) g.scale(1 + 0.32 * c._h, 1 + 0.32 * c._h);
         g.globalAlpha = c.status === 'dnf' ? 0.6 : 1;
         g.imageSmoothingEnabled = spr.hd;
         g.drawImage(spr.img, -spr.len / 2, -spr.wid / 2, spr.len, spr.wid);
@@ -1156,6 +1209,9 @@ RCM.RaceView = (function () {
 
       // Start gantry (above the cars).
       world.drawGantry(g, phase === 'countdown' ? lights : (race.time < 2.5 ? 6 : 0));
+      // Tunnel roofs over the cars (top-down; the tilted view draws them on the HUD).
+      tunIn = focusInTunnel();
+      if (!tiltNow) drawTunnels2D(inView);
 
       // Night lighting.
       var darkA = 0;
@@ -1284,9 +1340,102 @@ RCM.RaceView = (function () {
       return cv;
     })();
 
+    // ---------- tunnels ----------
+    var tunIn = false, tunA = 0;
+    function focusInTunnel() {
+      if (!feat.tunnels.length) return false;
+      var i = Math.floor((((focus.d % L) + L) % L) / track.spacing);
+      return feat.tunnels.some(function (tn) { return i >= tn.a && i <= tn.b; });
+    }
+    function tunnelVisible(tn, inView) {
+      for (var q = 0; q < tn.L.length; q += 8) if (inView(tn.L[q], tn.L[q + 1])) return true;
+      return false;
+    }
+    function drawTunnels2D(inView) {
+      var th = world.theme;
+      world.tunnels.forEach(function (tn) {
+        if (!tunnelVisible(tn, inView)) return;
+        var Lp = tn.L, Rp = tn.R, n = Lp.length / 2, q;
+        g.save();
+        g.globalAlpha = tunIn ? 0.5 : 0.86;
+        g.fillStyle = '#17102c';
+        g.beginPath(); g.moveTo(Lp[0], Lp[1]);
+        for (q = 1; q < n; q++) g.lineTo(Lp[q * 2], Lp[q * 2 + 1]);
+        for (q = n - 1; q >= 0; q--) g.lineTo(Rp[q * 2], Rp[q * 2 + 1]);
+        g.closePath(); g.fill();
+        g.globalAlpha = tunIn ? 0.55 : 0.9;
+        g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 0.5;
+        g.beginPath();
+        for (q = 0; q < tn.arches.length; q += 4) { g.moveTo(tn.arches[q], tn.arches[q + 1]); g.lineTo(tn.arches[q + 2], tn.arches[q + 3]); }
+        g.stroke();
+        g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = th.edge || '#ff4fd8'; g.lineWidth = 0.7;
+        g.beginPath();
+        for (q = 0; q < n; q++) { var mx = (Lp[q * 2] + Rp[q * 2]) / 2, my = (Lp[q * 2 + 1] + Rp[q * 2 + 1]) / 2; if (q) g.lineTo(mx, my); else g.moveTo(mx, my); }
+        g.stroke();
+        g.strokeStyle = th.edge2 || '#4ff0ff'; g.lineWidth = 0.5;
+        [Lp, Rp].forEach(function (E) { g.beginPath(); for (var k2 = 0; k2 < n; k2++) { if (k2) g.lineTo(E[k2 * 2], E[k2 * 2 + 1]); else g.moveTo(E[0], E[1]); } g.stroke(); });
+        g.restore();
+      });
+    }
+    // Tilted view: walls and roof as raised surfaces on the HUD layer, through project().
+    var tP = {}, tQ = {}, tR = {};
+    function liftPt(x, y, hgt, out) {
+      project(x, y, out);
+      project(x + 1, y, tQ); project(x, y + 1, tR);
+      var k = Math.sqrt(Math.abs((tQ.x - out.x) * (tR.y - out.y) - (tQ.y - out.y) * (tR.x - out.x)) / proj.cs);
+      out.gy = out.y; out.y -= hgt * k * proj.sn;
+      out.v = (camM.sr * x + camM.cr * y + camM.f) / rdpr;
+      return out;
+    }
+    function drawTunnels3D() {
+      var d = dpr, th = world.theme, HR = TW * 0.36, chMax = proj.ch * 1.02;
+      world.tunnels.forEach(function (tn) {
+        var Lp = tn.L, Rp = tn.R, n = Lp.length / 2, pts = [];
+        for (var q = 0; q < n; q++) {
+          var a = liftPt(Lp[q * 2], Lp[q * 2 + 1], HR, {}), b = liftPt(Rp[q * 2], Rp[q * 2 + 1], HR, {});
+          pts.push(a.v < chMax && b.v < chMax && a.v > -proj.ch * 0.6 ? [a, b] : null);
+        }
+        if (!pts.some(function (p) { return p; })) return;
+        var segs = [];
+        for (q = 0; q < n - 1; q++) if (pts[q] && pts[q + 1]) segs.push(q);
+        segs.sort(function (x, y) { return pts[x][0].gy - pts[y][0].gy; });
+        hg.save(); hg.setTransform(d, 0, 0, d, 0, 0);
+        var wallA = tunIn ? 0.5 : 0.92, roofA = tunIn ? 0.22 : 0.82;
+        segs.forEach(function (q2) {
+          var A0 = pts[q2], B0 = pts[q2 + 1];
+          [0, 1].forEach(function (sd) {
+            var p0 = A0[sd], p1 = B0[sd];
+            hg.globalAlpha = wallA; hg.fillStyle = sd ? '#1c1236' : '#130c28';
+            hg.beginPath(); hg.moveTo(p0.x, p0.gy); hg.lineTo(p1.x, p1.gy); hg.lineTo(p1.x, p1.y); hg.lineTo(p0.x, p0.y); hg.closePath(); hg.fill();
+          });
+          hg.globalAlpha = roofA; hg.fillStyle = '#211845';
+          hg.beginPath(); hg.moveTo(A0[0].x, A0[0].y); hg.lineTo(B0[0].x, B0[0].y); hg.lineTo(B0[1].x, B0[1].y); hg.lineTo(A0[1].x, A0[1].y); hg.closePath(); hg.fill();
+          if (q2 % 5 === 0) {
+            // Neon arch: up the left wall, across, down the right wall.
+            hg.globalAlpha = tunIn ? 0.8 : 0.95; hg.strokeStyle = q2 % 10 ? (th.edge2 || '#4ff0ff') : (th.edge || '#ff4fd8'); hg.lineWidth = 1.6;
+            hg.beginPath(); hg.moveTo(A0[0].x, A0[0].gy); hg.lineTo(A0[0].x, A0[0].y); hg.lineTo(A0[1].x, A0[1].y); hg.lineTo(A0[1].x, A0[1].gy); hg.stroke();
+          }
+        });
+        hg.restore();
+        hg.globalAlpha = 1;
+      });
+    }
+
     function renderHud(wet) {
       var hw2 = hud.width, hh = hud.height, d = dpr;
       if (cars3d) drawCars3D(cars3d);
+      if (tiltNow && proj && camM && world.tunnels && world.tunnels.length) drawTunnels3D();
+      // Inside a tunnel: darker, with the ceiling lights sweeping past.
+      tunA += ((tunIn ? 1 : 0) - tunA) * 0.12;
+      if (tunA > 0.02) {
+        hg.fillStyle = 'rgba(8,4,26,' + (0.32 * tunA).toFixed(3) + ')'; hg.fillRect(0, 0, hw2, hh);
+        var ph = (focus.d / 9) % 1;
+        hg.globalCompositeOperation = 'lighter';
+        hg.fillStyle = 'rgba(255,79,216,' + (0.10 * tunA).toFixed(3) + ')';
+        for (var tl = 0; tl < 3; tl++) { var ty = ((tl + ph) / 3) * hh; hg.fillRect(0, ty, hw2, hh * 0.05); }
+        hg.globalCompositeOperation = 'source-over';
+      }
       hg.drawImage(vignette, 0, 0);
       // Drive mode: wind rushing past while in a slipstream or slingshot.
       if (drive && (drive.status === 'run') && ((drive.draft || 0) > 0.2 || drive.slingT > 0)) {
@@ -1322,6 +1471,7 @@ RCM.RaceView = (function () {
         hg.fillStyle = 'rgba(255,200,80,' + (0.25 * Math.abs(Math.sin(race.time * 12))) + ')';
         hg.fillRect(0, 0, hw2, hh);
       }
+      if (photo) return;
       // Mini map.
       var ms = miniSize, mx = hw2 - ms - 4 * d, my = 4 * d;
       hg.globalAlpha = 0.9;
@@ -1395,6 +1545,7 @@ RCM.RaceView = (function () {
       if (race.sc > 0) info += '<b class="sc">' + (rules.shield ? t('DRONES') : t('SC')) + '</b>';
       if (race.flare > 0) info += '<b class="sc">' + t('FLARE') + '</b>';
       infoEl.innerHTML = info;
+      updateRadar();
       var fsp = Math.round(focus.v / race.K * cls.kmh[1] * 0.92);
       focusEl.innerHTML = '<span style="color:' + focus.e.color + '">&#9632;</span> ' + focus.e.name + ' P' + focus.pos + ' &middot; ' + fsp + ' km/h';
       updatePanels();
@@ -1429,7 +1580,7 @@ RCM.RaceView = (function () {
       } else if (phase === 'race' && !paused) {
         acc += dt * speed;
         var steps = 0;
-        while (acc >= 1 / 60 && steps < 12) { race.step(1 / 60); acc -= 1 / 60; steps++; if (rec) recordStep(); }
+        while (acc >= 1 / 60 && steps < 12) { race.step(1 / 60); acc -= 1 / 60; steps++; if (rec) recordStep(); if (recR) recR.tick(); }
         if (steps >= 12) acc = 0;
         autoRadio();
         processEvents(false);
@@ -1441,7 +1592,8 @@ RCM.RaceView = (function () {
         }
       }
       if (rec) { updateGhost(); race._ghostOn = ghostOn; }
-      render(paused || phase !== 'race' ? 0 : dt * speed, dt);
+      if (phase === 'replay' && hl && !paused) tickHighlights(dt * HL_SPEED);
+      render(paused || (phase !== 'race' && phase !== 'replay') ? 0 : dt * (phase === 'replay' ? HL_SPEED : speed), dt);
       boardT -= dt;
       if (boardT <= 0) { updateBoard(); boardT = 0.2; }
       if (opts._driveHud) opts._driveHud();
@@ -1449,7 +1601,127 @@ RCM.RaceView = (function () {
       raf = requestAnimationFrame(frame);
     }
 
-    function finishUI() {
+    // ---------- photo mode ----------
+    // Pauses the race, hides the HUD, pan (drag) / zoom (pinch, buttons),
+    // 2D/3D and a colour filter; SAVE PHOTO composes the view onto one canvas.
+    var photoBtn = el('button', 'btn-mini race-photo-btn', '&#128247;');
+    photoBtn.setAttribute('aria-label', t('PHOTO MODE'));
+    photoBtn.onclick = function () { if (phase === 'countdown') return; A.sfx('click'); enterPhoto(); };
+    cwrap.appendChild(photoBtn);
+    var photoBar = el('div', 'photo-bar', '');
+    wrap.appendChild(photoBar);
+    var ptrs = {}, pinch0 = 0, z0 = 1;
+    function photoBarHtml() {
+      photoBar.innerHTML = '<div class="pb-row"><button class="btn-mini pb-zout" aria-label="zoom out">&minus;</button><button class="btn-mini pb-zin" aria-label="zoom in">+</button>' +
+        '<button class="btn-mini pb-cam">' + (tiltOn ? t('CAM 2D') : t('CAM 3D')) + '</button><button class="btn-mini pb-filter">' + t('FILTER') + ': ' + t(FILTER_NAMES[photo.filter]) + '</button></div>' +
+        '<div class="pb-row"><button class="btn big pb-save">&#128247; ' + t('SAVE PHOTO') + '</button><button class="btn big alt pb-close">' + t('CLOSE') + '</button></div>' +
+        '<div class="pb-hint muted xs">' + t('Drag to move, pinch or +/- to zoom.') + '</div>';
+      photoBar.querySelector('.pb-zout').onclick = function () { setPhotoZoom(photo.z / 1.25); };
+      photoBar.querySelector('.pb-zin').onclick = function () { setPhotoZoom(photo.z * 1.25); };
+      photoBar.querySelector('.pb-cam').onclick = function () { A.sfx('click'); tiltOn = !tiltOn; layout(); photoBarHtml(); };
+      photoBar.querySelector('.pb-filter').onclick = function () {
+        A.sfx('click');
+        var F = LIFE.FILTERS; photo.filter = F[(F.indexOf(photo.filter) + 1) % F.length];
+        canvas.style.filter = hud.style.filter = LIFE.FILTER_CSS[photo.filter];
+        photoBarHtml();
+      };
+      photoBar.querySelector('.pb-save').onclick = function () { A.sfx('click'); savePhoto(); };
+      photoBar.querySelector('.pb-close').onclick = function () { A.sfx('click'); exitPhoto(); };
+    }
+    var FILTER_NAMES = { none: 'NONE', vivid: 'VIVID', bw: 'B&W', sunset: 'SUNSET' };
+    function setPhotoZoom(z) { if (!photo) return; photo.z = U.clamp(z, 0.5, 3); setTileScale(); }
+    function enterPhoto() {
+      if (photo) return;
+      photo = { x: cam.x, y: cam.y, z: 1, filter: 'none', wasPaused: paused, tilt0: tiltOn };
+      if (!cam.init) { var fp0 = carPos(focus); photo.x = fp0.x; photo.y = fp0.y; }
+      paused = true; refreshSpeed();
+      if (overview) { overview = false; viewBtn.textContent = t('MAP'); }
+      wrap.classList.add('photo-mode');
+      photoBarHtml();
+      layout();
+    }
+    function exitPhoto() {
+      if (!photo) return;
+      paused = photo.wasPaused; tiltOn = photo.tilt0; photo = null;
+      canvas.style.filter = hud.style.filter = '';
+      wrap.classList.remove('photo-mode'); photoBar.innerHTML = '';
+      ptrs = {};
+      refreshSpeed(); camLabel(); layout();
+    }
+    function photoPan(dx, dy) {
+      var s2 = zoom * photo.z, rot = tiltNow ? -cam.rot - Math.PI / 2 : 0, c0 = Math.cos(rot), s0 = Math.sin(rot);
+      if (tiltNow) dy *= 1.7; // the tilted plane is foreshortened vertically
+      photo.x -= (c0 * dx + s0 * dy) / s2; photo.y -= (-s0 * dx + c0 * dy) / s2;
+    }
+    function ptrDist() { var k = Object.keys(ptrs); if (k.length < 2) return 0; var a = ptrs[k[0]], b = ptrs[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
+    cwrap.addEventListener('pointerdown', function (e) {
+      if (!photo || e.target.closest('button')) return;
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      try { cwrap.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+      if (Object.keys(ptrs).length === 2) { pinch0 = ptrDist(); z0 = photo.z; }
+      e.preventDefault();
+    });
+    cwrap.addEventListener('pointermove', function (e) {
+      if (!photo || !ptrs[e.pointerId]) return;
+      var p0 = ptrs[e.pointerId], n = Object.keys(ptrs).length;
+      if (n === 1) photoPan(e.clientX - p0.x, e.clientY - p0.y);
+      p0.x = e.clientX; p0.y = e.clientY;
+      if (n === 2 && pinch0 > 0) setPhotoZoom(z0 * ptrDist() / pinch0);
+      e.preventDefault();
+    });
+    ['pointerup', 'pointercancel'].forEach(function (ev) { cwrap.addEventListener(ev, function (e) { delete ptrs[e.pointerId]; pinch0 = 0; }); });
+    cwrap.addEventListener('wheel', function (e) { if (!photo) return; e.preventDefault(); setPhotoZoom(photo.z * (e.deltaY < 0 ? 1.1 : 0.9)); }, { passive: false });
+    // The view as one image: the world canvas (through the same perspective as
+    // the CSS tilt, strip by strip, over the sky) plus the HUD layer.
+    function composePhoto() {
+      var outW = Math.min(1080, Math.round(cssW * dpr)), sc = outW / cssW, outH = Math.round(cssH * sc);
+      var cv = SP.makeCanvas(outW, outH), o = cv.getContext('2d');
+      if (!tiltNow || !proj) o.drawImage(canvas, 0, 0, outW, outH);
+      else {
+        var sky = o.createLinearGradient(0, 0, 0, outH);
+        sky.addColorStop(0, world.sky[0]); sky.addColorStop(0.3, world.sky[1]); sky.addColorStop(0.7, world.theme.ground); sky.addColorStop(1, world.theme.ground);
+        o.fillStyle = sky; o.fillRect(0, 0, outW, outH);
+        var pr = proj, srcH = canvas.height, rows = Math.min(srcH, 420), step = srcH / rows;
+        var yOf = function (v) { var Y = v - pr.ch; return pr.top + pr.ch + Y * pr.cs * pr.P / (pr.P - Y * pr.sn); };
+        for (var r = 0; r < rows; r++) {
+          var v0 = r * step / rdpr, v1 = (r + 1) * step / rdpr, Ym = (v0 + v1) / 2 - pr.ch, k = pr.P / (pr.P - Ym * pr.sn);
+          var y0 = yOf(v0), y1 = yOf(v1), w = pr.cw * k, x = pr.left + pr.cw / 2 - w / 2;
+          o.drawImage(canvas, 0, r * step, canvas.width, step, x * sc, y0 * sc, w * sc, (y1 - y0) * sc + 0.75);
+        }
+      }
+      o.drawImage(hud, 0, 0, outW, outH);
+      LIFE.applyFilter(o, outW, outH, photo.filter);
+      return cv;
+    }
+    var photoRes = el('div', 'photo-result', '');
+    wrap.appendChild(photoRes);
+    function savePhoto() {
+      var cv = composePhoto();
+      var full = cv.toDataURL('image/jpeg', 0.9);
+      var tw = Math.min(480, cv.width), th = Math.round(cv.height * tw / cv.width), tc = SP.makeCanvas(tw, th);
+      tc.getContext('2d').drawImage(cv, 0, 0, tw, th);
+      var st = LIFE.albumAdd({ img: tc.toDataURL('image/jpeg', 0.7), title: track.name });
+      race._life.photos++;
+      var note = st === 'full' ? t('The photo album is full (storage). Delete photos in the trophy cabinet.') : st === 'trimmed' ? t('Saved to the album. Older photos made room.') : t('Saved to the photo album (trophy cabinet).');
+      var canShare = false;
+      try { canShare = !!(navigator.share && navigator.canShare && window.File); } catch (e) { canShare = false; }
+      photoRes.innerHTML = '<div class="pr-box"><img class="pr-img" alt="" src="' + full + '"><div class="pr-hint">' + t('Press and hold the picture to save it (right-click on a computer).') + '</div>' +
+        '<div class="muted xs pr-note">' + note + '</div><div class="pr-btns">' + (canShare ? '<button class="btn alt pr-share">' + t('SHARE') + '</button>' : '') +
+        '<button class="btn pr-close">' + t('OK') + '</button></div></div>';
+      photoRes.classList.add('show');
+      photoRes.querySelector('.pr-close').onclick = function () { A.sfx('click'); photoRes.classList.remove('show'); photoRes.innerHTML = ''; };
+      var sb = photoRes.querySelector('.pr-share');
+      if (sb) sb.onclick = function () {
+        cv.toBlob(function (blob) {
+          try {
+            var f = new File([blob], 'race-photo.jpg', { type: 'image/jpeg' });
+            if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: track.name }).catch(function () { /* cancelled */ });
+          } catch (e) { /* not supported */ }
+        }, 'image/jpeg', 0.9);
+      };
+    }
+
+    function finishUI(again) {
       closePrompt();
       updateBoard();
       A.engineUpdate(0, false);
@@ -1469,17 +1741,86 @@ RCM.RaceView = (function () {
       var b = best.length ? Math.min.apply(null, best) : 99;
       bannerEl.innerHTML = '<div class="flag"></div><div>' + (b === 1 ? t('VICTORY!') : b <= 3 ? t('PODIUM!') : t('FINISHED')) + '</div>';
       bannerEl.classList.add('show');
-      if (b <= 3) A.sfx('win');
-      if (b === 1) A.voice && A.voice('win');
-      A.playMusic('results');
+      if (!again) {
+        if (b <= 3) A.sfx('win');
+        if (b === 1) A.voice && A.voice('win');
+        A.playMusic('results');
+      }
       var btn = el('button', 'btn big race-results-btn', t('RESULTS') + ' &#9654;');
       btn.onclick = function () { A.sfx('click'); stop(); opts.onFinish(race); };
       controls.innerHTML = '';
-      controls.appendChild(btn);
+      var row = el('div', 'race-fin-row');
+      if (recR && recR.samples() > 30) {
+        var hb = el('button', 'btn big alt race-hl-btn', '&#127909; ' + t('HIGHLIGHTS'));
+        hb.onclick = function () { A.sfx('click'); startHighlights(); };
+        row.appendChild(hb);
+      }
+      row.appendChild(btn);
+      controls.appendChild(row);
+    }
+
+    // ---------- post-race highlights (played back from the replay buffer) ----------
+    var HL_SPEED = 0.7;
+    var SNAP_CAR = ['d', 'lat', 'v', 'status', 'spinT', 'offT', 'boostT', 'turboT', 'slingT', 'scOn', 'sparks', 'landT', 'airT', 'pos', '_rh'];
+    var SNAP_RACE = ['time', 'wetness', 'sc', 'flare', 'order'];
+    var hlCap = el('div', 'hl-cap', '');
+    cwrap.appendChild(hlCap);
+    function startHighlights() {
+      var clips = LIFE.highlights(race, recR);
+      if (!clips.length) return;
+      var snap = { cars: race.cars.map(function (c) { var o = {}; SNAP_CAR.forEach(function (k) { o[k] = c[k]; }); return o; }), race: {} };
+      SNAP_RACE.forEach(function (k) { snap.race[k] = race[k]; });
+      hl = { clips: clips, i: -1, tm: 0, snap: snap, focus0: focus, applied: 0, played: [], done: false };
+      race._life.hl = hl;
+      if (photo) exitPhoto();
+      phase = 'replay'; paused = false; refreshSpeed();
+      bannerEl.classList.remove('show');
+      wrap.classList.add('replay');
+      controls.innerHTML = '';
+      var row = el('div', 'race-fin-row');
+      var nb = el('button', 'btn big alt hl-next', t('NEXT') + ' &#9654;');
+      nb.onclick = function () { A.sfx('click'); nextClip(); };
+      var eb = el('button', 'btn big hl-end', t('END'));
+      eb.onclick = function () { A.sfx('click'); endHighlights(); };
+      row.appendChild(nb); row.appendChild(eb); controls.appendChild(row);
+      nextClip();
+    }
+    function nextClip() {
+      if (!hl) return;
+      hl.i++;
+      if (hl.i >= hl.clips.length) { endHighlights(); return; }
+      var cl = hl.clips[hl.i];
+      hl.tm = cl.t0; hl.played.push(hl.i);
+      focus = race.cars[cl.focus] || focus;
+      race.cars.forEach(function (c) { c._sk = null; c._plat = null; c._pv = null; });
+      particles.length = 0; cam.init = false;
+      recR.apply(hl.tm); hl.applied++;
+      hlCap.innerHTML = '<div class="hl-top"><b>' + t('REPLAY') + '</b><span class="hl-n">' + (hl.i + 1) + '/' + hl.clips.length + '</span></div>' +
+        '<div class="hl-txt"><b>' + escH(cl.head) + '</b> ' + escH(cl.text) + '</div>';
+      hlCap.classList.add('show');
+      ticker.textContent = cl.head + ': ' + cl.text;
+    }
+    function tickHighlights(dt) {
+      var cl = hl.clips[hl.i];
+      hl.tm += dt;
+      if (hl.tm >= cl.t1) { nextClip(); return; }
+      recR.apply(hl.tm); hl.applied++;
+    }
+    function endHighlights() {
+      if (!hl) return;
+      var snap = hl.snap;
+      race.cars.forEach(function (c, i) { SNAP_CAR.forEach(function (k) { c[k] = snap.cars[i][k]; }); c._rh = null; });
+      SNAP_RACE.forEach(function (k) { race[k] = snap.race[k]; });
+      focus = hl.focus0; hl.done = true; hl = null;
+      hlCap.classList.remove('show'); wrap.classList.remove('replay');
+      particles.length = 0; cam.init = false;
+      phase = 'done';
+      finishUI(true);
     }
 
     function stop() {
       alive = false;
+      if (hl) endHighlights();
       if (opts._unkey) opts._unkey();
       window.removeEventListener('resize', onResize);
       cancelAnimationFrame(raf);

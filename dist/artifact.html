@@ -709,6 +709,60 @@ canvas.spr.hd { image-rendering: auto; }
 .jr-empty { text-align: center; }
 .danger-t { color: #ffb0b0; }
 
+/* ---------- race life: radar, highlights, photo mode, shortcut, album ---------- */
+.race-radar { background: #07070d; padding: 2px 6px 3px; flex: none; }
+.radar { display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 1; }
+.radar .rb-l { white-space: nowrap; color: #bcd8ff; min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.radar .rb-bar { position: relative; flex: 1; height: 10px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.25); overflow: hidden; }
+.radar .rb-bar b { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(0,0,0,0.45); }
+.radar .rb-unc { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,0.35) 0 2px, transparent 2px 5px); border-left: 1px dashed #fff; border-right: 1px dashed #fff; }
+.radar .rb-maybe { position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(63,141,224,0.7) 0 3px, transparent 3px 7px); }
+.radar .rb-fin { position: absolute; right: 0; top: 0; bottom: 0; width: 5px; background: conic-gradient(#000 25%, #fff 0 50%, #000 0 75%, #fff 0) 0 0 / 4px 4px; }
+.radar.compact { flex-direction: column; align-items: stretch; gap: 4px; font-size: 16px; }
+.radar.compact .rb-l { max-width: none; }
+.radar.compact .rb-bar { height: 16px; flex: none; }
+.radar-pre { margin: 4px 0 6px; }
+.race-fin-row { display: flex; gap: 6px; }
+.race-fin-row .btn { flex: 1; margin: 4px 0; }
+.hl-cap { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 4; display: none; pointer-events: none; }
+.hl-cap.show { display: block; }
+.hl-cap .hl-top { display: inline-flex; gap: 8px; align-items: center; background: #e8443a; color: #fff; font-family: var(--pixel); font-size: 9px; padding: 4px 6px; border-radius: 4px 4px 0 0; }
+.hl-cap .hl-top b { animation: blink 1s infinite; }
+.hl-cap .hl-txt { background: rgba(0,0,0,0.72); padding: 4px 8px; font-size: 17px; line-height: 1.15; border-radius: 0 6px 6px 6px; }
+.hl-cap .hl-txt b { color: var(--accent); font-family: var(--pixel); font-size: 9px; margin-right: 4px; }
+.race.replay .race-focus, .race.replay .race-photo-btn ~ .race-banner { display: none; }
+.race-photo-btn { position: absolute; left: 4px; top: 68px; z-index: 3; opacity: 0.9; font-size: 14px !important; padding: 4px 8px !important; }
+.race.drive .race-photo-btn { left: auto; right: 6px; top: 78px; z-index: 5; }
+.photo-bar { display: none; flex-direction: column; gap: 6px; padding: 6px; background: #000; flex: none; }
+.photo-bar .pb-row { display: flex; gap: 6px; }
+.photo-bar .pb-row .btn-mini { flex: 1; min-height: 44px; font-size: 9px; }
+.photo-bar .pb-row .btn { flex: 1; margin: 0; }
+.photo-bar .pb-hint { text-align: center; }
+.race.photo-mode .photo-bar { display: flex; }
+.race.photo-mode .race-top, .race.photo-mode .race-radar, .race.photo-mode .race-ticker, .race.photo-mode .race-board, .race.photo-mode .race-controls,
+.race.photo-mode .race-canvas-wrap > :not(canvas), .race.photo-mode .drive-pad { display: none !important; }
+.race.photo-mode .race-canvas-wrap { touch-action: none; cursor: grab; }
+.race.photo-mode.drive .race-canvas-wrap { flex: 1 1 auto; }
+.photo-result { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; padding: 12px; }
+.photo-result.show { display: flex; }
+.photo-result .pr-box { background: var(--card); border: 2px solid var(--accent); border-radius: 10px; padding: 10px; max-width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.photo-result .pr-img { width: 100%; height: auto; display: block; border-radius: 6px; -webkit-touch-callout: default; user-select: auto; }
+.photo-result .pr-hint { font-size: 17px; text-align: center; color: var(--accent); }
+.photo-result .pr-btns { display: flex; gap: 6px; }
+.photo-result .pr-btns .btn { flex: 1; margin: 0; }
+.btn-sc { display: block; width: 100%; min-height: 30px; margin: 0 0 3px; font-size: 8px; background: var(--card2); border: 2px dashed #8a7254; color: var(--text); }
+.btn-sc.on { background: #8a6a2a; border: 2px solid #ffcc22; color: #fff; }
+.drive-sc { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); z-index: 4; font-family: var(--pixel); font-size: 11px; color: #141414; background: rgba(255,204,34,0.92); padding: 6px 10px; border-radius: 6px; display: none; pointer-events: none; white-space: nowrap; }
+.drive-sc.show { display: block; }
+.album-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.album .ph { background: #000; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+.album .ph-img { padding: 0; border: 0; background: none; display: block; }
+.album .ph-img img { width: 100%; height: auto; display: block; }
+.album .ph-cap { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 2px 4px; }
+.album .ph-del { min-width: 44px; min-height: 40px; font-size: 16px; }
+.album-big { width: 100%; height: auto; border-radius: 6px; -webkit-touch-callout: default; }
+.race.replay .race-radar { visibility: hidden; }
+
 </style>
 <div id="app">
     <header id="topbar"></header>
@@ -833,6 +887,58 @@ RCM.I18N = (function () {
   } catch (e) { /* ignore */ }
 
   var DE = {
+    // ----- race life: highlights, weather radar, track features, photo mode -----
+    '{0} takes the shortcut!': '{0} nimmt die Abkürzung!',
+    'THE START': 'DER START',
+    '{0} leads the field away.': '{0} führt das Feld an.',
+    'LEAD CHANGE': 'FÜHRUNGSWECHSEL',
+    '{0} takes the lead from {1}!': '{0} schnappt sich die Führung von {1}!',
+    'OVERTAKE': 'ÜBERHOLMANÖVER',
+    'CRASH': 'UNFALL',
+    'DRAMA': 'DRAMA',
+    'CONTACT': 'BERÜHRUNG',
+    'SHORTCUT': 'ABKÜRZUNG',
+    'SLINGSHOT': 'WINDSCHATTEN',
+    '{0} fires the slingshot!': '{0} zieht aus dem Windschatten vorbei!',
+    'BIG AIR': 'ABFLUG',
+    '{0} flies over the crest.': '{0} fliegt über die Kuppe.',
+    'PHOTO FINISH': 'FOTOFINISH',
+    '{0} beats {1} by {2}s!': '{0} schlägt {1} um {2} s!',
+    'THE FINISH': 'DIE ZIELLINIE',
+    '{0} wins!': '{0} gewinnt!',
+    'Wet all race': 'Das ganze Rennen nass',
+    'Showers possible': 'Schauer möglich',
+    'Dry all race': 'Das ganze Rennen trocken',
+    'Raining now': 'Es regnet',
+    'Drying now': 'Es trocknet ab',
+    'Rain': 'Regen',
+    'Drying': 'Trocknet ab',
+    'lap {0}': 'Runde {0}',
+    'laps {0}-{1}': 'Runde {0}-{1}',
+    'HIGHLIGHTS': 'HÖHEPUNKTE',
+    'END': 'ENDE',
+    'REPLAY': 'WIEDERHOLUNG',
+    'PHOTO MODE': 'FOTOMODUS',
+    'FILTER': 'FILTER',
+    'SAVE PHOTO': 'FOTO SPEICHERN',
+    'Drag to move, pinch or +/- to zoom.': 'Ziehen zum Verschieben, mit zwei Fingern oder +/- zoomen.',
+    'NONE': 'OHNE',
+    'VIVID': 'KRÄFTIG',
+    'B&W': 'S/W',
+    'SUNSET': 'ABENDROT',
+    'The photo album is full (storage). Delete photos in the trophy cabinet.': 'Das Fotoalbum ist voll (Speicher). Lösch Fotos in der Pokalvitrine.',
+    'Saved to the album. Older photos made room.': 'Im Album gespeichert. Ältere Fotos haben Platz gemacht.',
+    'Saved to the photo album (trophy cabinet).': 'Im Fotoalbum gespeichert (Pokalvitrine).',
+    'Press and hold the picture to save it (right-click on a computer).': 'Halte das Bild gedrückt, um es zu speichern (am Computer: Rechtsklick).',
+    'SHARE': 'TEILEN',
+    'SHORTCUT: ON': 'ABKÜRZUNG: AN',
+    'SHORTCUT: OFF': 'ABKÜRZUNG: AUS',
+    'SHORTCUT: keep right': 'ABKÜRZUNG: rechts halten',
+    'SHORTCUT: keep left': 'ABKÜRZUNG: links halten',
+    'Radar: the band shows how sure your engineer is. It sharpens as the race goes on.': 'Radar: Der Streifen zeigt, wie sicher sich dein Ingenieur ist. Im Rennen wird die Vorhersage immer genauer.',
+    'PHOTO ALBUM': 'FOTOALBUM',
+    'No photos yet. Tap the camera button during a race.': 'Noch keine Fotos. Tipp im Rennen auf den Kameraknopf.',
+    'Delete this photo?': 'Dieses Foto löschen?',
     // ----- management: damage, fans, transfers, team orders, junior team -----
     'CAR DAMAGE': 'SCHÄDEN AM AUTO',
     'Car {0}': 'Auto {0}',
@@ -2097,6 +2203,7 @@ RCM.Track = (function () {
 
     var themes = cls.themes;
     var theme = themes[idx % themes.length];
+    var features = trackFeatures(cls, theme, seed, xs, ys, curv, N, cls.width, Math.round(70 / SPACING));
 
     return {
       id: cls.id + '_' + idx,
@@ -2108,8 +2215,95 @@ RCM.Track = (function () {
       pitIn: N - Math.round(70 / SPACING), pitOut: Math.round(70 / SPACING),
       idealSetup: idealSetup, character: character,
       ideal: { w: idealSetup, g: idealGear, u: idealSusp },
-      gravel: !!cls.rules.gravel
+      gravel: !!cls.rules.gravel, features: features
     };
+  }
+
+  // Set pieces per track, from their own rng so the layout above is unchanged:
+  //  jumps    rally tracks: a crest on a straight (sample index i).
+  //  tunnels  neon/space themes: a covered stretch from sample a to b.
+  //  shortcut mid classes and up, about one track in three: a straight cut
+  //           across the inside of a long corner from sample a to b (chord
+  //           length len, side = inside of the corner, +1 = right).
+  function trackFeatures(cls, theme, seed, xs, ys, curv, N, width, pitR) {
+    var r = U.rng(seed + 57);
+    var out = { jumps: [], tunnels: [], shortcut: null };
+    var classIdx = RCM.D.CLASSES.indexOf(cls);
+    function near0(i, m) { return i < m || i > N - m; }
+    // Straight runs (|curvature| small), longest first.
+    var runs = [], run = 0;
+    for (var i = 0; i < N; i++) {
+      if (Math.abs(curv[i]) < 0.004) run++;
+      else { if (run > 0) runs.push({ s: i - run, len: run }); run = 0; }
+    }
+    if (run > 0) runs.push({ s: N - run, len: run });
+    runs.sort(function (a, b) { return b.len - a.len; });
+    if (cls.rules.gravel) {
+      for (var k = 0; k < runs.length && out.jumps.length < 2; k++) {
+        if (runs[k].len < 34) break;
+        var ji = runs[k].s + Math.round(runs[k].len * 0.35);
+        if (near0(ji, pitR + 20)) continue;
+        if (out.jumps.some(function (j) { return Math.abs(j.i - ji) < 60; })) continue;
+        out.jumps.push({ i: ji });
+      }
+    }
+    if (theme === 'neon' || theme === 'space') {
+      // A covered stretch of 30-46 samples, away from the start and pits.
+      for (var tries = 0; tries < 20 && !out.tunnels.length; tries++) {
+        var len = r.int(30, 46), a = r.int(pitR + 40, N - pitR - 40 - len);
+        if (a < 0) break;
+        out.tunnels.push({ a: a, b: a + len });
+      }
+    }
+    if (classIdx >= 4 && r.next() < 0.5) out.shortcut = findShortcut(xs, ys, curv, N, width, pitR);
+    return out;
+  }
+
+  // Best corner to cut: turns 70..170 degrees over 20..90 samples, the chord
+  // stays well clear of every other part of the track.
+  function findShortcut(xs, ys, curv, N, width, pitR) {
+    var best = null;
+    var i = 0;
+    while (i < N && Math.abs(curv[i]) > 0.006) i++;
+    for (var q = 0; q < N; q++) {
+      var s = (i + q) % N;
+      if (Math.abs(curv[s]) <= 0.006) continue;
+      // One corner, or two in the same direction with a short straight between.
+      var sg = curv[s] > 0 ? 1 : -1, e = s, turn = 0, gap = 0, last = s;
+      while (e - s < N / 3) {
+        var cv = curv[e % N];
+        if (cv * sg < -0.004) break;
+        if (Math.abs(cv) > 0.004) { gap = 0; last = e; } else if (++gap > 12) break;
+        turn += cv * SPACING; e++;
+      }
+      e = last + 1;
+      q += e - s;
+      var a = s - 3, b = e + 3, n = b - a;
+      if (n < 20 || n > 150 || Math.abs(turn) < 1.1 || Math.abs(turn) > 3.0) continue;
+      var A = (a + N) % N, B = b % N;
+      if (A < pitR + 12 || B > N - pitR - 12 || B < A) continue;
+      var dx = xs[B] - xs[A], dy = ys[B] - ys[A], len = Math.sqrt(dx * dx + dy * dy);
+      var arc = n * SPACING;
+      if (len > arc * 0.9 || len < 20) continue;
+      // Clear of the rest of the track (other samples than a..b).
+      var ok = true;
+      for (var t = 0.05; t <= 0.96 && ok; t += 0.05) {
+        var px = xs[A] + dx * t, py = ys[A] + dy * t, mid = t > 0.3 && t < 0.7;
+        for (var m = 0; m < N; m += 2) {
+          var rel = (m - A + N) % N;
+          var own = rel <= n + 30 || rel >= N - 30;
+          if (own && (!mid || rel > n)) continue;
+          var mx = xs[m] - px, my = ys[m] - py, d2 = mx * mx + my * my;
+          var lim = own ? width * 0.4 : width * 0.85 + 4;
+          if (d2 < lim * lim) { ok = false; break; }
+        }
+      }
+      if (!ok) continue;
+      var gain = arc - len;
+      if (!best || gain > best.gain) best = { a: A, b: B, len: len, arc: arc, gain: gain, side: sg };
+    }
+    if (best) delete best.gain;
+    return best;
   }
 
   var cache = {};
@@ -2154,6 +2348,13 @@ RCM.Sim = (function () {
   // in PIT_SWEEP sim seconds after the car stops; a tap in the green zone is a
   // quicker stop, in the yellow zone a normal one, anywhere else a slower one.
   var PIT_GAME = { sweep: 1.0, g0: 0.56, g1: 0.72, y0: 0.44, y1: 0.84, fast: 0.4, slow: 0.6 };
+  // Track features (track.features): jumps and the rough shortcut.
+  //  JUMP: air time (sim s) = t0 + tv * speed share; a clean take-off lands with
+  //        a tiny speed gain, a messy one wobbles and loses a moment.
+  //  SC:   speed cap on the rough surface (share of top speed), mistake rate
+  //        multiplier, AI appetite (base chance per pass, + traits/situation).
+  var JUMP = { t0: 0.18, tv: 0.26, minV: 0.35, gain: 1.006, slow: 0.3 };
+  var SC = { t: 0.96, mist: 3, ai: 0.035, hot: 0.08, crash: 0.04, late: 0.08, manLat: 0.45 };
 
   var LINES = {
     overtake: ['{a} dives past {b}!', '{a} makes it stick on {b}.', 'Lovely move by {a} on {b}.', '{a} sends it! {b} is demoted.',
@@ -2319,6 +2520,9 @@ RCM.Sim = (function () {
     var inside = ((cx - track.x[0]) * nx0 + (cy - track.y[0]) * ny0) > 0 ? 1 : -1;
 
     var weather = cfg.weather || { type: 'dry' };
+    var FEAT = track.features ? track.features : { jumps: [], tunnels: [], shortcut: null };
+    var SCUT = FEAT.shortcut, SC_RATIO = SCUT ? SCUT.arc / SCUT.len : 1;
+    var rs = U.rng((cfg.seed || 1) + 5151); // own rng for shortcut choices
     // Night race (the event flag; older callers fall back to the class rule).
     var NIGHT = cfg.night != null ? !!cfg.night : !!rules.night;
     // Own rng for nemesis commentary, so the race rng stream is unaffected.
@@ -2350,7 +2554,8 @@ RCM.Sim = (function () {
         // Strategy (player plan; AI ignores it), fuel, team orders, debrief data.
         plan: e.plan || null, fuel: FUEL_ON ? (e.plan && e.plan.fuel === 'light' ? FUEL_LIGHT : FUEL_FULL) : 0, fuelOut: false,
         manualT: 0, letBy: null, letT: 0, holdT: 0, susMis: Math.abs(setupDev(e, track).u) / 100,
-        stints: [{ tyre: e.tyre || 'M', from: 1, to: 0, wear: 0, cliff: 0 }], pitLaps: []
+        stints: [{ tyre: e.tyre || 'M', from: 1, to: 0, wear: 0, cliff: 0 }], pitLaps: [],
+        airT: 0, airMax: 0, jumps: 0, landT: 0, scOn: false, scWant: !!e.scWant, scUsed: 0, scSaved: 0, scEnd: 0
       };
     });
 
@@ -2376,6 +2581,14 @@ RCM.Sim = (function () {
     // cfg.K: fixed speed scale (solo runs use the practice scale so their lap
     // times compare with practice and with other solo runs on this track).
     var K = cfg.K || 100 * refLap(mean, 100) / targetLap;
+    // Shortcut speed: set so a clean run through it is only a little quicker
+    // than the steady corner speed around the arc it cuts.
+    var SC_VK = 0.7;
+    if (SCUT) {
+      var ta = 0, gq = Math.sqrt(mean.grip * (track.gravel ? 0.86 : 1));
+      for (var sq = SCUT.a; sq !== SCUT.b; sq = (sq + 1) % N) ta += SP / Math.min(K * mean.top, K * gq * vcu[sq]);
+      SC_VK = U.clamp(SCUT.len / (ta * SC.t) / K / mean.top, 0.3, 0.95);
+    }
 
     function refLap(f, k) {
       var d = 0, v = 0, t = 0, dt = 1 / 60, lapsDone = 0, t0 = 0;
@@ -2459,6 +2672,7 @@ RCM.Sim = (function () {
       car.status = 'dnf'; car.dnf = reason; car.v = 0;
       car.latT = (car.lat >= 0 ? 1 : -1) * 1.9;
       log(line(r, key, car.e.name), 'bad', car);
+      state.events[state.events.length - 1].kind = key;
       if (r.chance(0.7) && !rules.shield) startSC();
     }
 
@@ -2581,6 +2795,7 @@ RCM.Sim = (function () {
         else if (arg === 'hold') { back.holdT = 15; front.holdT = 15; front.letBy = null; front.letT = 0; back.heldBack = true; }
         return true;
       }
+      if (cmd === 'shortcut') { car.scWant = !!arg; return true; }
       if (cmd === 'pitgame') {
         // Tap in the pit stop timing game (driven car, standing in its box).
         if (!car.e.manual || car.status !== 'pit' || car.pitPhase !== 2 || car.pitGame !== 'wait') return false;
@@ -2612,6 +2827,36 @@ RCM.Sim = (function () {
         return false;
       }
       return false;
+    }
+
+    // Crossing a jump crest or the shortcut entry between prevD and car.d.
+    function crossed(prevD, d, i) {
+      var p = i * SP;
+      return Math.floor((d - p) / L) > Math.floor((prevD - p) / L);
+    }
+    function featureCross(car, prevD, manual) {
+      for (var j = 0; j < FEAT.jumps.length; j++) {
+        if (!crossed(prevD, car.d, FEAT.jumps[j].i) || car.airT > 0 || car.v < K * JUMP.minV) continue;
+        car.airT = car.airMax = JUMP.t0 + JUMP.tv * Math.min(1.2, car.v / K);
+        car.jumps++;
+        car.airClean = Math.abs(car.lat) < 0.7 && car.offT <= 0 && car.slowT <= 0 && car.spinT <= 0 && !(car.slide > 0.05);
+      }
+      if (SCUT && !car.scOn && crossed(prevD, car.d, SCUT.a) && car.spinT <= 0 && !car.pitReq && !car.overTarget && state.sc <= 0 && car.lap >= 0) {
+        var take;
+        if (manual) take = car.lat * SCUT.side > SC.manLat;
+        else if (car.e.isPlayer) take = car.scWant;
+        else {
+          var ct = car.tr, p = SC.ai + (ct.hothead ? SC.hot : 0) + (ct.crash ? SC.crash : 0) - (ct.smooth ? 0.02 : 0);
+          if (car.lap >= state.laps - 1 && car.pos > 1) p += SC.late;
+          take = rs.chance(p);
+        }
+        if (take) {
+          var arcD = ((SCUT.b - SCUT.a + N) % N) * SP;
+          car.scOn = true; car.scUsed++;
+          car.scEnd = car.d - (((car.d - SCUT.a * SP) % L) + L) % L + arcD;
+          if (car.e.isPlayer) { log(RCM.t('{0} takes the shortcut!', car.e.name), 'info', car); state.events[state.events.length - 1].kind = 'shortcut'; }
+        }
+      }
     }
 
     // ---- main step ----
@@ -2723,7 +2968,7 @@ RCM.Sim = (function () {
         if (car.status === 'run' && car.spinT <= 0) {
           for (var o = 0; o < cars.length; o++) {
             var other = cars[o];
-            if (other === car || other.status === 'dnf' || other.status === 'pit') continue;
+            if (other === car || other.status === 'dnf' || other.status === 'pit' || other.scOn || car.scOn) continue;
             // Account for lapping: compare modulo track length.
             var gm2 = (((other.d - car.d) % L) + L) % L;
             if (gm2 <= 0 || gm2 >= DRAFT_RANGE) continue;
@@ -2801,6 +3046,8 @@ RCM.Sim = (function () {
         }
 
         var target = allowed(fx, K, car.d, car.v, gm);
+        // On the shortcut: straight but rough; brake for what comes after its exit.
+        if (car.scOn) target = Math.min(K * fx.top * SC_VK, allowed(fx, K, car.scEnd, car.v, gm));
         var manual = car.e.manual && car.status === 'run';
         if (manual) car.adv = target; // what a good driver would do here (brake advice)
         if (car.pressT > 0) { car.pressT -= dt; target *= 1 - car.pressK * (car.tr.cool ? TR.coolPress : 1); }
@@ -2852,7 +3099,7 @@ RCM.Sim = (function () {
         if (car.spinT > 0) { car.spinT -= dt; target = Math.min(target, K * 0.08); }
         if (car.slowT > 0) { car.slowT -= dt; target = Math.min(target, K * 0.5); }
 
-        if (blocker && !manual && blocker !== car.overTarget && blocker.v < target && state.sc <= 0) {
+        if (blocker && !manual && !(car.airT > 0) && blocker !== car.overTarget && blocker.v < target && state.sc <= 0) {
           // Try to overtake.
           car.attemptT -= dt;
           if (car.attemptT <= 0 && !car.overTarget) {
@@ -2924,15 +3171,25 @@ RCM.Sim = (function () {
           var mt = inp.brake ? 0 : K * fx.top * 1.2;
           if (state.sc > 0 || startPhase || t < car.launchT || car.spinT > 0 || car.slowT > 0) mt = Math.min(mt, target);
           if (car.offT > 0 && Math.abs(car.lat) > 1.4) mt = Math.min(mt, K * 0.42); // on the grass
+          if (car.scOn) mt = Math.min(mt, K * fx.top * SC_VK * 1.03);
           target = mt;
         }
-        car.v = integrate(fx, K, car.v, target, dt, accMul);
+        // In the air: no grip to brake or accelerate.
+        if (car.airT > 0) {
+          car.airT -= dt;
+          if (car.airT <= 0) {
+            car.airT = 0; car.landT = 0.45;
+            if (car.airClean) car.v *= JUMP.gain;
+            else { car.slowT = Math.max(car.slowT, JUMP.slow); car.offT = Math.max(car.offT, 0.5); car.wobble = (car.lat >= 0 ? 1 : -1) * 0.9; }
+          }
+        } else car.v = integrate(fx, K, car.v, target, dt, accMul);
+        if (car.landT > 0) car.landT -= dt;
         if (manual) {
           // Too fast for this corner: the car pushes wide and scrubs speed.
           var cv0 = track.curv[idx];
           var vHere = K * Math.sqrt(fx.grip * gm) * vcu[idx];
           // (No spins when you drive yourself: you only lose the line and some speed.)
-          if (car.v > vHere * 1.04 && Math.abs(cv0) > 0.002) {
+          if (car.v > vHere * 1.04 && Math.abs(cv0) > 0.002 && !car.scOn && !(car.airT > 0)) {
             var ex = car.v / vHere - 1.02;
             car.slide = ex;
             car.lat -= (cv0 > 0 ? 1 : -1) * (0.25 + ex) * dt * 6;
@@ -2948,7 +3205,11 @@ RCM.Sim = (function () {
         }
         if (car.status === 'pit' && car.pitPhase === 2) car.v = 0;
         var prevD = car.d;
-        car.d += car.v * dt;
+        if (car.scOn) {
+          car.d += car.v * dt * SC_RATIO; car.scSaved += car.v * dt * (SC_RATIO - 1);
+          if (car.d >= car.scEnd || car.status !== 'run') car.scOn = false;
+        } else car.d += car.v * dt;
+        if (car.status === 'run' && car.d > 0) featureCross(car, prevD, manual);
 
         // Lateral: racing line toward the inside of corners, overtakes and pits.
         car.lineT -= dt;
@@ -2960,7 +3221,9 @@ RCM.Sim = (function () {
         if (car.coverT > 0) car.v *= 1 - dt * 0.04;
         if (car.status === 'pit') latTarget = inside * 1.85;
         if (car.offT > 0) { car.offT -= dt; latTarget = car.wobble; }
-        if (manual && car.spinT <= 0) {
+        if (car.airT > 0) { /* airborne: no steering */ }
+        else if (car.scOn && !manual) car.lat += (0 - car.lat) * Math.min(1, dt * 3);
+        else if (manual && car.spinT <= 0) {
           car.lat = U.clamp(car.lat + (state.input.steer || 0) * dt * 2.2, -1.75, 1.75);
           if (Math.abs(car.lat) > 1.4) car.offT = Math.max(car.offT, 0.15); else if (car.offT > 0) car.offT -= dt;
         } else car.lat += (latTarget - car.lat) * Math.min(1, dt * (car.status === 'pit' ? 2.5 : 3));
@@ -3009,7 +3272,7 @@ RCM.Sim = (function () {
         }
 
         // Mistakes (only in corners, only while racing).
-        if (!manual && car.status === 'run' && car.spinT <= 0 && car.slowT <= 0 && curvAbs > 0.007 && state.sc <= 0) {
+        if (!manual && car.status === 'run' && car.spinT <= 0 && car.slowT <= 0 && (curvAbs > 0.007 || car.scOn) && !(car.airT > 0) && state.sc <= 0) {
           var cons = car.e.driver.consistency;
           var rate = 0.010 * cls.risk * (1.45 - cons / 100);
           rate *= car.mode === 0 ? 0.55 : car.mode === 2 ? 1.7 : 1;
@@ -3027,6 +3290,7 @@ RCM.Sim = (function () {
           if (ct.crash) rate *= TR.crashMist;
           if (ct.cool && car.lap >= state.laps - 1) rate *= TR.coolLast;
           if (ct.night && NIGHT) rate *= TR.nightMist;
+          if (car.scOn) rate *= SC.mist;
           if (r.chance(rate * dt)) {
             var roll = r.next();
             var crashP = 0.035 * cls.risk * (rules.bike ? 1.6 : 1) * (ct.crash ? TR.crashP : 1);
@@ -3181,6 +3445,7 @@ RCM.Sim = (function () {
     state.gripMul = gripMul;
     state.raceLeft = raceLeft;
     state.forceSC = startSC; // debug / testing hook
+    state.features = FEAT; state.scRatio = SC_RATIO;
     return state;
   }
 
@@ -7146,6 +7411,53 @@ RCM.Sprites = (function () {
       }
     }
 
+    // ---- track features: shortcut, jumps, tunnels ----
+    var FT = track.features || { jumps: [], tunnels: [], shortcut: null };
+    var scut = null;
+    if (FT.shortcut) {
+      var sa = FT.shortcut.a, sb2 = FT.shortcut.b;
+      var A0 = [X[sa], Y[sa]], B0 = [X[sb2], Y[sb2]], cdx = B0[0] - A0[0], cdy = B0[1] - A0[1], cl = Math.sqrt(cdx * cdx + cdy * cdy) || 1;
+      var ux = cdx / cl, uy = cdy / cl, nx = -uy, ny = ux, shw = tw * 0.24;
+      var band = new Path2D(), e1 = new Path2D(), e2 = new Path2D();
+      band.moveTo(A0[0] + nx * shw * 1.6, A0[1] + ny * shw * 1.6); band.lineTo(B0[0] + nx * shw * 1.6, B0[1] + ny * shw * 1.6);
+      band.lineTo(B0[0] - nx * shw * 1.6, B0[1] - ny * shw * 1.6); band.lineTo(A0[0] - nx * shw * 1.6, A0[1] - ny * shw * 1.6); band.closePath();
+      var inner = new Path2D();
+      inner.moveTo(A0[0] + nx * shw, A0[1] + ny * shw); inner.lineTo(B0[0] + nx * shw, B0[1] + ny * shw);
+      inner.lineTo(B0[0] - nx * shw, B0[1] - ny * shw); inner.lineTo(A0[0] - nx * shw, A0[1] - ny * shw); inner.closePath();
+      var t0 = hw / cl, t1 = 1 - hw / cl;
+      e1.moveTo(A0[0] + ux * cl * t0 + nx * shw, A0[1] + uy * cl * t0 + ny * shw); e1.lineTo(A0[0] + ux * cl * t1 + nx * shw, A0[1] + uy * cl * t1 + ny * shw);
+      e2.moveTo(A0[0] + ux * cl * t0 - nx * shw, A0[1] + uy * cl * t0 - ny * shw); e2.lineTo(A0[0] + ux * cl * t1 - nx * shw, A0[1] + uy * cl * t1 - ny * shw);
+      var chev = new Path2D(), side = FT.shortcut.side;
+      for (var cq = 0; cq < 3; cq++) {
+        var cf = sa - 14 + cq * 3.2, co = side * hw * 0.62;
+        var c1 = P(cf, co - side * 2.2), c2 = P(cf + 1.6, co + side * 0.4), c3 = P(cf, co + side * 3), c4 = P(cf + 0.9, co + side * 3), c5 = P(cf + 2.5, co + side * 0.4), c6 = P(cf + 0.9, co - side * 2.2);
+        chev.moveTo(c1[0], c1[1]); chev.lineTo(c2[0], c2[1]); chev.lineTo(c3[0], c3[1]); chev.lineTo(c4[0], c4[1]); chev.lineTo(c5[0], c5[1]); chev.lineTo(c6[0], c6[1]); chev.closePath();
+      }
+      for (var mq = 0; mq <= 1; mq += 0.05) mark(A0[0] + cdx * mq, A0[1] + cdy * mq, shw * 1.6 + 2);
+      scut = { band: band, inner: inner, e1: e1, e2: e2, chev: chev, ax: A0[0], ay: A0[1], bx: B0[0], by: B0[1] };
+    }
+    var jumps = FT.jumps.map(function (j) {
+      var up = bandPath(j.i - 4, j.i, cst(-hw - 2.5), cst(hw + 2.5)), down = bandPath(j.i, j.i + 3, cst(-hw - 2.5), cst(hw + 2.5));
+      var crest = linePath(j.i, j.i, cst(0), false);
+      var cA = P(j.i, -hw - 2.5), cB = P(j.i, hw + 2.5), crestL = new Path2D();
+      crestL.moveTo(cA[0], cA[1]); crestL.lineTo(cB[0], cB[1]);
+      var boards = [P(j.i - 9, -hw - 5), P(j.i - 9, hw + 5)];
+      boards.forEach(function (bp) { mark(bp[0], bp[1], 3); });
+      void crest;
+      return { up: up, down: down, crest: crestL, boards: boards, a: Math.atan2(HY[idx(j.i)], HX[idx(j.i)]) };
+    });
+    var tunnels = FT.tunnels.map(function (tn) {
+      var L1 = [], R1 = [], arches = [];
+      for (var q2 = tn.a; q2 <= tn.b; q2 += 1) {
+        var lp = P(q2, -(hw + 3.2)), rp = P(q2, hw + 3.2);
+        L1.push(lp[0], lp[1]); R1.push(rp[0], rp[1]);
+        if ((q2 - tn.a) % 5 === 0) arches.push(lp[0], lp[1], rp[0], rp[1]);
+        mark(lp[0], lp[1], 5); mark(rp[0], rp[1], 5);
+      }
+      return { a: tn.a, b: tn.b, L: L1, R: R1, arches: arches,
+        wallL: bandPath(tn.a, tn.b, cst(-(hw + 1)), cst(-(hw + 4))), wallR: bandPath(tn.a, tn.b, cst(hw + 1), cst(hw + 4)) };
+    });
+
     // ---- scenery ----
     // ---- trackside extras (drawn only once the HD art exists) and road decals ----
     var extras = [], decals = [];
@@ -7242,6 +7554,12 @@ RCM.Sprites = (function () {
         else { g.fillStyle = patternFor(g, roadTex('asphalt'), ROAD_UNITS); g.globalAlpha = 0.3; g.fill(tp.band); g.globalAlpha = 1; }
         g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 0.8; g.stroke(tp.edge);
       });
+      // Shortcut: a rough cut across the inside of a corner.
+      if (scut) {
+        g.fillStyle = th.glow ? '#2a1f44' : runoffCol; g.fill(scut.band);
+        g.fillStyle = th.glow ? 'rgba(255,200,60,0.10)' : gravelRoad ? '#9c7a52' : '#a88a62'; g.fill(scut.inner);
+        g.globalAlpha = 0.7; g.fillStyle = patternFor(g, groundTex(th.glow ? 'dirt' : 'gravel'), 28); g.fill(scut.inner); g.globalAlpha = 1;
+      }
       // Pit lane surface.
       if (pit) {
         g.fillStyle = th.road; g.fill(pit.lane);
@@ -7295,6 +7613,30 @@ RCM.Sprites = (function () {
       g.fillStyle = th.kerb[0]; g.fill(kerbA);
       g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.3; g.stroke(kerbLine);
       if (th.glow) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.25; g.shadowColor = th.kerb[0]; g.shadowBlur = 3 * S; g.fill(kerbA); g.restore(); }
+      // Shortcut edges and chevrons, jump crests, tunnel walls.
+      if (scut) {
+        g.save(); g.lineCap = 'butt'; g.lineWidth = 0.9;
+        g.strokeStyle = '#141414'; g.stroke(scut.e1); g.stroke(scut.e2);
+        g.setLineDash([2, 2]); g.strokeStyle = '#ffcc22'; g.stroke(scut.e1); g.stroke(scut.e2); g.setLineDash([]);
+        g.fillStyle = 'rgba(255,204,34,0.85)'; g.fill(scut.chev);
+        g.restore();
+      }
+      jumps.forEach(function (jp) {
+        g.fillStyle = 'rgba(255,240,210,0.28)'; g.fill(jp.up);
+        g.fillStyle = 'rgba(40,25,10,0.38)'; g.fill(jp.down);
+        g.strokeStyle = 'rgba(255,250,235,0.75)'; g.lineWidth = 0.6; g.stroke(jp.crest);
+        jp.boards.forEach(function (bp) {
+          g.save(); g.translate(bp[0], bp[1]); g.rotate(jp.a);
+          g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(-1.2, -1.6, 3, 3.6);
+          g.fillStyle = '#ffcc22'; g.fillRect(-1.5, -1.8, 3, 3.6);
+          g.strokeStyle = '#141414'; g.lineWidth = 0.45; g.beginPath(); g.moveTo(-0.8, -1.1); g.lineTo(0.6, 0); g.lineTo(-0.8, 1.1); g.stroke();
+          g.restore();
+        });
+      });
+      tunnels.forEach(function (tn) {
+        g.fillStyle = '#0c0818'; g.fill(tn.wallL); g.fill(tn.wallR);
+        g.save(); g.shadowColor = th.edge2 || '#4ff0ff'; g.shadowBlur = 2 * S; g.strokeStyle = th.edge2 || '#4ff0ff'; g.lineWidth = 0.4; g.stroke(tn.wallL); g.stroke(tn.wallR); g.restore();
+      });
       // Pit markings.
       if (pit) {
         g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 0.4; g.stroke(pit.line);
@@ -7449,7 +7791,7 @@ RCM.Sprites = (function () {
 
     return {
       W: W, H: H, theme: th, inside: inside, draw: draw, overview: getOverview, drawGantry: drawGantry, drawPuddles: drawPuddles,
-      lights: lights, sky: th.sky, gravel: gravelRoad, version: function () { return artVersion; }
+      lights: lights, sky: th.sky, gravel: gravelRoad, version: function () { return artVersion; }, shortcut: scut, tunnels: tunnels
     };
   }
 
@@ -8139,6 +8481,243 @@ RCM.Audio = (function () {
 
 </script>
   <script>
+// Race extras that do not belong to the simulation: the replay recorder and
+// highlight picker, the weather radar forecast, and the photo album.
+RCM.RaceLife = (function () {
+  var U = RCM.U, t = RCM.t;
+
+  // ---------- replay recorder ----------
+  // 10 samples per second of race time for every car: distance, lateral,
+  // status/flags, position, air height; plus wetness and safety car per
+  // sample. Fixed-size typed arrays, so memory stays bounded.
+  var HZ = 10;
+  function recorder(race) {
+    var cars = race.cars, n = cars.length;
+    var cap = Math.ceil((race.seconds * 1.8 + 15) * HZ);
+    var Dd = new Float32Array(cap * n), Lt = new Int8Array(cap * n), Fl = new Uint8Array(cap * n), Ps = new Uint8Array(cap * n), Ah = new Uint8Array(cap * n);
+    var Wt = new Uint8Array(cap), Sc = new Uint8Array(cap);
+    var k = 0, marks = [], seen = {};
+    var ST = { run: 0, pit: 1, fin: 2, dnf: 3 }, STN = ['run', 'pit', 'fin', 'dnf'];
+    function write(i) {
+      var o = i * n;
+      for (var j = 0; j < n; j++) {
+        var c = cars[j];
+        Dd[o + j] = c.d;
+        Lt[o + j] = Math.max(-127, Math.min(127, Math.round((c.lat || 0) * 60)));
+        Fl[o + j] = (ST[c.status] || 0) | (c.spinT > 0 ? 4 : 0) | (c.offT > 0 ? 8 : 0) | (c.boostT > 0 || c.turboT > 0 || c.slingT > 0 ? 16 : 0) |
+          (c.scOn ? 32 : 0) | (c.sparks > 0 ? 64 : 0) | (c.landT > 0 ? 128 : 0);
+        Ps[o + j] = c.pos || 0;
+        Ah[o + j] = c.airT > 0 ? Math.round(255 * Math.sin(Math.PI * (1 - c.airT / (c.airMax || 1)))) : 0;
+      }
+      Wt[i] = Math.round(U.clamp(race.wetness || 0, 0, 1) * 255);
+      Sc[i] = race.sc > 0 ? 1 : 0;
+    }
+    function tick() {
+      while (k < cap && race.time >= k / HZ) { write(k); k++; }
+      for (var j = 0; j < n; j++) {
+        var c = cars[j], s = seen[c.id] || (seen[c.id] = { sl: 0, j: 0 });
+        if ((c.slingHit || 0) > s.sl) { s.sl = c.slingHit; marks.push({ t: race.time, type: 'sling', car: c.id }); }
+        if (c.e.isPlayer && (c.jumps || 0) > s.j) { s.j = c.jumps; marks.push({ t: race.time, type: 'jump', car: c.id }); }
+      }
+    }
+    // Put the recorded state at time tm onto the race (cars and race fields).
+    function apply(tm) {
+      if (k < 2) return;
+      var f = U.clamp(tm * HZ, 0, k - 1.001), i = Math.floor(f), u = f - i, near = u < 0.5 ? i : i + 1;
+      var o = i * n, o2 = (i + 1) * n, on = near * n;
+      for (var j = 0; j < n; j++) {
+        var c = cars[j], fl = Fl[on + j];
+        c.d = Dd[o + j] + (Dd[o2 + j] - Dd[o + j]) * u;
+        c.lat = (Lt[o + j] + (Lt[o2 + j] - Lt[o + j]) * u) / 60;
+        c.v = Math.max(0, (Dd[o2 + j] - Dd[o + j]) * HZ);
+        c.status = STN[fl & 3];
+        c.spinT = fl & 4 ? 0.5 : 0; c.offT = fl & 8 ? 0.3 : 0; c.boostT = fl & 16 ? 0.3 : 0; c.turboT = 0; c.slingT = 0;
+        c.scOn = !!(fl & 32); c.sparks = fl & 64 ? 0.2 : 0; c.landT = fl & 128 ? 0.3 : 0; c.airT = 0;
+        c._rh = (Ah[o + j] + (Ah[o2 + j] - Ah[o + j]) * u) / 255;
+        c.pos = Ps[on + j] || c.pos;
+      }
+      race.wetness = Wt[near] / 255; race.sc = Sc[near] ? 1 : 0; race.flare = 0; race.time = tm;
+      race.order = cars.slice().sort(function (a, b) { return a.pos - b.pos; });
+    }
+    function posAt(tm, j) { var i = Math.min(k - 1, Math.max(0, Math.round(tm * HZ))); return Ps[i * n + j]; }
+    function statusAt(tm, j) { var i = Math.min(k - 1, Math.max(0, Math.round(tm * HZ))); return STN[Fl[i * n + j] & 3]; }
+    return { tick: tick, apply: apply, posAt: posAt, statusAt: statusAt, marks: marks, length: function () { return k / HZ; }, samples: function () { return k; }, bytes: cap * n * 8 + cap * 2 };
+  }
+
+  // ---------- highlight picker ----------
+  // Scores moments (start, finish, photo finish, lead changes, the player's
+  // passes, crashes, slingshots, jumps, shortcuts) and returns up to 3
+  // non-overlapping 5 s clips in race order: { t0, t1, focus, head, text }.
+  var CLIP = 5;
+  function highlights(race, rec) {
+    var cars = race.cars, n = cars.length, end = rec.length();
+    var byId = {};
+    cars.forEach(function (c, j) { byId[c.id] = j; });
+    var nm = function (j) { return cars[j].e.name; };
+    var cand = [];
+    function add(tm, score, focus, head, text) { cand.push({ t: tm, score: score, focus: focus, head: head, text: text }); }
+    // The start: who leads after the first seconds.
+    var lead5 = 0;
+    for (var j = 0; j < n; j++) if (rec.posAt(5, j) === 1) lead5 = j;
+    var gained = cars.some(function (c, q) { return c.e.isPlayer && rec.posAt(5, q) < c.grid; });
+    add(2.5, gained ? 5 : 4, lead5, t('THE START'), t('{0} leads the field away.', nm(lead5)));
+    // Lead changes from the recorded positions.
+    var prevLead = -1;
+    for (var tm = 6; tm < end; tm += 0.5) {
+      var ld = -1;
+      for (j = 0; j < n; j++) if (rec.posAt(tm, j) === 1) ld = j;
+      if (ld >= 0 && prevLead >= 0 && ld !== prevLead && rec.statusAt(tm, prevLead) === 'run' && rec.statusAt(tm, ld) === 'run') {
+        var mineL = cars[ld].e.isPlayer || cars[prevLead].e.isPlayer;
+        add(tm, mineL ? 10 : 8, ld, t('LEAD CHANGE'), t('{0} takes the lead from {1}!', nm(ld), nm(prevLead)));
+      }
+      if (ld >= 0) prevLead = ld;
+    }
+    // Commentary events.
+    race.events.forEach(function (ev) {
+      var j2 = ev.car != null && byId[ev.car] != null ? byId[ev.car] : -1;
+      if (j2 < 0 || ev.t < 4) return;
+      if (ev.type === 'pass' && ev.mine) add(ev.t, 6, j2, t('OVERTAKE'), ev.text);
+      else if (ev.type === 'bad' && (ev.kind === 'crash' || ev.kind === 'bikeCrash' || ev.kind === 'shieldDown')) add(ev.t, ev.mine ? 8 : 6, j2, t('CRASH'), ev.text);
+      else if (ev.type === 'bad') add(ev.t, ev.mine ? 3 : 1, j2, t('DRAMA'), ev.text);
+      else if (ev.type === 'mistake') add(ev.t, ev.mine ? 3 : 1.5, j2, t('DRAMA'), ev.text);
+      else if (ev.type === 'contact' && ev.mine) add(ev.t, 3, j2, t('CONTACT'), ev.text);
+      else if (ev.kind === 'shortcut') add(ev.t, 3.5, j2, t('SHORTCUT'), ev.text);
+    });
+    rec.marks.forEach(function (m) {
+      var j3 = byId[m.car];
+      if (m.type === 'sling') add(m.t, 5, j3, t('SLINGSHOT'), t('{0} fires the slingshot!', nm(j3)));
+      else if (m.type === 'jump') add(m.t, 2.5, j3, t('BIG AIR'), t('{0} flies over the crest.', nm(j3)));
+    });
+    // The finish and photo finishes.
+    var fin = cars.map(function (c, q) { return { c: c, q: q }; }).filter(function (x) { return x.c.status === 'fin' && !x.c.lapped; })
+      .sort(function (a, b) { return a.c.finishT - b.c.finishT; });
+    if (fin.length) {
+      var w = fin[0], ft = w.c.finishT;
+      if (fin.length > 1 && fin[1].c.finishT - ft < 0.05) {
+        add(ft - 1.5, 11, w.q, t('PHOTO FINISH'), t('{0} beats {1} by {2}s!', w.c.e.name, fin[1].c.e.name, ((fin[1].c.finishT - ft) * race.displayFactor).toFixed(3)));
+      } else add(ft - 1.5, 5, w.q, t('THE FINISH'), t('{0} wins!', w.c.e.name));
+      for (var f = 1; f < fin.length; f++) {
+        var a = fin[f - 1], b = fin[f];
+        if (b.c.finishT - a.c.finishT < 0.06 && (a.c.e.isPlayer || b.c.e.isPlayer)) {
+          add(b.c.finishT - 1.5, 7, a.c.e.isPlayer ? a.q : b.q, t('PHOTO FINISH'), t('{0} beats {1} by {2}s!', a.c.e.name, b.c.e.name, ((b.c.finishT - a.c.finishT) * race.displayFactor).toFixed(3)));
+        }
+      }
+    }
+    // Greedy pick; each pick makes more of the same kind less attractive (variety).
+    var pick = [], used = {};
+    while (pick.length < 3) {
+      var bestC = null, bestS = -1e9;
+      cand.forEach(function (cd) {
+        if (pick.indexOf(cd) >= 0 || pick.some(function (p) { return Math.abs(p.t - cd.t) < CLIP + 0.5; })) return;
+        var sc = cd.score - 3 * (used[cd.head] || 0);
+        if (sc > bestS || (sc === bestS && cd.t < bestC.t)) { bestS = sc; bestC = cd; }
+      });
+      if (!bestC) break;
+      pick.push(bestC); used[bestC.head] = (used[bestC.head] || 0) + 1;
+    }
+    pick.sort(function (x, y) { return x.t - y.t; });
+    return pick.map(function (p) {
+      var t0 = U.clamp(p.t - 3, 0, Math.max(0, end - CLIP)), t1 = Math.min(end, t0 + CLIP);
+      return { t0: t0, t1: t1, at: p.t, focus: p.focus, head: p.head, text: p.text, score: p.score };
+    });
+  }
+
+  // ---------- weather radar ----------
+  // Forecast of the weather over the race from the real rolled weather. A
+  // change (rain starting, track drying) is shown as a band lo..hi around a
+  // centre c (race seconds); the error shrinks as the moment approaches and
+  // with a better chief engineer, and is zero once it happens, so the band
+  // always contains the true time. o: { w, seconds, now, eng, seed, chance }.
+  function forecast(o) {
+    var w = o.w || { type: 'dry' }, S = o.seconds || 60, now = o.now || 0, eng = U.clamp(o.eng || 1, 1, 10);
+    var out = { wetStart: w.type === 'wet' || w.type === 'drying', trans: null, maybe: 0, seconds: S, now: now };
+    if (w.type === 'rain' || w.type === 'drying') {
+      var T = (w.at || 0.5) * S, dist = Math.max(0, T - now);
+      var r = U.rng((o.seed || 1) + 313), bias = r.range(-0.85, 0.85);
+      var sig = dist * (0.6 - 0.045 * eng);
+      var c = T + bias * sig, half = dist > 0 ? sig + 1 : 0;
+      out.trans = { c: c, lo: c - half, hi: c + half, toWet: w.type === 'rain', known: dist <= 0 };
+    } else if (w.type === 'dry' && (o.chance || 0) >= 30) {
+      out.maybe = (o.chance / 100) * Math.max(0, 1 - now / (S * 0.35));
+    }
+    return out;
+  }
+  var C_DRY = 'rgba(255,205,80,0.55)', C_WET = 'rgba(63,141,224,0.95)';
+  // HTML strip from time `from` to `to` (race seconds), lap ticks, label.
+  function radarHtml(fc, from, to, laps, compact) {
+    var span = Math.max(1, to - from), pc = function (x) { return U.clamp((x - from) / span * 100, 0, 100).toFixed(1); };
+    var a = fc.wetStart ? C_WET : C_DRY, b = fc.wetStart ? C_DRY : C_WET, tr = fc.trans, bg, unc = '';
+    if (!tr) bg = a;
+    else {
+      var lo = Math.max(from, Math.min(tr.lo, tr.hi)), hi = Math.max(from, tr.hi);
+      bg = 'linear-gradient(90deg,' + a + ' 0%,' + a + ' ' + pc(lo) + '%,' + b + ' ' + pc(hi) + '%,' + b + ' 100%)';
+      if (!tr.known && hi > from) unc = '<i class="rb-unc" data-lo="' + tr.lo.toFixed(2) + '" data-hi="' + tr.hi.toFixed(2) + '" style="left:' + pc(lo) + '%;width:' + Math.max(1, pc(hi) - pc(lo)) + '%"></i>';
+    }
+    var maybe = fc.maybe > 0.02 ? '<i class="rb-maybe" style="opacity:' + Math.min(0.9, fc.maybe * 1.4).toFixed(2) + '"></i>' : '';
+    var ticks = '', lapT = fc.seconds / laps;
+    for (var l = 1; l < laps; l++) { var x = l * lapT; if (x > from && x < to) ticks += '<b style="left:' + pc(x) + '%"></b>'; }
+    var lapOf = function (x) { return U.clamp(Math.floor(x / lapT) + 1, 1, laps); };
+    var lbl;
+    if (!tr) lbl = fc.wetStart ? t('Wet all race') : fc.maybe > 0.05 ? t('Showers possible') : t('Dry all race');
+    else if (tr.known || tr.hi <= fc.now) lbl = tr.toWet ? t('Raining now') : t('Drying now');
+    else {
+      var l0 = lapOf(Math.max(fc.now, tr.lo)), l1 = lapOf(tr.hi);
+      lbl = (tr.toWet ? t('Rain') : t('Drying')) + ' ' + (l0 === l1 ? t('lap {0}', l0) : t('laps {0}-{1}', l0, l1));
+    }
+    return '<div class="radar' + (compact ? ' compact' : '') + '"><span class="rb-l">' + (compact ? '&#128225; ' : '') + lbl + '</span><div class="rb-bar" style="background:' + bg + '">' + maybe + unc + ticks +
+      '<span class="rb-fin"></span></div></div>';
+  }
+
+  // ---------- photo album (own localStorage key, not in the save) ----------
+  var ALBUM_KEY = 'rcm_album', ALBUM_MAX = 6;
+  function album() {
+    try { var a = JSON.parse(localStorage.getItem(ALBUM_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function writeAlbum(list) {
+    while (true) {
+      try { localStorage.setItem(ALBUM_KEY, JSON.stringify(list)); return true; } catch (e) {
+        if (list.length <= 1) return false;
+        list.pop(); // storage full: drop the oldest photo and try again
+      }
+    }
+  }
+  // Adds a photo { img (jpeg data URL), title }; returns 'ok', 'trimmed' or 'full'.
+  function albumAdd(p) {
+    var list = album(), before = list.length;
+    list.unshift({ id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), at: Date.now(), img: p.img, title: p.title || '' });
+    while (list.length > ALBUM_MAX) list.pop();
+    if (!writeAlbum(list)) return 'full';
+    return list.length < Math.min(ALBUM_MAX, before + 1) ? 'trimmed' : 'ok';
+  }
+  function albumDel(id) { writeAlbum(album().filter(function (p) { return p.id !== id; })); }
+
+  // Colour filters applied to the composed photo (pixel loop, works everywhere).
+  var FILTERS = ['none', 'vivid', 'bw', 'sunset'];
+  var FILTER_CSS = { none: '', vivid: 'saturate(1.6) contrast(1.12)', bw: 'grayscale(1) contrast(1.18)', sunset: 'sepia(0.35) saturate(1.5) hue-rotate(-14deg) brightness(1.04)' };
+  function applyFilter(g, w, h, name) {
+    if (!name || name === 'none') return;
+    var im = g.getImageData(0, 0, w, h), d = im.data;
+    for (var i = 0; i < d.length; i += 4) {
+      var r = d[i], gg = d[i + 1], b = d[i + 2], l = 0.299 * r + 0.587 * gg + 0.114 * b;
+      if (name === 'bw') { var v = (l - 128) * 1.18 + 128; r = gg = b = v; }
+      else if (name === 'vivid') {
+        r = l + (r - l) * 1.6; gg = l + (gg - l) * 1.6; b = l + (b - l) * 1.6;
+        r = (r - 128) * 1.12 + 128; gg = (gg - 128) * 1.12 + 128; b = (b - 128) * 1.12 + 128;
+      } else if (name === 'sunset') {
+        var y = (i / 4 / w | 0) / h; // warm sky at the top, purple dusk at the bottom
+        r = r * 1.14 + 24 - 8 * y; gg = gg * 0.95 + 8 - 10 * y; b = b * 0.8 + 4 + 16 * y;
+      }
+      d[i] = r < 0 ? 0 : r > 255 ? 255 : r; d[i + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    }
+    g.putImageData(im, 0, 0);
+  }
+
+  return { recorder: recorder, highlights: highlights, forecast: forecast, radarHtml: radarHtml, album: album, albumAdd: albumAdd, albumDel: albumDel,
+    FILTERS: FILTERS, FILTER_CSS: FILTER_CSS, applyFilter: applyFilter, ALBUM_MAX: ALBUM_MAX };
+})();
+
+</script>
+  <script>
 // Race screen: renders the simulation (HD top-down view with a follow camera,
 // or a tilted chase view), shows the live leaderboard and lets the player give
 // live commands to their drivers.
@@ -8149,6 +8728,7 @@ RCM.RaceView = (function () {
   var CAM_ICON = '<svg width="13" height="10" viewBox="0 0 13 10" style="vertical-align:-1px;margin-right:4px" fill="currentColor">' +
     '<rect x="0" y="2" width="9" height="7" rx="1.5"/><path d="M9 5l4-2.5v6L9 6z"/><circle cx="3" cy="1.6" r="1.6"/><circle cx="6.6" cy="1.6" r="1.6"/></svg>';
 
+  function escH(x) { return String(x).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
   function el(tag, cls, html) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -8182,6 +8762,14 @@ RCM.RaceView = (function () {
     var last = 0, acc = 0, boardT = 0, alive = true;
     var radioFlags = {};
     var raf;
+    // Replay buffer for the post-race highlights, highlight playback, photo mode.
+    var LIFE = RCM.RaceLife;
+    var recR = !solo && LIFE ? LIFE.recorder(race) : null;
+    var hl = null, photo = null;
+    race._life = { rec: recR, hl: null, photos: 0 }; // test hooks
+    // Track features: shortcut chord geometry (sample a -> b).
+    var feat = track.features || { jumps: [], tunnels: [], shortcut: null };
+    var scut = feat.shortcut, scArc = scut ? ((scut.b - scut.a + N) % N) * track.spacing : 0;
 
     // ---------- DOM ----------
     root.innerHTML = '';
@@ -8212,11 +8800,19 @@ RCM.RaceView = (function () {
       }
       var guard = 0;
       closePrompt();
-      while (!race.done && guard++ < 60 * 300) { race.step(1 / 60); autoRadio(true); checkPrompts(true); }
+      while (!race.done && guard++ < 60 * 300) { race.step(1 / 60); if (recR) recR.tick(); autoRadio(true); checkPrompts(true); }
       processEvents(true);
     };
     speedBtns.appendChild(skipBtn);
     top.appendChild(lapEl); top.appendChild(infoEl); top.appendChild(speedBtns);
+    // Weather radar strip (classes with weather).
+    var radarEl = rules.weather && !solo && LIFE ? el('div', 'race-radar', '') : null, radarHtml = '';
+    function updateRadar() {
+      if (!radarEl || hl) return;
+      var fc = LIFE.forecast({ w: race.weather, seconds: race.seconds, now: race.time, eng: opts.eng || 1, seed: opts.seed || 1, chance: opts.chance || 0 });
+      var h = LIFE.radarHtml(fc, race.time, Math.max(race.seconds, race.time + 1), race.laps);
+      if (h !== radarHtml) { radarHtml = h; radarEl.innerHTML = h; }
+    }
 
     var cwrap = el('div', 'race-canvas-wrap');
     cwrap.style.overflow = 'hidden';
@@ -8258,7 +8854,7 @@ RCM.RaceView = (function () {
     var board = el('div', 'race-board');
     var controls = el('div', 'race-controls');
 
-    wrap.appendChild(top); wrap.appendChild(cwrap); wrap.appendChild(ticker); wrap.appendChild(board); wrap.appendChild(controls);
+    wrap.appendChild(top); if (radarEl) wrap.appendChild(radarEl); wrap.appendChild(cwrap); wrap.appendChild(ticker); wrap.appendChild(board); wrap.appendChild(controls);
     root.appendChild(wrap);
 
     // ---------- drive mode controls ----------
@@ -8272,6 +8868,8 @@ RCM.RaceView = (function () {
       var dSling = el('div', 'drive-sling', t('SLINGSHOT!')); cwrap.appendChild(dSling);
       var slingSeen = 0, draftSnd = 0;
       dWarn = el('div', 'drive-warn', t('BRAKE!'));
+      var dSc = scut ? el('div', 'drive-sc', '') : null;
+      if (dSc) cwrap.appendChild(dSc);
       cwrap.appendChild(dHud); cwrap.appendChild(dWarn);
       var pad = el('div', 'drive-pad');
       var small = el('div', 'dp-row dp-small');
@@ -8359,6 +8957,12 @@ RCM.RaceView = (function () {
         if (dr > 0.5 && race.time - draftSnd > 1.6 && driveRunning()) { draftSnd = race.time; A.sfx('pass'); }
         var warn = driveRunning() && !race.input.brake && drive.adv != null && drive.v > drive.adv * 1.06 || drive.slide > 0.05;
         dWarn.classList.toggle('show', !!warn);
+        if (dSc) {
+          var toSc = ((scut.a * track.spacing - drive.d) % L + L) % L;
+          var showSc = driveRunning() && !drive.scOn && toSc < 110 && toSc > 2;
+          dSc.classList.toggle('show', showSc);
+          if (showSc) dSc.innerHTML = scut.side > 0 ? t('SHORTCUT: keep right') + ' &#9654;' : '&#9664; ' + t('SHORTCUT: keep left');
+        }
         dWarn.textContent = drive.slide > 0.05 ? t('TOO FAST!') : t('BRAKE!');
         if (!driveRunning()) { wrap.classList.add('drive-done'); keys.l = keys.r = keys.b = false; apply(); }
         if (pg) updatePitGame();
@@ -8622,10 +9226,17 @@ RCM.RaceView = (function () {
         btnRow.appendChild(turboBtn);
       }
       p.appendChild(btnRow);
+      var scBtn = null;
+      if (scut && !c.e.manual) {
+        // Live toggle: take the rough shortcut on the next laps (or not).
+        scBtn = el('button', 'btn-sc', '');
+        scBtn.onclick = function () { A.sfx('click'); race.command(c.id, 'shortcut', !c.scWant); syncPanel(); };
+        p.appendChild(scBtn);
+      }
       var bars = el('div', 'ctrl-bars');
       p.appendChild(bars);
       controls.appendChild(p);
-      return { car: c, el: p, modes: modes, pitBtn: pitBtn, boostBtn: boostBtn, turboBtn: turboBtn, pitWas: false, head: head, bars: bars };
+      return { car: c, el: p, modes: modes, pitBtn: pitBtn, scBtn: scBtn, boostBtn: boostBtn, turboBtn: turboBtn, pitWas: false, head: head, bars: bars };
     });
 
     function syncPanel() {
@@ -8637,6 +9248,10 @@ RCM.RaceView = (function () {
         if (pn.pitBtn) {
           pn.pitBtn.classList.toggle('on', !!c.pitReq || c.status === 'pit');
           pn.pitBtn.textContent = c.status === 'pit' ? t('IN PIT') : c.pitReq ? (rules.shield ? t('BOXING') : t('BOX {0}', t(D.TYRES[c.pitReq].name).charAt(0))) : (rules.shield ? t('RECHARGE') : t('PIT'));
+        }
+        if (pn.scBtn) {
+          pn.scBtn.classList.toggle('on', !!c.scWant);
+          pn.scBtn.textContent = c.scWant ? t('SHORTCUT: ON') : t('SHORTCUT: OFF');
         }
         if (pn.turboBtn) {
           var dots = '';
@@ -8812,6 +9427,14 @@ RCM.RaceView = (function () {
     function carPos(c, out) {
       out = out || {};
       var s = ((c.d % L) + L) % L;
+      if (scut && c.scOn) {
+        // On the shortcut: straight along the chord from its entry to its exit.
+        var u2 = U.clamp((((s - scut.a * track.spacing) % L) + L) % L / scArc, 0, 1);
+        var ax = TX[scut.a], ay = TY[scut.a], dxs = TX[scut.b] - ax, dys = TY[scut.b] - ay, ls = Math.sqrt(dxs * dxs + dys * dys) || 1;
+        var hxs = dxs / ls, hys = dys / ls, offs = (c.lat || 0) * TW * 0.25;
+        out.x = ax + dxs * u2 - hys * offs; out.y = ay + dys * u2 + hxs * offs; out.a = Math.atan2(hys, hxs); out.hx = hxs; out.hy = hys;
+        return out;
+      }
       var f = s / track.spacing;
       var i0 = Math.floor(f) % N, i1 = (i0 + 1) % N, u = f - Math.floor(f);
       var x = TX[i0] + (TX[i1] - TX[i0]) * u, y = TY[i0] + (TY[i1] - TY[i0]) * u;
@@ -8876,6 +9499,7 @@ RCM.RaceView = (function () {
         var k = Math.sqrt(Math.abs(fx * sy - fy * sx) / proj.cs);
         var hpx = spr.wid * (BODY_H[cls.vehicle] || 0.4) * k * proj.sn;
         var lift = hover ? (1.2 + Math.sin(race.time * 5 + c.idx) * 0.35) * k * proj.sn : 0;
+        if (c._h) lift += c._h * spr.wid * 2.4 * k * proj.sn;
         var layers = c.ghost ? 0 : Math.max(2, Math.min(lowFx ? 14 : 30, Math.round(hpx * d / 0.6)));
         var alpha = c.ghost ? 0.42 : c.status === 'dnf' ? 0.6 : 1;
         if (it.y < fogY) alpha *= U.clamp(it.y / fogY, 0.15, 1);
@@ -8905,7 +9529,9 @@ RCM.RaceView = (function () {
 
     function layout() {
       cssW = cwrap.clientWidth || 375;
-      cssH = drive ? Math.max(260, (wrap.clientHeight || window.innerHeight) - top.offsetHeight) : Math.round(cssW * 164 / 224);
+      cssH = drive ? Math.max(260, (wrap.clientHeight || window.innerHeight) - top.offsetHeight - (radarEl ? radarEl.offsetHeight : 0) - photoBar.offsetHeight) : Math.round(cssW * 164 / 224);
+      // Photo mode: the picture gets the whole screen above the photo toolbar.
+      if (photo && !drive) cssH = Math.max(cssH, (wrap.clientHeight || window.innerHeight) - photoBar.offsetHeight - 4);
       cwrap.style.height = cssH + 'px';
       dpr = Math.min(3, window.devicePixelRatio || 1);
       tiltNow = (tiltOn || !!drive) && !overview;
@@ -8953,7 +9579,7 @@ RCM.RaceView = (function () {
     var skids = [], pendingSkids = [];
     function setTileScale() {
       // Tilted view: most of the ground is far away and shrunk, so coarser tiles suffice.
-      var s = Math.max(3, Math.min(lowFx ? 6 : 9, Math.round(zoom * (tiltNow ? rdpr * 0.8 : dpr))));
+      var s = Math.max(3, Math.min(lowFx ? 6 : 9, Math.round(zoom * (photo ? Math.max(1, photo.z) : 1) * (tiltNow ? rdpr * 0.8 : dpr))));
       if (s !== tileS || tileVer !== world.version()) { tileS = s; TS = TILE_PX / s; tiles = {}; tileCount = 0; tileVer = world.version(); }
     }
     function drawSkid(tg, k) {
@@ -9088,11 +9714,11 @@ RCM.RaceView = (function () {
 
       if (overview) { renderOverview(W, Hh); return; }
 
-      camTarget(dtR);
+      if (photo) { cam.x = photo.x; cam.y = photo.y; shake = 0; } else camTarget(dtR);
       shake *= Math.exp(-dtR * 7);
       var sx = 0, sy = 0;
       if (shake > 0.2) { sx = (Math.random() - 0.5) * shake; sy = (Math.random() - 0.5) * shake; }
-      var S = zoom * rdpr;
+      var S = zoom * rdpr * (photo ? photo.z : 1);
       var rot = tiltNow ? -cam.rot - Math.PI / 2 : 0;
       var cr = Math.cos(rot) * S, sr = Math.sin(rot) * S;
       var ax = anchorX * rdpr + sx * rdpr, ay = anchorY * rdpr + sy * rdpr;
@@ -9158,6 +9784,9 @@ RCM.RaceView = (function () {
         if (c.spinT > 0) { c._spin = (c._spin || 0) + dt * 14; ang += c._spin; } else c._spin = 0;
         if (c.status === 'dnf') ang += 0.6;
         if (c.offT > 0) ang += Math.sin(race.time * 30) * 0.12;
+        // Jumps: height share 0..1 (live from the sim, or from the replay buffer).
+        c._h = c._rh != null ? c._rh : c.airT > 0 ? Math.sin(Math.PI * (1 - c.airT / (c.airMax || 1))) : 0;
+        if (c.landT > 0) ang += Math.sin(race.time * 38 + c.idx) * 0.1 * Math.min(1, c.landT * 3);
         c._ang = ang;
         if (dt <= 0 || c.status === 'dnf') continue;
         var ca = Math.cos(ang), sa = Math.sin(ang);
@@ -9166,7 +9795,7 @@ RCM.RaceView = (function () {
         var braking = c._acc < -race.K * 0.55 && vr > 0.3 && c.status === 'run';
         var sliding = c.spinT > 0 || c.offT > 0 || braking;
         // Skid marks (wheeled vehicles on tarmac or gravel).
-        if (!hover && sliding && c.v > 6) {
+        if (!hover && sliding && c.v > 6 && !c._h) {
           var wx2 = -sa * spr.wid * 0.36, wy2 = ca * spr.wid * 0.36;
           var lx = bx + wx2, ly = by + wy2, rx2 = bx - wx2, ry2 = by - wy2;
           if (c._sk) {
@@ -9192,9 +9821,11 @@ RCM.RaceView = (function () {
       // Car shadows.
       var sh = hover ? 2.2 : 0.9;
       g.globalAlpha = hover ? 0.32 : 0.5;
+      var shA = g.globalAlpha;
       vis.forEach(function (c) {
-        var spr = sprite(c), shd = spr.shadow, k = spr.len / spr.img.width;
-        g.save(); g.translate(c._p.x + 0.55 * sh, c._p.y + 0.85 * sh); g.rotate(c._ang); g.scale(k, k);
+        var spr = sprite(c), shd = spr.shadow, k = spr.len / spr.img.width, h = c._h || 0;
+        g.globalAlpha = shA * (1 - 0.45 * h);
+        var ho = tiltNow ? 0 : h; g.save(); g.translate(c._p.x + 0.55 * sh + ho * 3.4, c._p.y + 0.85 * sh + ho * 5.2); g.rotate(c._ang); g.scale(k * (1 + 0.15 * h), k * (1 + 0.15 * h));
         g.drawImage(shd, -shd.width / 2, -shd.height / 2);
         g.restore();
       });
@@ -9281,6 +9912,7 @@ RCM.RaceView = (function () {
         g.save(); g.translate(c._p.x, c._p.y);
         if (hover) g.translate(0, -0.6 - Math.sin(race.time * 5 + c.id) * 0.25);
         g.rotate(c._ang);
+        if (c._h) g.scale(1 + 0.32 * c._h, 1 + 0.32 * c._h);
         g.globalAlpha = c.status === 'dnf' ? 0.6 : 1;
         g.imageSmoothingEnabled = spr.hd;
         g.drawImage(spr.img, -spr.len / 2, -spr.wid / 2, spr.len, spr.wid);
@@ -9297,6 +9929,9 @@ RCM.RaceView = (function () {
 
       // Start gantry (above the cars).
       world.drawGantry(g, phase === 'countdown' ? lights : (race.time < 2.5 ? 6 : 0));
+      // Tunnel roofs over the cars (top-down; the tilted view draws them on the HUD).
+      tunIn = focusInTunnel();
+      if (!tiltNow) drawTunnels2D(inView);
 
       // Night lighting.
       var darkA = 0;
@@ -9425,9 +10060,102 @@ RCM.RaceView = (function () {
       return cv;
     })();
 
+    // ---------- tunnels ----------
+    var tunIn = false, tunA = 0;
+    function focusInTunnel() {
+      if (!feat.tunnels.length) return false;
+      var i = Math.floor((((focus.d % L) + L) % L) / track.spacing);
+      return feat.tunnels.some(function (tn) { return i >= tn.a && i <= tn.b; });
+    }
+    function tunnelVisible(tn, inView) {
+      for (var q = 0; q < tn.L.length; q += 8) if (inView(tn.L[q], tn.L[q + 1])) return true;
+      return false;
+    }
+    function drawTunnels2D(inView) {
+      var th = world.theme;
+      world.tunnels.forEach(function (tn) {
+        if (!tunnelVisible(tn, inView)) return;
+        var Lp = tn.L, Rp = tn.R, n = Lp.length / 2, q;
+        g.save();
+        g.globalAlpha = tunIn ? 0.5 : 0.86;
+        g.fillStyle = '#17102c';
+        g.beginPath(); g.moveTo(Lp[0], Lp[1]);
+        for (q = 1; q < n; q++) g.lineTo(Lp[q * 2], Lp[q * 2 + 1]);
+        for (q = n - 1; q >= 0; q--) g.lineTo(Rp[q * 2], Rp[q * 2 + 1]);
+        g.closePath(); g.fill();
+        g.globalAlpha = tunIn ? 0.55 : 0.9;
+        g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 0.5;
+        g.beginPath();
+        for (q = 0; q < tn.arches.length; q += 4) { g.moveTo(tn.arches[q], tn.arches[q + 1]); g.lineTo(tn.arches[q + 2], tn.arches[q + 3]); }
+        g.stroke();
+        g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = th.edge || '#ff4fd8'; g.lineWidth = 0.7;
+        g.beginPath();
+        for (q = 0; q < n; q++) { var mx = (Lp[q * 2] + Rp[q * 2]) / 2, my = (Lp[q * 2 + 1] + Rp[q * 2 + 1]) / 2; if (q) g.lineTo(mx, my); else g.moveTo(mx, my); }
+        g.stroke();
+        g.strokeStyle = th.edge2 || '#4ff0ff'; g.lineWidth = 0.5;
+        [Lp, Rp].forEach(function (E) { g.beginPath(); for (var k2 = 0; k2 < n; k2++) { if (k2) g.lineTo(E[k2 * 2], E[k2 * 2 + 1]); else g.moveTo(E[0], E[1]); } g.stroke(); });
+        g.restore();
+      });
+    }
+    // Tilted view: walls and roof as raised surfaces on the HUD layer, through project().
+    var tP = {}, tQ = {}, tR = {};
+    function liftPt(x, y, hgt, out) {
+      project(x, y, out);
+      project(x + 1, y, tQ); project(x, y + 1, tR);
+      var k = Math.sqrt(Math.abs((tQ.x - out.x) * (tR.y - out.y) - (tQ.y - out.y) * (tR.x - out.x)) / proj.cs);
+      out.gy = out.y; out.y -= hgt * k * proj.sn;
+      out.v = (camM.sr * x + camM.cr * y + camM.f) / rdpr;
+      return out;
+    }
+    function drawTunnels3D() {
+      var d = dpr, th = world.theme, HR = TW * 0.36, chMax = proj.ch * 1.02;
+      world.tunnels.forEach(function (tn) {
+        var Lp = tn.L, Rp = tn.R, n = Lp.length / 2, pts = [];
+        for (var q = 0; q < n; q++) {
+          var a = liftPt(Lp[q * 2], Lp[q * 2 + 1], HR, {}), b = liftPt(Rp[q * 2], Rp[q * 2 + 1], HR, {});
+          pts.push(a.v < chMax && b.v < chMax && a.v > -proj.ch * 0.6 ? [a, b] : null);
+        }
+        if (!pts.some(function (p) { return p; })) return;
+        var segs = [];
+        for (q = 0; q < n - 1; q++) if (pts[q] && pts[q + 1]) segs.push(q);
+        segs.sort(function (x, y) { return pts[x][0].gy - pts[y][0].gy; });
+        hg.save(); hg.setTransform(d, 0, 0, d, 0, 0);
+        var wallA = tunIn ? 0.5 : 0.92, roofA = tunIn ? 0.22 : 0.82;
+        segs.forEach(function (q2) {
+          var A0 = pts[q2], B0 = pts[q2 + 1];
+          [0, 1].forEach(function (sd) {
+            var p0 = A0[sd], p1 = B0[sd];
+            hg.globalAlpha = wallA; hg.fillStyle = sd ? '#1c1236' : '#130c28';
+            hg.beginPath(); hg.moveTo(p0.x, p0.gy); hg.lineTo(p1.x, p1.gy); hg.lineTo(p1.x, p1.y); hg.lineTo(p0.x, p0.y); hg.closePath(); hg.fill();
+          });
+          hg.globalAlpha = roofA; hg.fillStyle = '#211845';
+          hg.beginPath(); hg.moveTo(A0[0].x, A0[0].y); hg.lineTo(B0[0].x, B0[0].y); hg.lineTo(B0[1].x, B0[1].y); hg.lineTo(A0[1].x, A0[1].y); hg.closePath(); hg.fill();
+          if (q2 % 5 === 0) {
+            // Neon arch: up the left wall, across, down the right wall.
+            hg.globalAlpha = tunIn ? 0.8 : 0.95; hg.strokeStyle = q2 % 10 ? (th.edge2 || '#4ff0ff') : (th.edge || '#ff4fd8'); hg.lineWidth = 1.6;
+            hg.beginPath(); hg.moveTo(A0[0].x, A0[0].gy); hg.lineTo(A0[0].x, A0[0].y); hg.lineTo(A0[1].x, A0[1].y); hg.lineTo(A0[1].x, A0[1].gy); hg.stroke();
+          }
+        });
+        hg.restore();
+        hg.globalAlpha = 1;
+      });
+    }
+
     function renderHud(wet) {
       var hw2 = hud.width, hh = hud.height, d = dpr;
       if (cars3d) drawCars3D(cars3d);
+      if (tiltNow && proj && camM && world.tunnels && world.tunnels.length) drawTunnels3D();
+      // Inside a tunnel: darker, with the ceiling lights sweeping past.
+      tunA += ((tunIn ? 1 : 0) - tunA) * 0.12;
+      if (tunA > 0.02) {
+        hg.fillStyle = 'rgba(8,4,26,' + (0.32 * tunA).toFixed(3) + ')'; hg.fillRect(0, 0, hw2, hh);
+        var ph = (focus.d / 9) % 1;
+        hg.globalCompositeOperation = 'lighter';
+        hg.fillStyle = 'rgba(255,79,216,' + (0.10 * tunA).toFixed(3) + ')';
+        for (var tl = 0; tl < 3; tl++) { var ty = ((tl + ph) / 3) * hh; hg.fillRect(0, ty, hw2, hh * 0.05); }
+        hg.globalCompositeOperation = 'source-over';
+      }
       hg.drawImage(vignette, 0, 0);
       // Drive mode: wind rushing past while in a slipstream or slingshot.
       if (drive && (drive.status === 'run') && ((drive.draft || 0) > 0.2 || drive.slingT > 0)) {
@@ -9463,6 +10191,7 @@ RCM.RaceView = (function () {
         hg.fillStyle = 'rgba(255,200,80,' + (0.25 * Math.abs(Math.sin(race.time * 12))) + ')';
         hg.fillRect(0, 0, hw2, hh);
       }
+      if (photo) return;
       // Mini map.
       var ms = miniSize, mx = hw2 - ms - 4 * d, my = 4 * d;
       hg.globalAlpha = 0.9;
@@ -9536,6 +10265,7 @@ RCM.RaceView = (function () {
       if (race.sc > 0) info += '<b class="sc">' + (rules.shield ? t('DRONES') : t('SC')) + '</b>';
       if (race.flare > 0) info += '<b class="sc">' + t('FLARE') + '</b>';
       infoEl.innerHTML = info;
+      updateRadar();
       var fsp = Math.round(focus.v / race.K * cls.kmh[1] * 0.92);
       focusEl.innerHTML = '<span style="color:' + focus.e.color + '">&#9632;</span> ' + focus.e.name + ' P' + focus.pos + ' &middot; ' + fsp + ' km/h';
       updatePanels();
@@ -9570,7 +10300,7 @@ RCM.RaceView = (function () {
       } else if (phase === 'race' && !paused) {
         acc += dt * speed;
         var steps = 0;
-        while (acc >= 1 / 60 && steps < 12) { race.step(1 / 60); acc -= 1 / 60; steps++; if (rec) recordStep(); }
+        while (acc >= 1 / 60 && steps < 12) { race.step(1 / 60); acc -= 1 / 60; steps++; if (rec) recordStep(); if (recR) recR.tick(); }
         if (steps >= 12) acc = 0;
         autoRadio();
         processEvents(false);
@@ -9582,7 +10312,8 @@ RCM.RaceView = (function () {
         }
       }
       if (rec) { updateGhost(); race._ghostOn = ghostOn; }
-      render(paused || phase !== 'race' ? 0 : dt * speed, dt);
+      if (phase === 'replay' && hl && !paused) tickHighlights(dt * HL_SPEED);
+      render(paused || (phase !== 'race' && phase !== 'replay') ? 0 : dt * (phase === 'replay' ? HL_SPEED : speed), dt);
       boardT -= dt;
       if (boardT <= 0) { updateBoard(); boardT = 0.2; }
       if (opts._driveHud) opts._driveHud();
@@ -9590,7 +10321,127 @@ RCM.RaceView = (function () {
       raf = requestAnimationFrame(frame);
     }
 
-    function finishUI() {
+    // ---------- photo mode ----------
+    // Pauses the race, hides the HUD, pan (drag) / zoom (pinch, buttons),
+    // 2D/3D and a colour filter; SAVE PHOTO composes the view onto one canvas.
+    var photoBtn = el('button', 'btn-mini race-photo-btn', '&#128247;');
+    photoBtn.setAttribute('aria-label', t('PHOTO MODE'));
+    photoBtn.onclick = function () { if (phase === 'countdown') return; A.sfx('click'); enterPhoto(); };
+    cwrap.appendChild(photoBtn);
+    var photoBar = el('div', 'photo-bar', '');
+    wrap.appendChild(photoBar);
+    var ptrs = {}, pinch0 = 0, z0 = 1;
+    function photoBarHtml() {
+      photoBar.innerHTML = '<div class="pb-row"><button class="btn-mini pb-zout" aria-label="zoom out">&minus;</button><button class="btn-mini pb-zin" aria-label="zoom in">+</button>' +
+        '<button class="btn-mini pb-cam">' + (tiltOn ? t('CAM 2D') : t('CAM 3D')) + '</button><button class="btn-mini pb-filter">' + t('FILTER') + ': ' + t(FILTER_NAMES[photo.filter]) + '</button></div>' +
+        '<div class="pb-row"><button class="btn big pb-save">&#128247; ' + t('SAVE PHOTO') + '</button><button class="btn big alt pb-close">' + t('CLOSE') + '</button></div>' +
+        '<div class="pb-hint muted xs">' + t('Drag to move, pinch or +/- to zoom.') + '</div>';
+      photoBar.querySelector('.pb-zout').onclick = function () { setPhotoZoom(photo.z / 1.25); };
+      photoBar.querySelector('.pb-zin').onclick = function () { setPhotoZoom(photo.z * 1.25); };
+      photoBar.querySelector('.pb-cam').onclick = function () { A.sfx('click'); tiltOn = !tiltOn; layout(); photoBarHtml(); };
+      photoBar.querySelector('.pb-filter').onclick = function () {
+        A.sfx('click');
+        var F = LIFE.FILTERS; photo.filter = F[(F.indexOf(photo.filter) + 1) % F.length];
+        canvas.style.filter = hud.style.filter = LIFE.FILTER_CSS[photo.filter];
+        photoBarHtml();
+      };
+      photoBar.querySelector('.pb-save').onclick = function () { A.sfx('click'); savePhoto(); };
+      photoBar.querySelector('.pb-close').onclick = function () { A.sfx('click'); exitPhoto(); };
+    }
+    var FILTER_NAMES = { none: 'NONE', vivid: 'VIVID', bw: 'B&W', sunset: 'SUNSET' };
+    function setPhotoZoom(z) { if (!photo) return; photo.z = U.clamp(z, 0.5, 3); setTileScale(); }
+    function enterPhoto() {
+      if (photo) return;
+      photo = { x: cam.x, y: cam.y, z: 1, filter: 'none', wasPaused: paused, tilt0: tiltOn };
+      if (!cam.init) { var fp0 = carPos(focus); photo.x = fp0.x; photo.y = fp0.y; }
+      paused = true; refreshSpeed();
+      if (overview) { overview = false; viewBtn.textContent = t('MAP'); }
+      wrap.classList.add('photo-mode');
+      photoBarHtml();
+      layout();
+    }
+    function exitPhoto() {
+      if (!photo) return;
+      paused = photo.wasPaused; tiltOn = photo.tilt0; photo = null;
+      canvas.style.filter = hud.style.filter = '';
+      wrap.classList.remove('photo-mode'); photoBar.innerHTML = '';
+      ptrs = {};
+      refreshSpeed(); camLabel(); layout();
+    }
+    function photoPan(dx, dy) {
+      var s2 = zoom * photo.z, rot = tiltNow ? -cam.rot - Math.PI / 2 : 0, c0 = Math.cos(rot), s0 = Math.sin(rot);
+      if (tiltNow) dy *= 1.7; // the tilted plane is foreshortened vertically
+      photo.x -= (c0 * dx + s0 * dy) / s2; photo.y -= (-s0 * dx + c0 * dy) / s2;
+    }
+    function ptrDist() { var k = Object.keys(ptrs); if (k.length < 2) return 0; var a = ptrs[k[0]], b = ptrs[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
+    cwrap.addEventListener('pointerdown', function (e) {
+      if (!photo || e.target.closest('button')) return;
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      try { cwrap.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+      if (Object.keys(ptrs).length === 2) { pinch0 = ptrDist(); z0 = photo.z; }
+      e.preventDefault();
+    });
+    cwrap.addEventListener('pointermove', function (e) {
+      if (!photo || !ptrs[e.pointerId]) return;
+      var p0 = ptrs[e.pointerId], n = Object.keys(ptrs).length;
+      if (n === 1) photoPan(e.clientX - p0.x, e.clientY - p0.y);
+      p0.x = e.clientX; p0.y = e.clientY;
+      if (n === 2 && pinch0 > 0) setPhotoZoom(z0 * ptrDist() / pinch0);
+      e.preventDefault();
+    });
+    ['pointerup', 'pointercancel'].forEach(function (ev) { cwrap.addEventListener(ev, function (e) { delete ptrs[e.pointerId]; pinch0 = 0; }); });
+    cwrap.addEventListener('wheel', function (e) { if (!photo) return; e.preventDefault(); setPhotoZoom(photo.z * (e.deltaY < 0 ? 1.1 : 0.9)); }, { passive: false });
+    // The view as one image: the world canvas (through the same perspective as
+    // the CSS tilt, strip by strip, over the sky) plus the HUD layer.
+    function composePhoto() {
+      var outW = Math.min(1080, Math.round(cssW * dpr)), sc = outW / cssW, outH = Math.round(cssH * sc);
+      var cv = SP.makeCanvas(outW, outH), o = cv.getContext('2d');
+      if (!tiltNow || !proj) o.drawImage(canvas, 0, 0, outW, outH);
+      else {
+        var sky = o.createLinearGradient(0, 0, 0, outH);
+        sky.addColorStop(0, world.sky[0]); sky.addColorStop(0.3, world.sky[1]); sky.addColorStop(0.7, world.theme.ground); sky.addColorStop(1, world.theme.ground);
+        o.fillStyle = sky; o.fillRect(0, 0, outW, outH);
+        var pr = proj, srcH = canvas.height, rows = Math.min(srcH, 420), step = srcH / rows;
+        var yOf = function (v) { var Y = v - pr.ch; return pr.top + pr.ch + Y * pr.cs * pr.P / (pr.P - Y * pr.sn); };
+        for (var r = 0; r < rows; r++) {
+          var v0 = r * step / rdpr, v1 = (r + 1) * step / rdpr, Ym = (v0 + v1) / 2 - pr.ch, k = pr.P / (pr.P - Ym * pr.sn);
+          var y0 = yOf(v0), y1 = yOf(v1), w = pr.cw * k, x = pr.left + pr.cw / 2 - w / 2;
+          o.drawImage(canvas, 0, r * step, canvas.width, step, x * sc, y0 * sc, w * sc, (y1 - y0) * sc + 0.75);
+        }
+      }
+      o.drawImage(hud, 0, 0, outW, outH);
+      LIFE.applyFilter(o, outW, outH, photo.filter);
+      return cv;
+    }
+    var photoRes = el('div', 'photo-result', '');
+    wrap.appendChild(photoRes);
+    function savePhoto() {
+      var cv = composePhoto();
+      var full = cv.toDataURL('image/jpeg', 0.9);
+      var tw = Math.min(480, cv.width), th = Math.round(cv.height * tw / cv.width), tc = SP.makeCanvas(tw, th);
+      tc.getContext('2d').drawImage(cv, 0, 0, tw, th);
+      var st = LIFE.albumAdd({ img: tc.toDataURL('image/jpeg', 0.7), title: track.name });
+      race._life.photos++;
+      var note = st === 'full' ? t('The photo album is full (storage). Delete photos in the trophy cabinet.') : st === 'trimmed' ? t('Saved to the album. Older photos made room.') : t('Saved to the photo album (trophy cabinet).');
+      var canShare = false;
+      try { canShare = !!(navigator.share && navigator.canShare && window.File); } catch (e) { canShare = false; }
+      photoRes.innerHTML = '<div class="pr-box"><img class="pr-img" alt="" src="' + full + '"><div class="pr-hint">' + t('Press and hold the picture to save it (right-click on a computer).') + '</div>' +
+        '<div class="muted xs pr-note">' + note + '</div><div class="pr-btns">' + (canShare ? '<button class="btn alt pr-share">' + t('SHARE') + '</button>' : '') +
+        '<button class="btn pr-close">' + t('OK') + '</button></div></div>';
+      photoRes.classList.add('show');
+      photoRes.querySelector('.pr-close').onclick = function () { A.sfx('click'); photoRes.classList.remove('show'); photoRes.innerHTML = ''; };
+      var sb = photoRes.querySelector('.pr-share');
+      if (sb) sb.onclick = function () {
+        cv.toBlob(function (blob) {
+          try {
+            var f = new File([blob], 'race-photo.jpg', { type: 'image/jpeg' });
+            if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: track.name }).catch(function () { /* cancelled */ });
+          } catch (e) { /* not supported */ }
+        }, 'image/jpeg', 0.9);
+      };
+    }
+
+    function finishUI(again) {
       closePrompt();
       updateBoard();
       A.engineUpdate(0, false);
@@ -9610,17 +10461,86 @@ RCM.RaceView = (function () {
       var b = best.length ? Math.min.apply(null, best) : 99;
       bannerEl.innerHTML = '<div class="flag"></div><div>' + (b === 1 ? t('VICTORY!') : b <= 3 ? t('PODIUM!') : t('FINISHED')) + '</div>';
       bannerEl.classList.add('show');
-      if (b <= 3) A.sfx('win');
-      if (b === 1) A.voice && A.voice('win');
-      A.playMusic('results');
+      if (!again) {
+        if (b <= 3) A.sfx('win');
+        if (b === 1) A.voice && A.voice('win');
+        A.playMusic('results');
+      }
       var btn = el('button', 'btn big race-results-btn', t('RESULTS') + ' &#9654;');
       btn.onclick = function () { A.sfx('click'); stop(); opts.onFinish(race); };
       controls.innerHTML = '';
-      controls.appendChild(btn);
+      var row = el('div', 'race-fin-row');
+      if (recR && recR.samples() > 30) {
+        var hb = el('button', 'btn big alt race-hl-btn', '&#127909; ' + t('HIGHLIGHTS'));
+        hb.onclick = function () { A.sfx('click'); startHighlights(); };
+        row.appendChild(hb);
+      }
+      row.appendChild(btn);
+      controls.appendChild(row);
+    }
+
+    // ---------- post-race highlights (played back from the replay buffer) ----------
+    var HL_SPEED = 0.7;
+    var SNAP_CAR = ['d', 'lat', 'v', 'status', 'spinT', 'offT', 'boostT', 'turboT', 'slingT', 'scOn', 'sparks', 'landT', 'airT', 'pos', '_rh'];
+    var SNAP_RACE = ['time', 'wetness', 'sc', 'flare', 'order'];
+    var hlCap = el('div', 'hl-cap', '');
+    cwrap.appendChild(hlCap);
+    function startHighlights() {
+      var clips = LIFE.highlights(race, recR);
+      if (!clips.length) return;
+      var snap = { cars: race.cars.map(function (c) { var o = {}; SNAP_CAR.forEach(function (k) { o[k] = c[k]; }); return o; }), race: {} };
+      SNAP_RACE.forEach(function (k) { snap.race[k] = race[k]; });
+      hl = { clips: clips, i: -1, tm: 0, snap: snap, focus0: focus, applied: 0, played: [], done: false };
+      race._life.hl = hl;
+      if (photo) exitPhoto();
+      phase = 'replay'; paused = false; refreshSpeed();
+      bannerEl.classList.remove('show');
+      wrap.classList.add('replay');
+      controls.innerHTML = '';
+      var row = el('div', 'race-fin-row');
+      var nb = el('button', 'btn big alt hl-next', t('NEXT') + ' &#9654;');
+      nb.onclick = function () { A.sfx('click'); nextClip(); };
+      var eb = el('button', 'btn big hl-end', t('END'));
+      eb.onclick = function () { A.sfx('click'); endHighlights(); };
+      row.appendChild(nb); row.appendChild(eb); controls.appendChild(row);
+      nextClip();
+    }
+    function nextClip() {
+      if (!hl) return;
+      hl.i++;
+      if (hl.i >= hl.clips.length) { endHighlights(); return; }
+      var cl = hl.clips[hl.i];
+      hl.tm = cl.t0; hl.played.push(hl.i);
+      focus = race.cars[cl.focus] || focus;
+      race.cars.forEach(function (c) { c._sk = null; c._plat = null; c._pv = null; });
+      particles.length = 0; cam.init = false;
+      recR.apply(hl.tm); hl.applied++;
+      hlCap.innerHTML = '<div class="hl-top"><b>' + t('REPLAY') + '</b><span class="hl-n">' + (hl.i + 1) + '/' + hl.clips.length + '</span></div>' +
+        '<div class="hl-txt"><b>' + escH(cl.head) + '</b> ' + escH(cl.text) + '</div>';
+      hlCap.classList.add('show');
+      ticker.textContent = cl.head + ': ' + cl.text;
+    }
+    function tickHighlights(dt) {
+      var cl = hl.clips[hl.i];
+      hl.tm += dt;
+      if (hl.tm >= cl.t1) { nextClip(); return; }
+      recR.apply(hl.tm); hl.applied++;
+    }
+    function endHighlights() {
+      if (!hl) return;
+      var snap = hl.snap;
+      race.cars.forEach(function (c, i) { SNAP_CAR.forEach(function (k) { c[k] = snap.cars[i][k]; }); c._rh = null; });
+      SNAP_RACE.forEach(function (k) { race[k] = snap.race[k]; });
+      focus = hl.focus0; hl.done = true; hl = null;
+      hlCap.classList.remove('show'); wrap.classList.remove('replay');
+      particles.length = 0; cam.init = false;
+      phase = 'done';
+      finishUI(true);
     }
 
     function stop() {
       alive = false;
+      if (hl) endHighlights();
       if (opts._unkey) opts._unkey();
       window.removeEventListener('resize', onResize);
       cancelAnimationFrame(raf);
@@ -10684,6 +11604,15 @@ RCM.UI = (function () {
     return `<div class="panel hall-panel">${hallHtml(0)}<button class="btn alt" data-act="goTitle">${T('BACK')}</button></div>`;
   };
 
+  // Photo album (saved from the photo mode in the race view; own storage key).
+  function albumHtml() {
+    const list = RCM.RaceLife ? RCM.RaceLife.album() : [];
+    return `<div class="card album"><h3>&#128247; ${T('PHOTO ALBUM')} <span class="muted xs">${list.length}/${RCM.RaceLife ? RCM.RaceLife.ALBUM_MAX : 6}</span></h3>` +
+      (list.length ? `<div class="album-grid">${list.map((p) => `<div class="ph"><button class="ph-img" data-act="photoView" data-id="${esc(p.id)}"><img alt="" src="${p.img}"></button>
+        <div class="ph-cap"><span class="xs muted">${esc(p.title || '')}</span><button class="btn-mini ph-del" data-act="photoDel" data-id="${esc(p.id)}" aria-label="${T('DELETE')}">&#128465;</button></div></div>`).join('')}</div>`
+        : `<div class="muted xs center">${T('No photos yet. Tap the camera button during a race.')}</div>`) + '</div>';
+  }
+
   function cabinetHtml() {
     const s = S();
     const tro = (inner, lab, sub) => `<div class="tro">${inner}<span>${lab}</span><span class="muted">${sub}</span></div>`;
@@ -10715,6 +11644,7 @@ RCM.UI = (function () {
       return `<div class="tt-rec"><span class="muted xs">${D.CLASSES[ci] ? D.CLASSES[ci].short : ''}</span><span class="n">${esc(nm)}</span><b>${U.time(s.tt[k].best * RCM.Sim.DISPLAY_FACTOR)}</b></div>`;
     }).join('')}</div>` : `<div class="cab-row empty"><div class="muted xs center grow">${T('Set a best lap in a time trial.')}</div></div>`;
     html += '</div>';
+    html += albumHtml();
 
     const A_ = RCM.Goals.ACH, got = A_.filter((a) => s.ach && s.ach[a.id]).length;
     const hv = RCM.Goals.hallView();
@@ -10866,9 +11796,17 @@ RCM.UI = (function () {
     return html;
   };
 
+  // Pre-race weather radar: forecast over the whole race with its uncertainty.
+  function radarCard(c) {
+    if (!c.rules.weather || !weekend.weather || !RCM.RaceLife) return '';
+    const s = S(), ev = s.calendar[s.raceIdx], secs = G.raceSeconds(ev), laps = G.raceLaps(ev);
+    const fc = RCM.RaceLife.forecast({ w: weekend.weather, seconds: secs, now: 0, eng: s.staff.engineer ? s.staff.engineer.rating : 1, seed: weekend.seed, chance: ev.weather.chance || 0 });
+    return `<div class="radar-pre">${RCM.RaceLife.radarHtml(fc, 0, secs, laps, true)}<div class="xs muted">${T('Radar: the band shows how sure your engineer is. It sharpens as the race goes on.')}</div></div>`;
+  }
+
   SCREENS.strategy = function () {
     const s = S(), c = G.evCls(), r = c.rules;
-    let html = `<div class="card"><h3>${icon('tyre', 'h')}${T('RACE STRATEGY')}</h3><div class="weather-now">${weatherLine(c, weekend.weather)}</div>
+    let html = `<div class="card"><h3>${icon('tyre', 'h')}${T('RACE STRATEGY')}</h3><div class="weather-now">${weatherLine(c, weekend.weather)}</div>${radarCard(c)}
       <div class="muted xs">${T('Auto settings are fine. Tweak them to gain an edge.')}</div></div>`;
     [0, 1].forEach((k) => {
       const d = s.drivers[k], p = weekend.prep[k], pl = p.plan;
@@ -11373,6 +12311,15 @@ RCM.UI = (function () {
       });
     },
     toStrategy: () => { A.sfx('click'); show('strategy'); },
+    photoView: (el) => {
+      const p = RCM.RaceLife.album().find((x) => x.id === el.dataset.id);
+      if (!p) return;
+      modal(`<img class="album-big" alt="" src="${p.img}"><p class="center xs">${T('Press and hold the picture to save it (right-click on a computer).')}</p><button class="btn big" data-act="closeModal">${T('OK')}</button>`);
+    },
+    photoDel: (el) => {
+      const id = el.dataset.id;
+      ask(T('Delete this photo?'), 'DELETE', () => { RCM.RaceLife.albumDel(id); closeModal(); render(); });
+    },
     plan: (el) => {
       A.sfx('click');
       const p = weekend.prep[+el.dataset.k].plan, key = el.dataset.key, v = el.dataset.v;
@@ -11415,7 +12362,7 @@ RCM.UI = (function () {
       renderTop();
       screenEl.className = 'screen screen-race';
       RCM.RaceView.start(screenEl, {
-        race: race, night: ev.night, drive: driveId, onFinish: (r) => {
+        race: race, night: ev.night, drive: driveId, eng: s.staff.engineer ? s.staff.engineer.rating : 1, seed: weekend.seed, chance: ev.weather ? ev.weather.chance || 0 : 0, onFinish: (r) => {
           const res = r.results();
           weekend.results = res;
           weekend.raceInfo = { wetLap: r.wetLap, dryLap: r.dryLap, weather: r.weather.type };

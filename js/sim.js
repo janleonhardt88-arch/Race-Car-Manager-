@@ -20,6 +20,13 @@ RCM.Sim = (function () {
   // in PIT_SWEEP sim seconds after the car stops; a tap in the green zone is a
   // quicker stop, in the yellow zone a normal one, anywhere else a slower one.
   var PIT_GAME = { sweep: 1.0, g0: 0.56, g1: 0.72, y0: 0.44, y1: 0.84, fast: 0.4, slow: 0.6 };
+  // Track features (track.features): jumps and the rough shortcut.
+  //  JUMP: air time (sim s) = t0 + tv * speed share; a clean take-off lands with
+  //        a tiny speed gain, a messy one wobbles and loses a moment.
+  //  SC:   speed cap on the rough surface (share of top speed), mistake rate
+  //        multiplier, AI appetite (base chance per pass, + traits/situation).
+  var JUMP = { t0: 0.18, tv: 0.26, minV: 0.35, gain: 1.006, slow: 0.3 };
+  var SC = { t: 0.96, mist: 3, ai: 0.035, hot: 0.08, crash: 0.04, late: 0.08, manLat: 0.45 };
 
   var LINES = {
     overtake: ['{a} dives past {b}!', '{a} makes it stick on {b}.', 'Lovely move by {a} on {b}.', '{a} sends it! {b} is demoted.',
@@ -185,6 +192,9 @@ RCM.Sim = (function () {
     var inside = ((cx - track.x[0]) * nx0 + (cy - track.y[0]) * ny0) > 0 ? 1 : -1;
 
     var weather = cfg.weather || { type: 'dry' };
+    var FEAT = track.features ? track.features : { jumps: [], tunnels: [], shortcut: null };
+    var SCUT = FEAT.shortcut, SC_RATIO = SCUT ? SCUT.arc / SCUT.len : 1;
+    var rs = U.rng((cfg.seed || 1) + 5151); // own rng for shortcut choices
     // Night race (the event flag; older callers fall back to the class rule).
     var NIGHT = cfg.night != null ? !!cfg.night : !!rules.night;
     // Own rng for nemesis commentary, so the race rng stream is unaffected.
@@ -216,7 +226,8 @@ RCM.Sim = (function () {
         // Strategy (player plan; AI ignores it), fuel, team orders, debrief data.
         plan: e.plan || null, fuel: FUEL_ON ? (e.plan && e.plan.fuel === 'light' ? FUEL_LIGHT : FUEL_FULL) : 0, fuelOut: false,
         manualT: 0, letBy: null, letT: 0, holdT: 0, susMis: Math.abs(setupDev(e, track).u) / 100,
-        stints: [{ tyre: e.tyre || 'M', from: 1, to: 0, wear: 0, cliff: 0 }], pitLaps: []
+        stints: [{ tyre: e.tyre || 'M', from: 1, to: 0, wear: 0, cliff: 0 }], pitLaps: [],
+        airT: 0, airMax: 0, jumps: 0, landT: 0, scOn: false, scWant: !!e.scWant, scUsed: 0, scSaved: 0, scEnd: 0
       };
     });
 
@@ -242,6 +253,14 @@ RCM.Sim = (function () {
     // cfg.K: fixed speed scale (solo runs use the practice scale so their lap
     // times compare with practice and with other solo runs on this track).
     var K = cfg.K || 100 * refLap(mean, 100) / targetLap;
+    // Shortcut speed: set so a clean run through it is only a little quicker
+    // than the steady corner speed around the arc it cuts.
+    var SC_VK = 0.7;
+    if (SCUT) {
+      var ta = 0, gq = Math.sqrt(mean.grip * (track.gravel ? 0.86 : 1));
+      for (var sq = SCUT.a; sq !== SCUT.b; sq = (sq + 1) % N) ta += SP / Math.min(K * mean.top, K * gq * vcu[sq]);
+      SC_VK = U.clamp(SCUT.len / (ta * SC.t) / K / mean.top, 0.3, 0.95);
+    }
 
     function refLap(f, k) {
       var d = 0, v = 0, t = 0, dt = 1 / 60, lapsDone = 0, t0 = 0;
@@ -325,6 +344,7 @@ RCM.Sim = (function () {
       car.status = 'dnf'; car.dnf = reason; car.v = 0;
       car.latT = (car.lat >= 0 ? 1 : -1) * 1.9;
       log(line(r, key, car.e.name), 'bad', car);
+      state.events[state.events.length - 1].kind = key;
       if (r.chance(0.7) && !rules.shield) startSC();
     }
 
@@ -447,6 +467,7 @@ RCM.Sim = (function () {
         else if (arg === 'hold') { back.holdT = 15; front.holdT = 15; front.letBy = null; front.letT = 0; back.heldBack = true; }
         return true;
       }
+      if (cmd === 'shortcut') { car.scWant = !!arg; return true; }
       if (cmd === 'pitgame') {
         // Tap in the pit stop timing game (driven car, standing in its box).
         if (!car.e.manual || car.status !== 'pit' || car.pitPhase !== 2 || car.pitGame !== 'wait') return false;
@@ -478,6 +499,36 @@ RCM.Sim = (function () {
         return false;
       }
       return false;
+    }
+
+    // Crossing a jump crest or the shortcut entry between prevD and car.d.
+    function crossed(prevD, d, i) {
+      var p = i * SP;
+      return Math.floor((d - p) / L) > Math.floor((prevD - p) / L);
+    }
+    function featureCross(car, prevD, manual) {
+      for (var j = 0; j < FEAT.jumps.length; j++) {
+        if (!crossed(prevD, car.d, FEAT.jumps[j].i) || car.airT > 0 || car.v < K * JUMP.minV) continue;
+        car.airT = car.airMax = JUMP.t0 + JUMP.tv * Math.min(1.2, car.v / K);
+        car.jumps++;
+        car.airClean = Math.abs(car.lat) < 0.7 && car.offT <= 0 && car.slowT <= 0 && car.spinT <= 0 && !(car.slide > 0.05);
+      }
+      if (SCUT && !car.scOn && crossed(prevD, car.d, SCUT.a) && car.spinT <= 0 && !car.pitReq && !car.overTarget && state.sc <= 0 && car.lap >= 0) {
+        var take;
+        if (manual) take = car.lat * SCUT.side > SC.manLat;
+        else if (car.e.isPlayer) take = car.scWant;
+        else {
+          var ct = car.tr, p = SC.ai + (ct.hothead ? SC.hot : 0) + (ct.crash ? SC.crash : 0) - (ct.smooth ? 0.02 : 0);
+          if (car.lap >= state.laps - 1 && car.pos > 1) p += SC.late;
+          take = rs.chance(p);
+        }
+        if (take) {
+          var arcD = ((SCUT.b - SCUT.a + N) % N) * SP;
+          car.scOn = true; car.scUsed++;
+          car.scEnd = car.d - (((car.d - SCUT.a * SP) % L) + L) % L + arcD;
+          if (car.e.isPlayer) { log(RCM.t('{0} takes the shortcut!', car.e.name), 'info', car); state.events[state.events.length - 1].kind = 'shortcut'; }
+        }
+      }
     }
 
     // ---- main step ----
@@ -589,7 +640,7 @@ RCM.Sim = (function () {
         if (car.status === 'run' && car.spinT <= 0) {
           for (var o = 0; o < cars.length; o++) {
             var other = cars[o];
-            if (other === car || other.status === 'dnf' || other.status === 'pit') continue;
+            if (other === car || other.status === 'dnf' || other.status === 'pit' || other.scOn || car.scOn) continue;
             // Account for lapping: compare modulo track length.
             var gm2 = (((other.d - car.d) % L) + L) % L;
             if (gm2 <= 0 || gm2 >= DRAFT_RANGE) continue;
@@ -667,6 +718,8 @@ RCM.Sim = (function () {
         }
 
         var target = allowed(fx, K, car.d, car.v, gm);
+        // On the shortcut: straight but rough; brake for what comes after its exit.
+        if (car.scOn) target = Math.min(K * fx.top * SC_VK, allowed(fx, K, car.scEnd, car.v, gm));
         var manual = car.e.manual && car.status === 'run';
         if (manual) car.adv = target; // what a good driver would do here (brake advice)
         if (car.pressT > 0) { car.pressT -= dt; target *= 1 - car.pressK * (car.tr.cool ? TR.coolPress : 1); }
@@ -718,7 +771,7 @@ RCM.Sim = (function () {
         if (car.spinT > 0) { car.spinT -= dt; target = Math.min(target, K * 0.08); }
         if (car.slowT > 0) { car.slowT -= dt; target = Math.min(target, K * 0.5); }
 
-        if (blocker && !manual && blocker !== car.overTarget && blocker.v < target && state.sc <= 0) {
+        if (blocker && !manual && !(car.airT > 0) && blocker !== car.overTarget && blocker.v < target && state.sc <= 0) {
           // Try to overtake.
           car.attemptT -= dt;
           if (car.attemptT <= 0 && !car.overTarget) {
@@ -790,15 +843,25 @@ RCM.Sim = (function () {
           var mt = inp.brake ? 0 : K * fx.top * 1.2;
           if (state.sc > 0 || startPhase || t < car.launchT || car.spinT > 0 || car.slowT > 0) mt = Math.min(mt, target);
           if (car.offT > 0 && Math.abs(car.lat) > 1.4) mt = Math.min(mt, K * 0.42); // on the grass
+          if (car.scOn) mt = Math.min(mt, K * fx.top * SC_VK * 1.03);
           target = mt;
         }
-        car.v = integrate(fx, K, car.v, target, dt, accMul);
+        // In the air: no grip to brake or accelerate.
+        if (car.airT > 0) {
+          car.airT -= dt;
+          if (car.airT <= 0) {
+            car.airT = 0; car.landT = 0.45;
+            if (car.airClean) car.v *= JUMP.gain;
+            else { car.slowT = Math.max(car.slowT, JUMP.slow); car.offT = Math.max(car.offT, 0.5); car.wobble = (car.lat >= 0 ? 1 : -1) * 0.9; }
+          }
+        } else car.v = integrate(fx, K, car.v, target, dt, accMul);
+        if (car.landT > 0) car.landT -= dt;
         if (manual) {
           // Too fast for this corner: the car pushes wide and scrubs speed.
           var cv0 = track.curv[idx];
           var vHere = K * Math.sqrt(fx.grip * gm) * vcu[idx];
           // (No spins when you drive yourself: you only lose the line and some speed.)
-          if (car.v > vHere * 1.04 && Math.abs(cv0) > 0.002) {
+          if (car.v > vHere * 1.04 && Math.abs(cv0) > 0.002 && !car.scOn && !(car.airT > 0)) {
             var ex = car.v / vHere - 1.02;
             car.slide = ex;
             car.lat -= (cv0 > 0 ? 1 : -1) * (0.25 + ex) * dt * 6;
@@ -814,7 +877,11 @@ RCM.Sim = (function () {
         }
         if (car.status === 'pit' && car.pitPhase === 2) car.v = 0;
         var prevD = car.d;
-        car.d += car.v * dt;
+        if (car.scOn) {
+          car.d += car.v * dt * SC_RATIO; car.scSaved += car.v * dt * (SC_RATIO - 1);
+          if (car.d >= car.scEnd || car.status !== 'run') car.scOn = false;
+        } else car.d += car.v * dt;
+        if (car.status === 'run' && car.d > 0) featureCross(car, prevD, manual);
 
         // Lateral: racing line toward the inside of corners, overtakes and pits.
         car.lineT -= dt;
@@ -826,7 +893,9 @@ RCM.Sim = (function () {
         if (car.coverT > 0) car.v *= 1 - dt * 0.04;
         if (car.status === 'pit') latTarget = inside * 1.85;
         if (car.offT > 0) { car.offT -= dt; latTarget = car.wobble; }
-        if (manual && car.spinT <= 0) {
+        if (car.airT > 0) { /* airborne: no steering */ }
+        else if (car.scOn && !manual) car.lat += (0 - car.lat) * Math.min(1, dt * 3);
+        else if (manual && car.spinT <= 0) {
           car.lat = U.clamp(car.lat + (state.input.steer || 0) * dt * 2.2, -1.75, 1.75);
           if (Math.abs(car.lat) > 1.4) car.offT = Math.max(car.offT, 0.15); else if (car.offT > 0) car.offT -= dt;
         } else car.lat += (latTarget - car.lat) * Math.min(1, dt * (car.status === 'pit' ? 2.5 : 3));
@@ -875,7 +944,7 @@ RCM.Sim = (function () {
         }
 
         // Mistakes (only in corners, only while racing).
-        if (!manual && car.status === 'run' && car.spinT <= 0 && car.slowT <= 0 && curvAbs > 0.007 && state.sc <= 0) {
+        if (!manual && car.status === 'run' && car.spinT <= 0 && car.slowT <= 0 && (curvAbs > 0.007 || car.scOn) && !(car.airT > 0) && state.sc <= 0) {
           var cons = car.e.driver.consistency;
           var rate = 0.010 * cls.risk * (1.45 - cons / 100);
           rate *= car.mode === 0 ? 0.55 : car.mode === 2 ? 1.7 : 1;
@@ -893,6 +962,7 @@ RCM.Sim = (function () {
           if (ct.crash) rate *= TR.crashMist;
           if (ct.cool && car.lap >= state.laps - 1) rate *= TR.coolLast;
           if (ct.night && NIGHT) rate *= TR.nightMist;
+          if (car.scOn) rate *= SC.mist;
           if (r.chance(rate * dt)) {
             var roll = r.next();
             var crashP = 0.035 * cls.risk * (rules.bike ? 1.6 : 1) * (ct.crash ? TR.crashP : 1);
@@ -1047,6 +1117,7 @@ RCM.Sim = (function () {
     state.gripMul = gripMul;
     state.raceLeft = raceLeft;
     state.forceSC = startSC; // debug / testing hook
+    state.features = FEAT; state.scRatio = SC_RATIO;
     return state;
   }
 

@@ -1199,6 +1199,53 @@ RCM.Sprites = (function () {
       }
     }
 
+    // ---- track features: shortcut, jumps, tunnels ----
+    var FT = track.features || { jumps: [], tunnels: [], shortcut: null };
+    var scut = null;
+    if (FT.shortcut) {
+      var sa = FT.shortcut.a, sb2 = FT.shortcut.b;
+      var A0 = [X[sa], Y[sa]], B0 = [X[sb2], Y[sb2]], cdx = B0[0] - A0[0], cdy = B0[1] - A0[1], cl = Math.sqrt(cdx * cdx + cdy * cdy) || 1;
+      var ux = cdx / cl, uy = cdy / cl, nx = -uy, ny = ux, shw = tw * 0.24;
+      var band = new Path2D(), e1 = new Path2D(), e2 = new Path2D();
+      band.moveTo(A0[0] + nx * shw * 1.6, A0[1] + ny * shw * 1.6); band.lineTo(B0[0] + nx * shw * 1.6, B0[1] + ny * shw * 1.6);
+      band.lineTo(B0[0] - nx * shw * 1.6, B0[1] - ny * shw * 1.6); band.lineTo(A0[0] - nx * shw * 1.6, A0[1] - ny * shw * 1.6); band.closePath();
+      var inner = new Path2D();
+      inner.moveTo(A0[0] + nx * shw, A0[1] + ny * shw); inner.lineTo(B0[0] + nx * shw, B0[1] + ny * shw);
+      inner.lineTo(B0[0] - nx * shw, B0[1] - ny * shw); inner.lineTo(A0[0] - nx * shw, A0[1] - ny * shw); inner.closePath();
+      var t0 = hw / cl, t1 = 1 - hw / cl;
+      e1.moveTo(A0[0] + ux * cl * t0 + nx * shw, A0[1] + uy * cl * t0 + ny * shw); e1.lineTo(A0[0] + ux * cl * t1 + nx * shw, A0[1] + uy * cl * t1 + ny * shw);
+      e2.moveTo(A0[0] + ux * cl * t0 - nx * shw, A0[1] + uy * cl * t0 - ny * shw); e2.lineTo(A0[0] + ux * cl * t1 - nx * shw, A0[1] + uy * cl * t1 - ny * shw);
+      var chev = new Path2D(), side = FT.shortcut.side;
+      for (var cq = 0; cq < 3; cq++) {
+        var cf = sa - 14 + cq * 3.2, co = side * hw * 0.62;
+        var c1 = P(cf, co - side * 2.2), c2 = P(cf + 1.6, co + side * 0.4), c3 = P(cf, co + side * 3), c4 = P(cf + 0.9, co + side * 3), c5 = P(cf + 2.5, co + side * 0.4), c6 = P(cf + 0.9, co - side * 2.2);
+        chev.moveTo(c1[0], c1[1]); chev.lineTo(c2[0], c2[1]); chev.lineTo(c3[0], c3[1]); chev.lineTo(c4[0], c4[1]); chev.lineTo(c5[0], c5[1]); chev.lineTo(c6[0], c6[1]); chev.closePath();
+      }
+      for (var mq = 0; mq <= 1; mq += 0.05) mark(A0[0] + cdx * mq, A0[1] + cdy * mq, shw * 1.6 + 2);
+      scut = { band: band, inner: inner, e1: e1, e2: e2, chev: chev, ax: A0[0], ay: A0[1], bx: B0[0], by: B0[1] };
+    }
+    var jumps = FT.jumps.map(function (j) {
+      var up = bandPath(j.i - 4, j.i, cst(-hw - 2.5), cst(hw + 2.5)), down = bandPath(j.i, j.i + 3, cst(-hw - 2.5), cst(hw + 2.5));
+      var crest = linePath(j.i, j.i, cst(0), false);
+      var cA = P(j.i, -hw - 2.5), cB = P(j.i, hw + 2.5), crestL = new Path2D();
+      crestL.moveTo(cA[0], cA[1]); crestL.lineTo(cB[0], cB[1]);
+      var boards = [P(j.i - 9, -hw - 5), P(j.i - 9, hw + 5)];
+      boards.forEach(function (bp) { mark(bp[0], bp[1], 3); });
+      void crest;
+      return { up: up, down: down, crest: crestL, boards: boards, a: Math.atan2(HY[idx(j.i)], HX[idx(j.i)]) };
+    });
+    var tunnels = FT.tunnels.map(function (tn) {
+      var L1 = [], R1 = [], arches = [];
+      for (var q2 = tn.a; q2 <= tn.b; q2 += 1) {
+        var lp = P(q2, -(hw + 3.2)), rp = P(q2, hw + 3.2);
+        L1.push(lp[0], lp[1]); R1.push(rp[0], rp[1]);
+        if ((q2 - tn.a) % 5 === 0) arches.push(lp[0], lp[1], rp[0], rp[1]);
+        mark(lp[0], lp[1], 5); mark(rp[0], rp[1], 5);
+      }
+      return { a: tn.a, b: tn.b, L: L1, R: R1, arches: arches,
+        wallL: bandPath(tn.a, tn.b, cst(-(hw + 1)), cst(-(hw + 4))), wallR: bandPath(tn.a, tn.b, cst(hw + 1), cst(hw + 4)) };
+    });
+
     // ---- scenery ----
     // ---- trackside extras (drawn only once the HD art exists) and road decals ----
     var extras = [], decals = [];
@@ -1295,6 +1342,12 @@ RCM.Sprites = (function () {
         else { g.fillStyle = patternFor(g, roadTex('asphalt'), ROAD_UNITS); g.globalAlpha = 0.3; g.fill(tp.band); g.globalAlpha = 1; }
         g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 0.8; g.stroke(tp.edge);
       });
+      // Shortcut: a rough cut across the inside of a corner.
+      if (scut) {
+        g.fillStyle = th.glow ? '#2a1f44' : runoffCol; g.fill(scut.band);
+        g.fillStyle = th.glow ? 'rgba(255,200,60,0.10)' : gravelRoad ? '#9c7a52' : '#a88a62'; g.fill(scut.inner);
+        g.globalAlpha = 0.7; g.fillStyle = patternFor(g, groundTex(th.glow ? 'dirt' : 'gravel'), 28); g.fill(scut.inner); g.globalAlpha = 1;
+      }
       // Pit lane surface.
       if (pit) {
         g.fillStyle = th.road; g.fill(pit.lane);
@@ -1348,6 +1401,30 @@ RCM.Sprites = (function () {
       g.fillStyle = th.kerb[0]; g.fill(kerbA);
       g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.3; g.stroke(kerbLine);
       if (th.glow) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.25; g.shadowColor = th.kerb[0]; g.shadowBlur = 3 * S; g.fill(kerbA); g.restore(); }
+      // Shortcut edges and chevrons, jump crests, tunnel walls.
+      if (scut) {
+        g.save(); g.lineCap = 'butt'; g.lineWidth = 0.9;
+        g.strokeStyle = '#141414'; g.stroke(scut.e1); g.stroke(scut.e2);
+        g.setLineDash([2, 2]); g.strokeStyle = '#ffcc22'; g.stroke(scut.e1); g.stroke(scut.e2); g.setLineDash([]);
+        g.fillStyle = 'rgba(255,204,34,0.85)'; g.fill(scut.chev);
+        g.restore();
+      }
+      jumps.forEach(function (jp) {
+        g.fillStyle = 'rgba(255,240,210,0.28)'; g.fill(jp.up);
+        g.fillStyle = 'rgba(40,25,10,0.38)'; g.fill(jp.down);
+        g.strokeStyle = 'rgba(255,250,235,0.75)'; g.lineWidth = 0.6; g.stroke(jp.crest);
+        jp.boards.forEach(function (bp) {
+          g.save(); g.translate(bp[0], bp[1]); g.rotate(jp.a);
+          g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(-1.2, -1.6, 3, 3.6);
+          g.fillStyle = '#ffcc22'; g.fillRect(-1.5, -1.8, 3, 3.6);
+          g.strokeStyle = '#141414'; g.lineWidth = 0.45; g.beginPath(); g.moveTo(-0.8, -1.1); g.lineTo(0.6, 0); g.lineTo(-0.8, 1.1); g.stroke();
+          g.restore();
+        });
+      });
+      tunnels.forEach(function (tn) {
+        g.fillStyle = '#0c0818'; g.fill(tn.wallL); g.fill(tn.wallR);
+        g.save(); g.shadowColor = th.edge2 || '#4ff0ff'; g.shadowBlur = 2 * S; g.strokeStyle = th.edge2 || '#4ff0ff'; g.lineWidth = 0.4; g.stroke(tn.wallL); g.stroke(tn.wallR); g.restore();
+      });
       // Pit markings.
       if (pit) {
         g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 0.4; g.stroke(pit.line);
@@ -1502,7 +1579,7 @@ RCM.Sprites = (function () {
 
     return {
       W: W, H: H, theme: th, inside: inside, draw: draw, overview: getOverview, drawGantry: drawGantry, drawPuddles: drawPuddles,
-      lights: lights, sky: th.sky, gravel: gravelRoad, version: function () { return artVersion; }
+      lights: lights, sky: th.sky, gravel: gravelRoad, version: function () { return artVersion; }, shortcut: scut, tunnels: tunnels
     };
   }
 

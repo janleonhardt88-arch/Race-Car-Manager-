@@ -1010,6 +1010,15 @@ RCM.UI = (function () {
     return `<div class="panel hall-panel">${hallHtml(0)}<button class="btn alt" data-act="goTitle">${T('BACK')}</button></div>`;
   };
 
+  // Photo album (saved from the photo mode in the race view; own storage key).
+  function albumHtml() {
+    const list = RCM.RaceLife ? RCM.RaceLife.album() : [];
+    return `<div class="card album"><h3>&#128247; ${T('PHOTO ALBUM')} <span class="muted xs">${list.length}/${RCM.RaceLife ? RCM.RaceLife.ALBUM_MAX : 6}</span></h3>` +
+      (list.length ? `<div class="album-grid">${list.map((p) => `<div class="ph"><button class="ph-img" data-act="photoView" data-id="${esc(p.id)}"><img alt="" src="${p.img}"></button>
+        <div class="ph-cap"><span class="xs muted">${esc(p.title || '')}</span><button class="btn-mini ph-del" data-act="photoDel" data-id="${esc(p.id)}" aria-label="${T('DELETE')}">&#128465;</button></div></div>`).join('')}</div>`
+        : `<div class="muted xs center">${T('No photos yet. Tap the camera button during a race.')}</div>`) + '</div>';
+  }
+
   function cabinetHtml() {
     const s = S();
     const tro = (inner, lab, sub) => `<div class="tro">${inner}<span>${lab}</span><span class="muted">${sub}</span></div>`;
@@ -1041,6 +1050,7 @@ RCM.UI = (function () {
       return `<div class="tt-rec"><span class="muted xs">${D.CLASSES[ci] ? D.CLASSES[ci].short : ''}</span><span class="n">${esc(nm)}</span><b>${U.time(s.tt[k].best * RCM.Sim.DISPLAY_FACTOR)}</b></div>`;
     }).join('')}</div>` : `<div class="cab-row empty"><div class="muted xs center grow">${T('Set a best lap in a time trial.')}</div></div>`;
     html += '</div>';
+    html += albumHtml();
 
     const A_ = RCM.Goals.ACH, got = A_.filter((a) => s.ach && s.ach[a.id]).length;
     const hv = RCM.Goals.hallView();
@@ -1192,9 +1202,17 @@ RCM.UI = (function () {
     return html;
   };
 
+  // Pre-race weather radar: forecast over the whole race with its uncertainty.
+  function radarCard(c) {
+    if (!c.rules.weather || !weekend.weather || !RCM.RaceLife) return '';
+    const s = S(), ev = s.calendar[s.raceIdx], secs = G.raceSeconds(ev), laps = G.raceLaps(ev);
+    const fc = RCM.RaceLife.forecast({ w: weekend.weather, seconds: secs, now: 0, eng: s.staff.engineer ? s.staff.engineer.rating : 1, seed: weekend.seed, chance: ev.weather.chance || 0 });
+    return `<div class="radar-pre">${RCM.RaceLife.radarHtml(fc, 0, secs, laps, true)}<div class="xs muted">${T('Radar: the band shows how sure your engineer is. It sharpens as the race goes on.')}</div></div>`;
+  }
+
   SCREENS.strategy = function () {
     const s = S(), c = G.evCls(), r = c.rules;
-    let html = `<div class="card"><h3>${icon('tyre', 'h')}${T('RACE STRATEGY')}</h3><div class="weather-now">${weatherLine(c, weekend.weather)}</div>
+    let html = `<div class="card"><h3>${icon('tyre', 'h')}${T('RACE STRATEGY')}</h3><div class="weather-now">${weatherLine(c, weekend.weather)}</div>${radarCard(c)}
       <div class="muted xs">${T('Auto settings are fine. Tweak them to gain an edge.')}</div></div>`;
     [0, 1].forEach((k) => {
       const d = s.drivers[k], p = weekend.prep[k], pl = p.plan;
@@ -1699,6 +1717,15 @@ RCM.UI = (function () {
       });
     },
     toStrategy: () => { A.sfx('click'); show('strategy'); },
+    photoView: (el) => {
+      const p = RCM.RaceLife.album().find((x) => x.id === el.dataset.id);
+      if (!p) return;
+      modal(`<img class="album-big" alt="" src="${p.img}"><p class="center xs">${T('Press and hold the picture to save it (right-click on a computer).')}</p><button class="btn big" data-act="closeModal">${T('OK')}</button>`);
+    },
+    photoDel: (el) => {
+      const id = el.dataset.id;
+      ask(T('Delete this photo?'), 'DELETE', () => { RCM.RaceLife.albumDel(id); closeModal(); render(); });
+    },
     plan: (el) => {
       A.sfx('click');
       const p = weekend.prep[+el.dataset.k].plan, key = el.dataset.key, v = el.dataset.v;
@@ -1741,7 +1768,7 @@ RCM.UI = (function () {
       renderTop();
       screenEl.className = 'screen screen-race';
       RCM.RaceView.start(screenEl, {
-        race: race, night: ev.night, drive: driveId, onFinish: (r) => {
+        race: race, night: ev.night, drive: driveId, eng: s.staff.engineer ? s.staff.engineer.rating : 1, seed: weekend.seed, chance: ev.weather ? ev.weather.chance || 0 : 0, onFinish: (r) => {
           const res = r.results();
           weekend.results = res;
           weekend.raceInfo = { wetLap: r.wetLap, dryLap: r.dryLap, weather: r.weather.type };
