@@ -448,6 +448,7 @@ RCM.Sim = (function () {
         var dT = res === 'perfect' ? -PIT_GAME.fast * car.pitTime : res === 'miss' ? PIT_GAME.slow * car.pitTime : 0;
         if (car.pitT + dT < 0.05) dT = 0.05 - car.pitT;
         car.pitT += dT; car.pitTime += dT; car.pitGame = res; car.pitGameD = dT;
+        if (res === 'perfect') car.pitPerfect = (car.pitPerfect || 0) + 1;
         car._pitMsg = res === 'perfect' ? 'fast' : res === 'miss' ? 'slow' : null;
         return res;
       }

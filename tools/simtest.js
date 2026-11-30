@@ -3,13 +3,18 @@
 var fs = require('fs'), path = require('path'), vm = require('vm');
 var store = {};
 global.localStorage = { getItem: function (k) { return store[k] || null; }, setItem: function (k, v) { store[k] = String(v); }, removeItem: function (k) { delete store[k]; } };
-['util', 'i18n', 'data', 'track', 'sim', 'game'].forEach(function (f) {
+['util', 'i18n', 'data', 'track', 'sim', 'game', 'goals'].forEach(function (f) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 });
 var G = RCM.Game, D = RCM.D, U = RCM.U;
 var nProj = 0, nRush = 0, _sp = G.startProject, _rp = G.rushProject;
 G.startProject = function (p) { var e = _sp(p); if (!e) nProj++; return e; };
 G.rushProject = function (p) { var e = _rp(p); if (!e) nRush++; return e; };
+
+// Board objectives / achievements: how much extra money they add to the economy.
+var gInc = 0, gGoal = 0, gMet = 0, gTot = 0, gRep = 0, _ar = G.applyResult, _st = RCM.Goals.settle;
+G.applyResult = function (res, rs) { var r = _ar(res, rs); gInc += r.prize + r.sponsor + r.bonus; return r; };
+RCM.Goals.settle = function (f) { var r = _st(f); if (r) { gGoal += r.money; gMet += r.met; gTot += r.total; gRep += r.rep; } return r; };
 
 function runRace(prep, quiet) {
   var S = G.state;
@@ -121,6 +126,7 @@ function botResearch() {
 console.log('\n== Bot career ==');
 store = {};
 G.newGame({ name: 'Bot Racing' });
+gInc = gGoal = gMet = gTot = gRep = 0; RCM.Goals.takeNew();
 var totalRaces = 0, ws10 = 0, ws20 = 0;
 for (var season = 0; season < 70; season++) {
   var S = G.state;
@@ -167,9 +173,14 @@ for (var season = 0; season < 70; season++) {
   if (!ws10 && G.state.fac.workshop >= 10) ws10 = season + 1;
   if (!ws20 && G.state.fac.workshop >= 20) ws20 = season + 1;
   var sum = G.seasonSummary();
+  gInc += sum.bonus;
   console.log('S' + (season + 1) + ' ' + G.cls().short + ' teamPos=' + sum.teamPos + ' money=' + U.money(S.money) + ' car=' +
     JSON.stringify(S.car) + ' fac=' + ['workshop', 'rnd', 'simulator', 'marketing', 'pitlane'].map(function (k) { return S.fac[k]; }).join('/') + ' entry=' + U.money(sum.nextEntry) + ' drivers=' + S.drivers.map(function (d) { return d ? G.rating(d) : '-'; }).join('/') + ' tier=' + G.cls().tier +
     ' rp=' + Math.floor(S.rd.rp) + ' spec=' + Object.keys(G.specLevels()).map(function (k) { return k + G.specLevels()[k]; }).join(','));
-  if (sum.legend) { console.log('LEGEND after ' + (season + 1) + ' seasons, ' + totalRaces + ' races; workshop 10 at season ' + (ws10 || '-') + ', 20 at season ' + (ws20 || '-') + '; projects ' + nProj + ', rushed ' + nRush); break; }
+  if (sum.legend) {
+    var gAch = RCM.Goals.takeNew().reduce(function (a, x) { return a + x.money; }, 0);
+    console.log('GOALS: objectives met ' + gMet + '/' + gTot + ', objective money ' + U.money(gGoal) + ' + achievements ' + U.money(gAch) + ' = ' + (100 * (gGoal + gAch) / gInc).toFixed(1) + '% of ' + U.money(gInc) + ' season income; achievements ' + Object.keys(G.state.ach).length + '/' + RCM.Goals.ACH.length);
+    console.log('LEGEND after ' + (season + 1) + ' seasons, ' + totalRaces + ' races; workshop 10 at season ' + (ws10 || '-') + ', 20 at season ' + (ws20 || '-') + '; projects ' + nProj + ', rushed ' + nRush); break;
+  }
   G.finishSeason(sum.canPromote && S.money > sum.nextEntry + G.costsPerRace().total * 4 ? 'promote' : 'stay');
 }

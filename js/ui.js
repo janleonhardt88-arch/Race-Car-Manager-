@@ -139,7 +139,7 @@ RCM.UI = (function () {
 
   function renderTop() {
     const s = S();
-    if (!s || ['title', 'newgame', 'legacy', 'race'].includes(current)) { topbar.style.display = 'none'; tabsEl.style.display = 'none'; return; }
+    if (!s || ['title', 'newgame', 'legacy', 'hall', 'race'].includes(current)) { topbar.style.display = 'none'; tabsEl.style.display = 'none'; return; }
     topbar.style.display = '';
     tabsEl.style.display = ['prerace', 'quali', 'strategy', 'results'].includes(current) ? 'none' : '';
     const c = G.cls();
@@ -166,6 +166,7 @@ RCM.UI = (function () {
     screenEl.innerHTML = fn();
     postRender(screenEl);
     if (current === 'title') titleAnim();
+    drainAch();
   }
 
   // Banner for special events (no points, bigger prizes, trophies).
@@ -254,6 +255,7 @@ RCM.UI = (function () {
   SCREENS.title = function () {
     const has = G.hasSave();
     const leg = G.loadLegacy();
+    const hv = RCM.Goals.hallView();
     return `
       <div class="title">
         <div class="lang-switch">
@@ -268,6 +270,7 @@ RCM.UI = (function () {
           ${has ? `<button class="btn big" data-act="continue">${T('CONTINUE')}</button>` : ''}
           <button class="btn big ${has ? 'alt' : ''}" data-act="goNew">${T('NEW CAREER')}</button>
           ${leg.points > 0 || leg.legends > 0 ? `<button class="btn alt" data-act="goLegacy">${T('LEGACY ({0} pts)', leg.points)}</button>` : ''}
+          ${hv.careers.length || hv.achAll ? `<button class="btn alt" data-act="goHall">&#127942; ${T('HALL OF FAME')}</button>` : ''}
           <button class="btn alt" data-act="help">${T('HOW TO PLAY')}</button>
           <button class="btn alt" data-act="settings">${T('SETTINGS')}</button>
         </div>
@@ -418,6 +421,7 @@ RCM.UI = (function () {
         <span class="grow">${pj ? T('Projects (races left): {0}', pj) : `<span class="muted">${T('No development project running')}</span>`}</span>
         <span class="rs-chip">${Math.floor(s.rd.rp)} RP</span></div>`;
     }
+    html += goalsCard();
     html += rivalCard();
     const teams = G.sortedTeams();
     const myPos = teams.findIndex((t) => t.isPlayer) + 1;
@@ -752,7 +756,7 @@ RCM.UI = (function () {
 
   SCREENS.season = function () {
     const s = S();
-    const tabs = [['standings', T('STANDINGS')], ['calendar', T('CALENDAR')], ['ladder', T('LADDER')], ['history', T('HISTORY')]];
+    const tabs = [['standings', T('STANDINGS')], ['calendar', T('CALENDAR')], ['ladder', T('LADDER')], ['history', T('HISTORY')], ['cabinet', T('TROPHIES')]];
     let html = subBar('season', tabs);
     const tab = sub.season;
     if (tab === 'calendar') {
@@ -790,15 +794,16 @@ RCM.UI = (function () {
           <div class="lad-info"><b>${i + 1}. ${k.name}</b>${i === s.classIdx + 1 ? `<div class="muted xs">${T(k.desc)}</div>` : ''}${i === s.classIdx + 1 ? `<div class="xs muted">${ruleTags(k)}</div>` : ''}</div>
           <div class="lad-st">${st === 'done' ? '&#10003;' : st === 'cur' ? '&#9654;' : '&#128274;'}</div></div>`;
       }).join('') + '</div>';
+    } else if (tab === 'cabinet') {
+      html += cabinetHtml();
     } else {
       html += `<div class="card"><h3>${icon('flag', 'h')}${T('CAREER STATS')}</h3><div class="kv5">
         <div><b>${s.stats.races}</b><span>${T('Races')}</span></div><div><b>${s.stats.wins}</b><span>${T('Wins')}</span></div>
         <div><b>${s.stats.podiums}</b><span>${T('Podiums')}</span></div><div><b>${s.stats.titles}</b><span>${T('Team titles')}</span></div>
         <div><b>${s.stats.promotions}</b><span>${T('Promotions')}</span></div></div></div>`;
-      html += trophyCabinet();
       if (!s.history.length) html += `<div class="card muted xs">${T('No completed seasons yet.')}</div>`;
       html += s.history.slice().reverse().map((h) => `<div class="card hist"><b>${h.year}</b> ${D.CLASSES[h.classIdx].name}
-        <div class="xs">${T('Team: {0} ({1} pts)', ord(h.teamPos), h.pts)}${h.teamPos === 1 ? ' &#127942;' : ''} &middot; ${T('Driver champion: {0}', esc(h.champName))}${h.driverChamp ? ' &#11088;' : ''}</div></div>`).join('');
+        <div class="xs">${T('Team: {0} ({1} pts)', ord(h.teamPos), h.pts)}${h.teamPos === 1 ? ' &#127942;' : ''} &middot; ${T('Driver champion: {0}', esc(h.champName))}${h.driverChamp ? ' &#11088;' : ''}${h.goals ? ' &middot; &#127919; ' + h.goals.met + '/' + h.goals.total : ''}</div></div>`).join('');
     }
     return html;
   };
@@ -807,11 +812,116 @@ RCM.UI = (function () {
     const c = D.CLASSES[ci];
     return `<div class="card class-banner" style="background-image:linear-gradient(180deg,rgba(10,10,18,0) 30%,rgba(10,10,18,0.92)),url(${eraArt(ci)})"><div class="cb-text"><span class="xs">${T('Class {0} of {1}', ci + 1, D.CLASSES.length)}</span><b>${c.name}</b><span class="xs">${T(c.desc)}</span><span class="xs muted">${ruleTags(c)}</span></div></div>`;
   }
-  function trophyCabinet() {
-    const won = S().history.filter((h) => h.teamPos <= 3);
-    return `<div class="card cabinet"><h3>${icon('season', 'h')}${T('TROPHY CABINET')}</h3>${won.length
-      ? `<div class="shelf">${won.map((h) => `<div class="tro">${trophyImg(trophyFor(h.teamPos, h.classIdx))}<span>${h.year}</span><span class="muted">${D.CLASSES[h.classIdx].short}</span></div>`).join('')}</div>`
-      : `<div class="shelf empty">${[0, 1, 2].map((k) => trophyImg(k, 'ghost')).join('')}</div><div class="muted xs center">${T('Finish in the top 3 of a season to win a trophy.')}</div>`}</div>`;
+  // ---------- goals, achievements, trophy cabinet, hall of fame ----------
+  // Achievement banners queue up (several unlocks never overlap) and wait
+  // while a race is running.
+  let achQ = [], achBusy = false, achEl = null;
+  function drainAch() {
+    if (current === 'race' || !RCM.Goals) return;
+    RCM.Goals.takeNew().forEach((x) => achQ.push(x));
+    if (!achBusy && achQ.length) nextAch();
+  }
+  function rewardText(r) {
+    const out = [];
+    if (r.money) out.push('+' + money(r.money));
+    if (r.rep) out.push(T('+{0} reputation', r.rep));
+    return out.join(' · ');
+  }
+  function nextAch() {
+    const x = achQ.shift();
+    if (!x) { achBusy = false; if (achEl) achEl.classList.remove('show'); return; }
+    achBusy = true;
+    const a = RCM.Goals.achDef(x.id);
+    if (!achEl) { achEl = document.createElement('div'); achEl.className = 'ach-banner'; document.body.appendChild(achEl); }
+    achEl.innerHTML = `<span class="ab-ic">${a.ic}</span><div class="ab-tx"><span class="xs">${T('ACHIEVEMENT UNLOCKED')}</span><b>${T(a.name)}</b><span class="xs">${T(a.desc)}</span>${x.money || x.rep ? `<span class="xs pos">${rewardText(x)}</span>` : ''}</div>`;
+    achEl.classList.add('show');
+    A.sfx('coin');
+    setTimeout(() => { achEl.classList.remove('show'); setTimeout(nextAch, 400); }, 2800);
+  }
+
+  function goalProg(e) {
+    if (e.k === 'pos') return ord(e.cur);
+    if (e.k === 'rival') return e.cur + ':' + e.them;
+    if (e.k === 'budget') return money(e.cur);
+    return e.cur + '/' + e.tgt;
+  }
+  function goalsCard() {
+    const s = S();
+    if (!s.goals) return '';
+    const list = RCM.Goals.evaluate();
+    const ach = Object.keys(s.ach || {}).length, tot = RCM.Goals.ACH.length;
+    return `<div class="card goals-card"><div class="card-head"><h3>${T('BOARD OBJECTIVES')}</h3>
+      <button class="link" data-act="goSub" data-tab="season" data-k="cabinet">&#127942; ${ach}/${tot} &#9654;</button></div>
+      <ul class="goals">${list.map((e) => `<li class="${e.ok ? 'ok' : ''} ${e.sure ? 'sure' : ''}"><span class="gi">${e.ic}</span><span class="gt">${e.text}</span><b class="gp">${e.ok ? '&#10003; ' : ''}${goalProg(e)}</b></li>`).join('')}</ul>
+      <div class="muted xs">${T('Met objectives pay money, reputation and research points at season end. Missing all of them costs reputation.')}</div></div>`;
+  }
+
+  function achCell(a, s) {
+    const got = s.ach && s.ach[a.id];
+    const hid = a.hidden && !got;
+    return `<button class="ach ${got ? 'got' : 'lock'}" data-act="achInfo" data-id="${a.id}"><span class="ai">${hid ? '&#10067;' : a.ic}</span><span class="an">${hid ? '???' : T(a.name)}</span></button>`;
+  }
+  function hallHtml(extraRaces) {
+    const h = RCM.Goals.hallView();
+    const cn = (ci) => D.CLASSES[Math.min(ci, D.CLASSES.length - 1)].name;
+    const cis = Object.keys(h.climb).map(Number).filter((ci) => ci > 0).sort((a, b) => b - a).slice(0, 3);
+    const rec = (k, v) => `<div class="fin"><span>${k}</span><b>${v}</b></div>`;
+    let html = `<div class="card hof"><h3>${T('HALL OF FAME')}</h3>
+      ${rec(T('Most wins in a career'), h.best.wins ? h.best.wins.v + ' <span class="muted xs">' + esc(h.best.wins.team) + '</span>' : '-')}
+      ${rec(T('Most titles in a career'), h.best.titles ? h.best.titles.v + ' <span class="muted xs">' + esc(h.best.titles.team) + '</span>' : '-')}
+      ${cis.map((ci) => rec(T('Fastest climb to {0}', cn(ci)), plural(h.climb[ci].s, '{0} season', '{0} seasons') + ' <span class="muted xs">' + esc(h.climb[ci].team) + '</span>')).join('')}
+      ${rec(T('Races over all careers'), h.races + (extraRaces || 0))}
+      ${rec(T('Achievements unlocked (all careers)'), h.achAll + '/' + h.total)}</div>`;
+    if (!h.careers.length) html += `<div class="card muted xs center">${T('No finished careers yet. Become a Legend or start a new career to fill the hall of fame.')}</div>`;
+    html += h.careers.map((c) => `<div class="card hof-row ${c.legend ? 'legend' : ''}">
+      <div class="hof-top"><b>${esc(c.team)}</b><span class="hof-tag">${c.legend ? T('LEGEND') : T('ABANDONED')}</span></div>
+      <div class="xs">${plural(c.seasons, '{0} season', '{0} seasons')} &middot; ${T('highest class: {0}', cn(c.cls))}</div>
+      <div class="hof-stats"><span>&#127942; ${c.titles}</span><span>&#129351; ${c.wins}</span><span>&#127937; ${c.races}</span></div>
+      ${c.best ? `<div class="xs muted">${T('Best driver: {0} ({1} wins)', esc(c.best.name), c.best.wins)}</div>` : ''}</div>`).join('');
+    return html;
+  }
+  SCREENS.hall = function () {
+    return `<div class="panel hall-panel">${hallHtml(0)}<button class="btn alt" data-act="goTitle">${T('BACK')}</button></div>`;
+  };
+
+  function cabinetHtml() {
+    const s = S();
+    const tro = (inner, lab, sub) => `<div class="tro">${inner}<span>${lab}</span><span class="muted">${sub}</span></div>`;
+    const row = (items, emptyHtml) => `<div class="cab-row ${items.length ? '' : 'empty'}">${items.length ? items.join('') : emptyHtml}</div>`;
+    const plate = (txt, n) => `<div class="plate"><span>${txt}</span>${n != null ? `<b>${n}</b>` : ''}</div>`;
+    const top = s.history.filter((h) => h.teamPos <= 3);
+    const titles = s.history.filter((h) => h.teamPos === 1).length;
+    let html = `<div class="card cabinet vitrine"><h3>${T('TROPHY CABINET')}</h3>`;
+    html += plate(T('Championships'), titles) + row(
+      top.map((h) => tro(trophyImg(trophyFor(h.teamPos, h.classIdx)), h.year, D.CLASSES[h.classIdx].short)),
+      [0, 1, 2].map((k) => trophyImg(k, 'ghost')).join('') + `<div class="muted xs center grow">${T('Finish in the top 3 of a season to win a trophy.')}</div>`);
+    const tr = (s.trophies || []).slice().sort((a, b) => a.pos - b.pos || b.year - a.year);
+    html += plate(T('Special events'), tr.length) + row(
+      tr.map((x) => {
+        const sp = D.SPECIALS.find((y) => y.id === x.id) || { icon: '&#127942;', name: '' };
+        return `<div class="tro" title="${esc(T(sp.name))}"><span class="sp-cup">${sp.icon}<i class="medal m${x.pos}">${x.pos === 1 ? '&#129351;' : x.pos === 2 ? '&#129352;' : '&#129353;'}</i></span><span>${x.year}</span><span class="muted">${D.CLASSES[x.classIdx] ? D.CLASSES[x.classIdx].short : ''}</span></div>`;
+      }),
+      `<div class="muted xs center grow">${T('Finish on the podium of a special event.')}</div>`);
+    const N = s.nemesis, won = N ? N.seasonsWon : 0;
+    const duel = [];
+    for (let i = 0; i < Math.min(won, 10); i++) duel.push(`<div class="tro"><span class="sp-cup">&#9876;&#65039;</span></div>`);
+    html += plate(T('Rival seasons won'), won) + row(duel, `<div class="muted xs center grow">${N ? T('Beat {0} over a whole season.', esc(N.name)) : '-'}</div>`);
+    const recs = Object.keys(s.tt || {}).filter((k) => s.tt[k] && typeof s.tt[k].best === 'number').sort((a, b) => (s.tt[b].at || 0) - (s.tt[a].at || 0)).slice(0, 8);
+    html += plate(T('Time trial records'), Object.keys(s.tt || {}).length);
+    html += recs.length ? `<div class="cab-tt">${recs.map((k) => {
+      const [ci, ti] = k.split(':').map(Number);
+      let nm = '';
+      try { nm = RCM.Track.get(ci, ti).name; } catch (e) { nm = '#' + ti; }
+      return `<div class="tt-rec"><span class="muted xs">${D.CLASSES[ci] ? D.CLASSES[ci].short : ''}</span><span class="n">${esc(nm)}</span><b>${U.time(s.tt[k].best * RCM.Sim.DISPLAY_FACTOR)}</b></div>`;
+    }).join('')}</div>` : `<div class="cab-row empty"><div class="muted xs center grow">${T('Set a best lap in a time trial.')}</div></div>`;
+    html += '</div>';
+
+    const A_ = RCM.Goals.ACH, got = A_.filter((a) => s.ach && s.ach[a.id]).length;
+    const hv = RCM.Goals.hallView();
+    html += `<div class="card"><h3>${T('ACHIEVEMENTS')} <span class="muted xs">${got}/${A_.length} &middot; ${T('all careers: {0}', hv.achAll)}</span></h3>
+      <div class="ach-grid">${A_.map((a) => achCell(a, s)).join('')}</div></div>`;
+    html += hallHtml(s.stats.races);
+    return html;
   }
 
   // ---------- race weekend ----------
@@ -1115,6 +1225,13 @@ RCM.UI = (function () {
       const nm = sum.nemesis;
       html += `<div class="fin"><span>&#9876;&#65039; ${T('vs. {0}', esc(nm.name))} (${nm.me} : ${nm.them})</span>${nm.won ? `<span class="pos">${T('Board bonus +{0}', money(nm.bonus))}</span>` : `<span class="neg">${T('Lost')}</span>`}</div>`;
     }
+    if (sum.goals && sum.goals.length) {
+      const met = sum.goals.filter((e) => e.ok), pay = { money: 0, rep: 0, rp: 0 };
+      met.forEach((e) => { pay.money += e.reward.money; pay.rep += e.reward.rep; pay.rp += e.reward.rp; });
+      html += `<div class="se-goals"><div class="xs muted center">${T('BOARD OBJECTIVES')} &middot; ${met.length}/${sum.goals.length}</div>
+        ${sum.goals.map((e) => `<div class="gl-row ${e.ok ? 'ok' : 'miss'}"><span class="gi">${e.ok ? '&#9989;' : '&#10060;'}</span><span class="gt">${e.text}</span><b class="gp">${goalProg(e)}</b></div>`).join('')}
+        <div class="xs center ${met.length ? 'pos' : 'neg'}">${met.length ? T('Board reward: {0}', rewardText(pay) + (pay.rp ? ' · ' + T('+{0} research points', pay.rp) : '')) : T('No objective met: -{0} reputation.', RCM.Goals.MISS_REP)}</div></div>`;
+    }
     if (sum.legend) {
       html += `<div class="legend-box">&#127942; ${T('ULTIMATE CHAMPIONS!')} &#127942;<br>${T('You took a soapbox team all the way to the top of the galaxy.')}</div>
         <p class="center">${T('Become a <b>Legend</b> to restart with <b>{0} legacy points</b> for permanent bonuses, or keep defending your crown.', sum.legacyPoints)}</p>
@@ -1173,6 +1290,17 @@ RCM.UI = (function () {
     },
     goTitle: () => { A.sfx('back'); show('title'); },
     goLegacy: () => { A.sfx('click'); show('legacy'); },
+    goHall: () => { A.sfx('click'); show('hall'); },
+    achInfo: (el) => {
+      A.sfx('click');
+      const a = RCM.Goals.achDef(el.dataset.id), s = S(), got = s.ach && s.ach[a.id], hid = a.hidden && !got;
+      const rw = RCM.Goals.rewardOfAch(a), rt = rewardText(rw);
+      modal(`<h2>${hid ? '???' : T(a.name)}</h2><div class="ach-big ${got ? 'got' : 'lock'}">${hid ? '&#10067;' : a.ic}</div>
+        <p class="center">${hid ? T('A hidden achievement. Keep racing to find out!') : T(a.desc)}</p>
+        ${got ? `<p class="center pos">${T('Unlocked in {0}, season {1}.', got.y, got.n)}</p>` : `<p class="center muted">${T('Not unlocked yet.')}</p>`}
+        ${rt && !hid ? `<p class="center xs muted">${T('Reward: {0}', rt)}</p>` : ''}
+        <button class="btn" data-act="closeModal">${T('OK')}</button>`, 'ask');
+    },
     pickColor: (el) => {
       A.sfx('click');
       const inp = document.getElementById('teamName'); if (inp) newName = inp.value;

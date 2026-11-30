@@ -633,6 +633,58 @@ canvas.spr.hd { image-rendering: auto; }
 .rival-res.won { border-left: 3px solid var(--good); }
 .rival-res.lost { border-left: 3px solid var(--bad); }
 
+/* ---------- board objectives, achievements, trophy cabinet, hall of fame ---------- */
+.goals-card { padding: 8px 12px 10px; border-left: 3px solid var(--accent); }
+.goals { list-style: none; margin: 4px 0 6px; padding: 0; }
+.goals li, .gl-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; font: 14px/1.25 var(--ui); border-top: 1px solid rgba(255,255,255,0.06); }
+.goals li:first-child, .gl-row:first-of-type { border-top: none; }
+.goals .gi, .gl-row .gi { flex: 0 0 22px; text-align: center; font-size: 17px; }
+.goals .gt, .gl-row .gt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.goals .gp, .gl-row .gp { flex: 0 0 auto; font: 700 12px var(--ui); color: var(--muted); white-space: nowrap; }
+.goals li.ok .gp, .gl-row.ok .gp { color: var(--good); }
+.goals li.sure .gt { color: var(--good); }
+.se-goals { background: #1c2030; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; margin: 10px 0; }
+.gl-row.miss .gt { color: var(--muted); }
+.ach-banner { position: fixed; z-index: 90; left: 10px; right: 10px; top: calc(var(--safe-top) + 8px); max-width: 420px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: linear-gradient(180deg, #3a3320, #241f12); border: 2px solid var(--accent); border-radius: 12px; box-shadow: 0 8px 22px rgba(0,0,0,0.6); transform: translateY(-140%); opacity: 0; transition: transform 0.3s ease, opacity 0.3s; pointer-events: none; font-family: var(--ui); }
+.ach-banner.show { transform: translateY(0); opacity: 1; }
+.ab-ic { font-size: 34px; line-height: 1; }
+.ab-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ab-tx b { font-size: 16px; color: var(--accent); }
+.ab-tx .xs { font-size: 12px; color: var(--muted); }
+.ab-tx .xs.pos { color: var(--good); }
+/* cabinet */
+.vitrine { background: linear-gradient(180deg, #1d1c2b, #151420); border: 3px solid #5a3f27; box-shadow: inset 0 0 0 2px #2b1f14, inset 0 0 30px rgba(120,160,255,0.08), 0 4px 10px rgba(0,0,0,0.4); }
+.plate { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 4px; padding: 2px 10px; width: fit-content; min-width: 55%; max-width: 100%; background: linear-gradient(180deg, #c9a04a, #8a6a28); color: #20160a; border-radius: 3px; font: 800 11px var(--ui); letter-spacing: 0.5px; text-transform: uppercase; gap: 10px; }
+.plate b { color: #20160a; }
+.cab-row { display: flex; flex-wrap: wrap; gap: 6px 4px; align-items: flex-end; padding: 6px 4px 6px; min-height: 66px; border-bottom: 9px solid #5a3f27; box-shadow: 0 3px 0 #2b1f14; background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent 60%); }
+.cab-row.empty { justify-content: center; align-items: center; gap: 14px; }
+.cab-row .tro { width: 56px; display: flex; flex-direction: column; align-items: center; font-size: 11px; line-height: 1.2; }
+.cab-row .tro .trophy { height: 52px; width: auto; max-width: 52px; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.6)); }
+.sp-cup { position: relative; font-size: 30px; line-height: 40px; margin-bottom: 4px; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.6)); }
+.sp-cup .medal { position: absolute; right: -8px; bottom: -4px; font-size: 18px; font-style: normal; line-height: 1; }
+.cab-tt { border-bottom: 9px solid #5a3f27; box-shadow: 0 3px 0 #2b1f14; padding: 4px 4px 6px; }
+.tt-rec { display: flex; align-items: center; gap: 8px; padding: 4px 0; font: 13px var(--ui); border-top: 1px solid rgba(255,255,255,0.06); }
+.tt-rec:first-child { border-top: none; }
+.tt-rec .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-rec b { font: 700 13px var(--ui); color: #c9a0ff; }
+.ach-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.ach { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 66px; padding: 6px 2px; background: var(--card2); border: 1px solid var(--line); border-radius: 8px; font-family: var(--ui); color: var(--text); }
+.ach .ai { font-size: 24px; line-height: 1.1; }
+.ach .an { font-size: 10.5px; line-height: 1.15; text-align: center; overflow-wrap: break-word; hyphens: auto; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ach.got { border-color: var(--accent); background: #3a3320; }
+.ach.lock { opacity: 0.45; }
+.ach.lock .ai { filter: grayscale(1); }
+.ach-big { font-size: 56px; text-align: center; margin: 6px 0; }
+.ach-big.lock { filter: grayscale(1); opacity: 0.5; }
+.hof .fin b { text-align: right; }
+.hof-row { border-left: 3px solid var(--line); }
+.hof-row.legend { border-left-color: var(--accent); }
+.hof-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hof-tag { font: 800 10px var(--ui); letter-spacing: 0.5px; padding: 2px 6px; border-radius: 4px; background: #33334d; color: var(--muted); white-space: nowrap; }
+.hof-row.legend .hof-tag { background: var(--accent); color: #20160a; }
+.hof-stats { display: flex; gap: 14px; font: 700 14px var(--ui); margin: 4px 0; }
+.hall-panel { padding-bottom: 24px; }
+
 </style>
 <div id="app">
     <header id="topbar"></header>
@@ -757,6 +809,65 @@ RCM.I18N = (function () {
   } catch (e) { /* ignore */ }
 
   var DE = {
+    // ----- goals, achievements, trophy cabinet, hall of fame -----
+    'HALL OF FAME': 'RUHMESHALLE', 'TROPHIES': 'POKALE', 'BOARD OBJECTIVES': 'VORSTANDSZIELE',
+    'Met objectives pay money, reputation and research points at season end. Missing all of them costs reputation.': 'Erreichte Ziele bringen am Saisonende Geld, Ruf und Forschungspunkte. Wer alle verfehlt, verliert Ruf.',
+    'Win the team championship': 'Gewinne die Teammeisterschaft',
+    'Finish the team championship in the top {0}': 'Beende die Teammeisterschaft unter den Top {0}',
+    'Score a podium finish': 'Fahr einmal aufs Podium', 'Score {0} podium finishes': 'Fahr {0} Mal aufs Podium',
+    'Win a race': 'Gewinne ein Rennen', 'Win {0} races': 'Gewinne {0} Rennen',
+    'Beat {0} in the season duel': 'Schlage {0} im Saisonduell',
+    'Win a trophy in a special event': 'Hol einen Pokal bei einem Sonderevent',
+    'Keep the budget above zero at season end': 'Halte das Budget am Saisonende im Plus',
+    'Board objectives: {0} of {1} met. Bonus {2}.': 'Vorstandsziele: {0} von {1} erreicht. Prämie {2}.',
+    'Board objectives: none met. The board is disappointed.': 'Vorstandsziele: keins erreicht. Der Vorstand ist enttäuscht.',
+    'Board reward: {0}': 'Prämie des Vorstands: {0}', '+{0} research points': '+{0} Forschungspunkte', '+{0} reputation': '+{0} Ruf',
+    'No objective met: -{0} reputation.': 'Kein Ziel erreicht: -{0} Ruf.',
+    'ACHIEVEMENT UNLOCKED': 'ERFOLG FREIGESCHALTET', 'Achievement unlocked: {0}': 'Erfolg freigeschaltet: {0}', 'ACHIEVEMENTS': 'ERFOLGE', 'all careers: {0}': 'alle Karrieren: {0}',
+    'A hidden achievement. Keep racing to find out!': 'Ein versteckter Erfolg. Fahr weiter, um ihn zu finden!',
+    'Unlocked in {0}, season {1}.': 'Freigeschaltet {0}, Saison {1}.', 'Not unlocked yet.': 'Noch nicht freigeschaltet.', 'Reward: {0}': 'Belohnung: {0}',
+    'Championships': 'Meisterschaften', 'Special events': 'Sonderevents', 'Finish on the podium of a special event.': 'Fahr bei einem Sonderevent aufs Podium.',
+    'Rival seasons won': 'Gewonnene Rivalen-Saisons', 'Beat {0} over a whole season.': 'Schlage {0} über eine ganze Saison.',
+    'Time trial records': 'Zeitfahr-Rekorde', 'Set a best lap in a time trial.': 'Fahr im Zeitfahren eine Bestzeit.',
+    'Most wins in a career': 'Meiste Siege in einer Karriere', 'Most titles in a career': 'Meiste Titel in einer Karriere',
+    'Fastest climb to {0}': 'Schnellster Aufstieg: {0}', 'Races over all careers': 'Rennen in allen Karrieren',
+    'Achievements unlocked (all careers)': 'Freigeschaltete Erfolge (alle Karrieren)',
+    'No finished careers yet. Become a Legend or start a new career to fill the hall of fame.': 'Noch keine beendete Karriere. Werde zur Legende oder starte eine neue Karriere, um die Ruhmeshalle zu füllen.',
+    '{0} season': '{0} Saison', 'LEGEND': 'LEGENDE', 'ABANDONED': 'ABGEBROCHEN', 'highest class: {0}': 'höchste Klasse: {0}', 'Best driver: {0} ({1} wins)': 'Bester Fahrer: {0} ({1} Siege)',
+    'Maiden Victory': 'Jungfernsieg', 'Win your first race.': 'Gewinne dein erstes Rennen.',
+    'Comeback Kid': 'Aufholjäger', 'Win a race from the back of the grid.': 'Gewinne ein Rennen aus der hinteren Hälfte des Feldes.',
+    'Splash and Dash': 'Regenkönig', 'Win a race in the wet.': 'Gewinne ein Rennen bei Nässe.',
+    'One-Two!': 'Doppelsieg!', 'Finish first and second with both cars.': 'Komm mit beiden Autos auf Platz 1 und 2 ins Ziel.',
+    'Double Podium': 'Doppeltes Podium', 'Put both cars on the podium in one race.': 'Bring beide Autos in einem Rennen aufs Podium.',
+    'Purple Sector': 'Lila Runde', 'Set the fastest lap of a race.': 'Fahr die schnellste Runde eines Rennens.',
+    'Overtaking Machine': 'Überholkönig', 'Make 8 overtakes with one car in a single race.': 'Überhole mit einem Auto in einem Rennen 8 Mal.',
+    'Cool Under Yellow': 'Kühler Kopf', 'Win a race with two safety car phases.': 'Gewinne ein Rennen mit zwei Safety-Car-Phasen.',
+    'Slingshot Artist': 'Schwung-Künstler', 'Use 5 slingshots in one race you drive yourself.': 'Nutze in einem selbst gefahrenen Rennen 5 Mal den Windschatten-Schwung.',
+    'Hands on the Wheel': 'Selbst am Steuer', 'Win a race you drive yourself.': 'Gewinne ein Rennen, das du selbst fährst.',
+    'Perfect Stop': 'Perfekter Stopp', 'Hit the green zone in the pit stop mini game.': 'Triff beim Boxenstopp-Minispiel den grünen Bereich.',
+    'Pit Wizard': 'Boxen-Zauberer', 'Make 10 perfect pit stops in the mini game.': 'Schaffe 10 perfekte Boxenstopps im Minispiel.',
+    'Regular': 'Stammgast', 'Complete 10 races.': 'Absolviere 10 Rennen.',
+    'Veteran': 'Veteran', 'Complete 50 races.': 'Absolviere 50 Rennen.',
+    'Centurion': 'Zenturio', 'Complete 100 races.': 'Absolviere 100 Rennen.',
+    'Winning Habit': 'Siegertyp', 'Win 10 races.': 'Gewinne 10 Rennen.',
+    'Local Hero': 'Lokalheld', 'Win a team championship in the first four classes.': 'Gewinne eine Teammeisterschaft in den ersten vier Klassen.',
+    'Road Champion': 'Meister der Straße', 'Win a team championship in classes 5 to 12.': 'Gewinne eine Teammeisterschaft in den Klassen 5 bis 12.',
+    'Champion of Tomorrow': 'Meister von morgen', 'Win a team championship in classes 13 to 17.': 'Gewinne eine Teammeisterschaft in den Klassen 13 bis 17.',
+    'Living Legend': 'Lebende Legende', 'Win the Ultimate League.': 'Gewinne die Ultimate League.',
+    'Clean Sheet': 'Weiße Weste', 'Finish a season without a single DNF.': 'Beende eine Saison ohne einen einzigen Ausfall.',
+    'Perfect Season': 'Perfekte Saison', 'Win every championship race of a season.': 'Gewinne jedes Meisterschaftsrennen einer Saison.',
+    'Moving Up': 'Aufstieg', 'Get promoted to the next class.': 'Steige in die nächste Klasse auf.',
+    'Rising Star': 'Aufsteiger', 'Get promoted 5 times.': 'Steige 5 Mal auf.',
+    'Rival Beaten': 'Rivale geschlagen', 'Win a season duel against your nemesis.': 'Gewinne ein Saisonduell gegen deinen Erzrivalen.',
+    'Nemesis Crusher': 'Rivalen-Schreck', 'Win 3 season duels against your nemesis.': 'Gewinne 3 Saisonduelle gegen deinen Erzrivalen.',
+    'Special Guest': 'Ehrengast', 'Win a trophy at a special event.': 'Hol einen Pokal bei einem Sonderevent.',
+    'Gold Standard': 'Goldstandard', 'Win a special event.': 'Gewinne ein Sonderevent.',
+    'Grand Slam': 'Grand Slam', 'Win every type of special event.': 'Gewinne jede Art von Sonderevent.',
+    'Lap Hunter': 'Rundenjäger',
+    'Fully Loaded': 'Voll ausgebaut', 'Build a facility to its maximum level.': 'Baue eine Anlage auf die höchste Stufe aus.',
+    'Sponsor Magnet': 'Sponsoren-Magnet', 'Sign 10 sponsor deals.': 'Schließe 10 Sponsorenverträge ab.',
+    'Diva Wrangler': 'Diven-Flüsterer', 'Have a Diva in your driver seat.': 'Hab eine Diva auf dem Fahrersitz.',
+    'Millionaire': 'Millionär', 'Have $1,000,000 in the bank.': 'Hab 1.000.000 $ auf der Bank.',
     'SLINGSHOT!': 'SCHWUNG!',
     'SLIPSTREAM': 'WINDSCHATTEN',
     'BRAKE!': 'BREMSEN!',
@@ -2339,6 +2450,7 @@ RCM.Sim = (function () {
         var dT = res === 'perfect' ? -PIT_GAME.fast * car.pitTime : res === 'miss' ? PIT_GAME.slow * car.pitTime : 0;
         if (car.pitT + dT < 0.05) dT = 0.05 - car.pitT;
         car.pitT += dT; car.pitTime += dT; car.pitGame = res; car.pitGameD = dT;
+        if (res === 'perfect') car.pitPerfect = (car.pitPerfect || 0) + 1;
         car._pitMsg = res === 'perfect' ? 'fast' : res === 'miss' ? 'slow' : null;
         return res;
       }
@@ -3069,6 +3181,9 @@ RCM.Game = (function () {
   var S = null; // current state
   var t = function () { return RCM.t.apply(null, arguments); };
 
+  // Goals, achievements and hall of fame live in RCM.Goals (loaded after this file).
+  function goals(fn, a, b, c) { return RCM.Goals ? RCM.Goals[fn](a, b, c) : null; }
+
   function cls() { return D.CLASSES[S.classIdx]; }
   function econ(ci) { return D.CLASSES[ci == null ? S.classIdx : ci].econ; }
   function era(ci) { return ci <= 3 ? 'early' : ci <= 11 ? 'mid' : 'future'; }
@@ -3422,6 +3537,8 @@ RCM.Game = (function () {
 
   // ---------- new game ----------
   function newGame(opts) {
+    // Starting over abandons the running career: it goes into the hall of fame.
+    try { var old = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (old) goals('recordCareer', old, 'quit'); } catch (e) { /* ignore */ }
     var legacy = loadLegacy();
     var r = U.rng();
     var perks = legacy.perks || {};
@@ -3438,7 +3555,7 @@ RCM.Game = (function () {
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
       legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0,
-      tt: {}, nemesis: null
+      tt: {}, nemesis: null, ach: {}, cr: { pp: 0, sp: 0, dw: {}, reach: { 0: 1 } }
     };
     var hf = perks.facility || 0;
     for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf * 4);
@@ -3453,6 +3570,7 @@ RCM.Game = (function () {
     setupClass(r, true);
     news(t('Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.', S.team.name, c.name));
     assignNemesis();
+    goals('ensure');
     save();
     return S;
   }
@@ -3838,6 +3956,7 @@ RCM.Game = (function () {
     if (S.money < c) return t('Not enough money.');
     S.money -= c; S.fac[id]++;
     news(t('{0} upgraded to level {1}.', t(D.FACILITIES.filter(function (f) { return f.id === id; })[0].name), S.fac[id]));
+    goals('check', { type: 'buy' });
     save(); return null;
   }
 
@@ -3867,6 +3986,7 @@ RCM.Game = (function () {
     delete d.free; delete d.formerTeam;
     S.drivers[seat] = d;
     news(t('{0} signs for {1}!', d.first + ' ' + d.last, S.team.name));
+    goals('check', { type: 'buy' });
     save(); return null;
   }
 
@@ -3917,6 +4037,7 @@ RCM.Game = (function () {
     S.sponsors.push(o);
     rescaleOffers();
     news(t('{0} is now sponsoring the team! Signing bonus {1}.', o.name, U.money(o.signing)));
+    goals('onSponsor');
     save(); return null;
   }
 
@@ -4035,6 +4156,7 @@ RCM.Game = (function () {
       ensureFreeAgents(r);
     }
 
+    goals('onRace', res, raceState, report);
     S.raceIdx++;
     S.lastResult = report;
     if (S.raceIdx >= S.calendar.length) S.pending = { type: 'seasonEnd' };
@@ -4105,6 +4227,7 @@ RCM.Game = (function () {
     }
     return {
       nemesis: nem,
+      goals: goals('evaluate', { teamPos: pos, nemWon: nem ? nem.won : null }),
       teamPos: pos, teams: teams, drivers: drivers, driverChamp: driverChamp, champName: champ ? champ.name : '-',
       bonus: bonus, canPromote: canPromote, nextEntry: nextEntry, nextClass: canPromote ? D.CLASSES[S.classIdx + 1] : null,
       legend: legend, final: final, legacyPoints: legend ? legacyPointsFor() : 0
@@ -4152,6 +4275,11 @@ RCM.Game = (function () {
       }
     }
 
+    // Board objectives: pay out, then the season's achievements.
+    var gres = goals('settle', { teamPos: sum.teamPos, nemWon: sum.nemesis ? sum.nemesis.won : null });
+    if (gres) S.history[S.history.length - 1].goals = { met: gres.met, total: gres.total };
+    goals('onSeasonEnd', sum);
+
     // Ageing, retirement, contracts.
     var expired = [];
     S.drivers.forEach(function (d, i) {
@@ -4194,6 +4322,7 @@ RCM.Game = (function () {
 
     S.year++;
     S.seasonNo++;
+    if (promoted) goals('onReach');
     if (promoted) {
       setupClass(r, false);
       if (nemesisTeam()) news(t('{0} have been promoted too. Of course they have.', S.nemesis.name));
@@ -4232,6 +4361,7 @@ RCM.Game = (function () {
     if (expired.length) S.market = expired.concat(S.market.filter(function (m) { return expired.indexOf(m) < 0; }));
     ensureFreeAgents(r);
     S.pending = null;
+    goals('startSeason');
     save();
     return { promoted: promoted };
   }
@@ -4248,6 +4378,8 @@ RCM.Game = (function () {
 
   function becomeLegend() {
     var sum = seasonSummary();
+    goals('onLegend', sum);
+    goals('recordCareer', S, 'legend');
     var l = loadLegacy();
     l.points += sum.legacyPoints;
     l.legends = (l.legends || 0) + 1;
@@ -4311,6 +4443,8 @@ RCM.Game = (function () {
       if (!S.nemesis && S.ai && S.ai.length && S.team) assignNemesis();
       // Older saves: guarantee fee-free drivers so empty seats can always be filled.
       if (S.market) ensureFreeAgents(U.rng());
+      // Achievements, career counters and board objectives (new).
+      goals('ensure');
       return S;
     } catch (e) { return null; }
   }
@@ -4387,6 +4521,7 @@ RCM.Game = (function () {
     }
     var rp = 0;
     if (old && S.ttRw !== practiceKey()) { S.ttRw = practiceKey(); rp = TT_RP; rd().rp += rp; }
+    goals('check', { type: 'tt' });
     save();
     return { record: true, prev: old ? old.best : null, rp: rp };
   }
@@ -4415,7 +4550,7 @@ RCM.Game = (function () {
     hireDriver: hireDriver, releaseDriver: releaseDriver, extendDriver: extendDriver, hireStaff: hireStaff,
     signSponsor: signSponsor, dropSponsor: dropSponsor, sponsorSlots: sponsorSlots, applyResult: applyResult,
     sortedTeams: sortedTeams, sortedDrivers: sortedDrivers, seasonSummary: seasonSummary, finishSeason: finishSeason,
-    entryFee: entryFee, loadLegacy: loadLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
+    entryFee: entryFee, loadLegacy: loadLegacy, saveLegacy: saveLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
     exportSave: exportSave, importSave: importSave, specialOf: specialOf, evCls: evCls, raceLaps: raceLaps, raceSeconds: raceSeconds,
     news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver,
     traitsFor: traitsFor, traitDef: traitDef, hasTrait: hasTrait, traitPay: traitPay, moraleDelta: moraleDelta, addMorale: addMorale,
@@ -4425,6 +4560,348 @@ RCM.Game = (function () {
     projectOf: projectOf, startProject: startProject, rushProject: rushProject, trackSuit: trackSuit, genAISpec: genAISpec,
     RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP,
     ttKey: ttKey, ttRecord: ttRecord, ttGhost: ttGhost, ttSubmit: ttSubmit, TT_DT: TT_DT
+  };
+})();
+
+</script>
+  <script>
+// Board objectives, achievements and the hall of fame across careers.
+// Pure game logic (no DOM). RCM.Game calls the hooks; RCM.UI only reads.
+//   S.goals = { no: seasonNo, list: [{ k, n }], paid, res }   season objectives
+//   S.ach   = { id: { y: year, n: seasonNo } }                unlocked achievements
+//   S.cr    = { pp, sp, dw: { driverId: { n, w } }, reach: { classIdx: seasonNo } }
+//   legacy.hall = { careers: [...], races, ach: { id: 1 }, best, climb }  (survives careers)
+RCM.Goals = (function () {
+  var U = RCM.U, D = RCM.D;
+  var t = function () { return RCM.t.apply(null, arguments); };
+  function S() { return RCM.Game.state; }
+  function econ() { return RCM.Game.econ(); }
+  var queue = []; // unlock notices waiting for the UI: { id, money, rep }
+
+  // ---------- board objectives ----------
+  // m = money in units of the class economy, rep = reputation, rp = research points.
+  var OBJ = {
+    pos: { ic: '&#127937;', m: 120, rep: 2, rp: 1 },
+    podiums: { ic: '&#129353;', m: 90, rep: 1, rp: 0 },
+    wins: { ic: '&#129351;', m: 100, rep: 1, rp: 1 },
+    rival: { ic: '&#9876;&#65039;', m: 90, rep: 1, rp: 1 },
+    special: { ic: '&#127942;', m: 90, rep: 1, rp: 0 },
+    budget: { ic: '&#128176;', m: 50, rep: 0.5, rp: 0 }
+  };
+  var MISS_REP = 1.5;
+
+  // Strength of a team: car levels plus the average driver rating.
+  function power(car, drivers, tier) {
+    var c = 0, k;
+    for (k in car) c += (car[k] || 0) * (k === 'reliability' ? 0.5 : 1);
+    var r = 0, n = 0;
+    (drivers || []).forEach(function (d) { r += d ? RCM.Game.rating(d) : tier - 10; n++; });
+    return c + (n ? r / n : 0) * 0.35;
+  }
+  // 1 = strongest of the six teams.
+  function teamRank() {
+    var s = S(), tier = RCM.Game.cls().tier;
+    var mine = power(s.car, s.drivers, tier), rank = 1;
+    (s.ai || []).forEach(function (a) { if (power(a.car || {}, a.drivers, tier) > mine) rank++; });
+    return rank;
+  }
+
+  // Stats of this season's championship races (specials do not count).
+  function seasonStats() {
+    var st = { total: 0, races: 0, podiums: 0, wins: 0, dnf: 0, raceWins: 0 };
+    (S().calendar || []).forEach(function (ev) {
+      if (ev.special) return;
+      st.total++;
+      if (!ev.done || !ev.result) return;
+      st.races++;
+      var won = false;
+      ev.result.forEach(function (r) {
+        if (!r.isPlayer) return;
+        if (r.dnf && r.dnf !== 'Eliminated') { st.dnf++; return; }
+        if (r.pos <= 3) st.podiums++;
+        if (r.pos === 1) { st.wins++; won = true; }
+      });
+      if (won) st.raceWins++;
+    });
+    return st;
+  }
+  function specialLeft() { return (S().calendar || []).some(function (ev) { return ev.special && !ev.done; }); }
+  function trophiesThisSeason() {
+    var s = S();
+    return (s.trophies || []).filter(function (x) { return x.year === s.year && x.classIdx === s.classIdx; }).length;
+  }
+
+  // Set the objectives for the running season (2-3, scaled to the team).
+  function startSeason() {
+    var s = S(); if (!s) return null;
+    var r = U.rng(U.hashStr('goals:' + s.seed + ':' + s.seasonNo + ':' + s.classIdx));
+    var rank = teamRank();
+    var last = (s.history || [])[(s.history || []).length - 1];
+    var base = last && last.classIdx === s.classIdx ? Math.round((last.teamPos + rank) / 2) : rank;
+    var n = U.clamp(base - (base >= 4 ? 1 : 0), 1, 5);
+    var R = Math.max(1, (s.calendar || []).filter(function (e) { return !e.special; }).length);
+    var list = [{ k: 'pos', n: n }];
+    var pool = [{ k: 'podiums', n: U.clamp(Math.round(R * (0.85 - 0.14 * (rank - 1))), 1, R) }];
+    if (rank <= 3) pool.push({ k: 'wins', n: U.clamp(Math.round(R * (rank === 1 ? 0.4 : rank === 2 ? 0.2 : 0.12)), 1, R) });
+    if (RCM.Game.nemesisTeam()) pool.push({ k: 'rival' });
+    if (specialLeft()) pool.push({ k: 'special' });
+    pool.push({ k: 'budget' });
+    r.shuffle(pool);
+    var count = s.seasonNo === 1 && s.classIdx === 0 ? 2 : 3;
+    list = list.concat(pool.slice(0, count - 1));
+    s.goals = { no: s.seasonNo, list: list, paid: false };
+    return s.goals;
+  }
+
+  // Defaults for new fields (old saves) and objectives for the running season.
+  function ensure(silent) {
+    var s = S(); if (!s) return;
+    if (!s.cr || typeof s.cr !== 'object') s.cr = {};
+    var c = s.cr;
+    if (typeof c.pp !== 'number') c.pp = 0;
+    if (typeof c.sp !== 'number') c.sp = 0;
+    if (!c.dw || typeof c.dw !== 'object') c.dw = {};
+    if (!c.reach || typeof c.reach !== 'object') { c.reach = {}; c.reach[s.classIdx] = s.classIdx === 0 ? 1 : s.seasonNo; }
+    if (!s.ach || typeof s.ach !== 'object' || Array.isArray(s.ach)) {
+      s.ach = {};
+      // An older career: everything it already earned is carried over quietly.
+      check({ type: 'state', silent: true });
+    }
+    if (!s.goals || typeof s.goals !== 'object' || s.goals.no !== s.seasonNo || !Array.isArray(s.goals.list)) startSeason();
+  }
+
+  function rewardOf(o) {
+    var d = OBJ[o.k];
+    return { money: Math.round(econ() * d.m), rep: d.rep, rp: d.rp };
+  }
+  function describe(o) {
+    switch (o.k) {
+      case 'pos': return o.n === 1 ? t('Win the team championship') : t('Finish the team championship in the top {0}', o.n);
+      case 'podiums': return o.n === 1 ? t('Score a podium finish') : t('Score {0} podium finishes', o.n);
+      case 'wins': return o.n === 1 ? t('Win a race') : t('Win {0} races', o.n);
+      case 'rival': var nm = S().nemesis; return t('Beat {0} in the season duel', nm ? nm.name : t('NEMESIS'));
+      case 'special': return t('Win a trophy in a special event');
+      default: return t('Keep the budget above zero at season end');
+    }
+  }
+
+  // Objectives with progress. sum (from seasonSummary) makes it final.
+  // Entry: { o, text, ic, cur, tgt, ok, reward, label? }.
+  function evaluate(fin) {
+    var s = S(); if (!s || !s.goals) return [];
+    var ss = seasonStats();
+    var pos = fin ? fin.teamPos : (function () { var p = 1; RCM.Game.sortedTeams().forEach(function (x, i) { if (x.isPlayer) p = i + 1; }); return p; })();
+    var h = RCM.Game.nemesisH2H();
+    return s.goals.list.map(function (o) {
+      var e = { o: o, k: o.k, ic: OBJ[o.k].ic, text: describe(o), tgt: o.n || 1, cur: 0, ok: false, reward: rewardOf(o) };
+      if (o.k === 'pos') { e.cur = pos; e.ok = pos <= o.n; e.sure = false; }
+      else if (o.k === 'podiums') { e.cur = ss.podiums; e.ok = ss.podiums >= o.n; }
+      else if (o.k === 'wins') { e.cur = ss.wins; e.ok = ss.wins >= o.n; }
+      else if (o.k === 'rival') { e.cur = h ? h.me : 0; e.them = h ? h.them : 0; e.ok = fin && fin.nemWon != null ? !!fin.nemWon : !!h && h.me > h.them; }
+      else if (o.k === 'special') { e.cur = Math.min(1, trophiesThisSeason()); e.ok = e.cur >= 1; }
+      else { e.cur = s.money; e.ok = s.money >= 0; }
+      // Counts that are already reached cannot be lost any more.
+      e.sure = e.ok && (o.k === 'podiums' || o.k === 'wins' || o.k === 'special');
+      return e;
+    });
+  }
+  // Pay out at season end. Returns { met, total, money, rep, rp } or null.
+  function settle(fin) {
+    var s = S(); if (!s || !s.goals || s.goals.paid) return null;
+    var list = evaluate(fin), met = 0, money = 0, rep = 0, rp = 0;
+    list.forEach(function (e) { if (e.ok) { met++; money += e.reward.money; rep += e.reward.rep; rp += e.reward.rp; } });
+    s.goals.paid = true;
+    if (met) {
+      s.money += money; s.rep = U.clamp(s.rep + rep, 0, 100);
+      if (s.rd) s.rd.rp = Math.round((s.rd.rp + rp) * 10) / 10;
+      RCM.Game.news(t('Board objectives: {0} of {1} met. Bonus {2}.', met, list.length, U.money(money)));
+    } else if (list.length) {
+      s.rep = U.clamp(s.rep - MISS_REP, 0, 100);
+      RCM.Game.news(t('Board objectives: none met. The board is disappointed.'));
+    }
+    s.goals.res = { met: met, total: list.length, money: money, rep: rep, rp: rp };
+    return s.goals.res;
+  }
+
+  // ---------- achievements ----------
+  function era(ci) { return RCM.Game.era(ci); }
+  function hist(s, fn) { return (s.history || []).some(fn); }
+  function race(c, fn) { return c && c.type === 'race' && c.rows.some(fn); }
+  function won(x) { return x.rr.pos === 1 && !x.rr.dnf; }
+  function onPodium(x) { return x.rr.pos <= 3 && !x.rr.dnf; }
+
+  // m = money (x class economy), rep = reputation. Hidden ones show as ???.
+  var ACH = [
+    { id: 'firstWin', ic: '&#129351;', name: 'Maiden Victory', desc: 'Win your first race.', rw: { m: 40 }, f: function (s) { return s.stats.wins >= 1; } },
+    { id: 'back', ic: '&#128640;', name: 'Comeback Kid', desc: 'Win a race from the back of the grid.', rw: { m: 60 }, f: function (s, c) {
+      return race(c, function (x) { return won(x) && c.special !== 'reverse' && x.rr.grid >= Math.max(5, Math.ceil(c.res.length * 0.6)); }); } },
+    { id: 'wetWin', ic: '&#127783;&#65039;', name: 'Splash and Dash', desc: 'Win a race in the wet.', rw: { m: 50 }, f: function (s, c) {
+      return race(c, function (x) { return won(x) && c.weather && c.weather !== 'dry'; }); } },
+    { id: 'oneTwo', ic: '&#127894;&#65039;', name: 'One-Two!', desc: 'Finish first and second with both cars.', rw: { m: 70 }, f: function (s, c) {
+      return c && c.type === 'race' && c.rows.length === 2 && c.rows.every(function (x) { return x.rr.pos <= 2 && !x.rr.dnf; }); } },
+    { id: 'doublePodium', ic: '&#127881;', name: 'Double Podium', desc: 'Put both cars on the podium in one race.', rw: { rep: 1 }, f: function (s, c) {
+      return c && c.type === 'race' && c.rows.length === 2 && c.rows.every(onPodium); } },
+    { id: 'fastest', ic: '&#9201;&#65039;', name: 'Purple Sector', desc: 'Set the fastest lap of a race.', f: function (s, c) {
+      return race(c, function (x) { return x.rr.fastest && !x.rr.dnf; }); } },
+    { id: 'overtakes', ic: '&#128168;', name: 'Overtaking Machine', desc: 'Make 8 overtakes with one car in a single race.', rw: { m: 40 }, f: function (s, c) {
+      return race(c, function (x) { return (x.rr.overtakes || 0) >= 8; }); } },
+    { id: 'safety', ic: '&#128678;', name: 'Cool Under Yellow', desc: 'Win a race with two safety car phases.', hidden: true, rw: { rep: 1 }, f: function (s, c) {
+      return race(c, function (x) { return won(x) && c.sc >= 2; }); } },
+    { id: 'sling', ic: '&#127919;', name: 'Slingshot Artist', desc: 'Use 5 slingshots in one race you drive yourself.', rw: { m: 50 }, f: function (s, c) {
+      return race(c, function (x) { return x.manual && x.sling >= 5; }); } },
+    { id: 'driveWin', ic: '&#127918;', name: 'Hands on the Wheel', desc: 'Win a race you drive yourself.', rw: { m: 80 }, f: function (s, c) {
+      return race(c, function (x) { return x.manual && won(x); }); } },
+    { id: 'pitPerfect', ic: '&#128295;', name: 'Perfect Stop', desc: 'Hit the green zone in the pit stop mini game.', f: function (s, c) {
+      return race(c, function (x) { return x.manual && x.pp >= 1; }); } },
+    { id: 'pitTen', ic: '&#129668;', name: 'Pit Wizard', desc: 'Make 10 perfect pit stops in the mini game.', rw: { m: 60 }, f: function (s) { return s.cr.pp >= 10; } },
+    { id: 'races10', ic: '&#127937;', name: 'Regular', desc: 'Complete 10 races.', f: function (s) { return s.stats.races >= 10; } },
+    { id: 'races50', ic: '&#127937;', name: 'Veteran', desc: 'Complete 50 races.', rw: { m: 60 }, f: function (s) { return s.stats.races >= 50; } },
+    { id: 'races100', ic: '&#127937;', name: 'Centurion', desc: 'Complete 100 races.', rw: { m: 120 }, f: function (s) { return s.stats.races >= 100; } },
+    { id: 'wins10', ic: '&#127941;', name: 'Winning Habit', desc: 'Win 10 races.', rw: { m: 80 }, f: function (s) { return s.stats.wins >= 10; } },
+    { id: 'titleEarly', ic: '&#127942;', name: 'Local Hero', desc: 'Win a team championship in the first four classes.', rw: { m: 80 }, f: function (s) {
+      return hist(s, function (h) { return h.teamPos === 1 && era(h.classIdx) === 'early'; }); } },
+    { id: 'titleMid', ic: '&#127942;', name: 'Road Champion', desc: 'Win a team championship in classes 5 to 12.', rw: { m: 100 }, f: function (s) {
+      return hist(s, function (h) { return h.teamPos === 1 && era(h.classIdx) === 'mid'; }); } },
+    { id: 'titleFuture', ic: '&#127942;', name: 'Champion of Tomorrow', desc: 'Win a team championship in classes 13 to 17.', rw: { m: 120 }, f: function (s, c) {
+      return !!(c && c.legend) || hist(s, function (h) { return h.teamPos === 1 && era(h.classIdx) === 'future'; }); } },
+    { id: 'legend', ic: '&#11088;', name: 'Living Legend', desc: 'Win the Ultimate League.', hidden: true, f: function (s, c) {
+      return !!(c && c.legend) || hist(s, function (h) { return h.teamPos === 1 && h.classIdx === D.CLASSES.length - 1; }); } },
+    { id: 'cleanSeason', ic: '&#129532;', name: 'Clean Sheet', desc: 'Finish a season without a single DNF.', rw: { m: 70 }, f: function (s, c) {
+      return !!(c && c.type === 'season' && c.ss.races >= 3 && c.ss.dnf === 0); } },
+    { id: 'perfectSeason', ic: '&#128175;', name: 'Perfect Season', desc: 'Win every championship race of a season.', hidden: true, rw: { rep: 3 }, f: function (s, c) {
+      return !!(c && c.type === 'season' && c.ss.total >= 4 && c.ss.raceWins === c.ss.total); } },
+    { id: 'promo1', ic: '&#11014;&#65039;', name: 'Moving Up', desc: 'Get promoted to the next class.', rw: { m: 40 }, f: function (s) { return s.stats.promotions >= 1; } },
+    { id: 'promo5', ic: '&#128640;', name: 'Rising Star', desc: 'Get promoted 5 times.', rw: { m: 100 }, f: function (s) { return s.stats.promotions >= 5; } },
+    { id: 'rival1', ic: '&#9876;&#65039;', name: 'Rival Beaten', desc: 'Win a season duel against your nemesis.', rw: { rep: 1 }, f: function (s) { return !!s.nemesis && s.nemesis.seasonsWon >= 1; } },
+    { id: 'rival3', ic: '&#128481;&#65039;', name: 'Nemesis Crusher', desc: 'Win 3 season duels against your nemesis.', rw: { rep: 2 }, f: function (s) { return !!s.nemesis && s.nemesis.seasonsWon >= 3; } },
+    { id: 'spAny', ic: '&#127917;', name: 'Special Guest', desc: 'Win a trophy at a special event.', rw: { m: 40 }, f: function (s) { return (s.trophies || []).length >= 1; } },
+    { id: 'spWin', ic: '&#129351;', name: 'Gold Standard', desc: 'Win a special event.', rw: { m: 70 }, f: function (s) { return (s.trophies || []).some(function (x) { return x.pos === 1; }); } },
+    { id: 'spAll', ic: '&#127775;', name: 'Grand Slam', desc: 'Win every type of special event.', rw: { m: 150 }, f: function (s) {
+      return D.SPECIALS.every(function (sp) { return (s.trophies || []).some(function (x) { return x.id === sp.id && x.pos === 1; }); }); } },
+    { id: 'ttRecord', ic: '&#9201;&#65039;', name: 'Lap Hunter', desc: 'Set a best lap in a time trial.', f: function (s) { return Object.keys(s.tt || {}).length >= 1; } },
+    { id: 'facMax', ic: '&#127959;&#65039;', name: 'Fully Loaded', desc: 'Build a facility to its maximum level.', rw: { rep: 2 }, f: function (s) {
+      for (var k in s.fac) if (s.fac[k] >= D.FACILITY_MAX) return true; return false; } },
+    { id: 'sponsor10', ic: '&#129309;', name: 'Sponsor Magnet', desc: 'Sign 10 sponsor deals.', rw: { m: 50 }, f: function (s) { return s.cr.sp >= 10; } },
+    { id: 'traitDiva', ic: '&#128133;', name: 'Diva Wrangler', desc: 'Have a Diva in your driver seat.', hidden: true, f: function (s) {
+      return s.drivers.some(function (d) { return RCM.Game.hasTrait(d, 'diva'); }); } },
+    { id: 'millionaire', ic: '&#128181;', name: 'Millionaire', desc: 'Have $1,000,000 in the bank.', rw: { rep: 2 }, f: function (s) { return s.money >= 1000000; } }
+  ];
+  function achDef(id) { for (var i = 0; i < ACH.length; i++) if (ACH[i].id === id) return ACH[i]; return null; }
+
+  function rewardOfAch(a) {
+    var r = a.rw || {};
+    return { money: r.m ? Math.round(econ() * r.m) : 0, rep: r.rep || 0 };
+  }
+
+  // The one central check. ctx.type: 'race' | 'season' | 'tt' | 'buy' | 'state'.
+  // Returns the ids unlocked by this call.
+  function check(ctx) {
+    var s = S(); if (!s || !s.ach) return [];
+    ctx = ctx || {};
+    if (!s.cr) ensure();
+    var got = [];
+    ACH.forEach(function (a) {
+      if (s.ach[a.id]) return;
+      var ok = false;
+      try { ok = !!a.f(s, ctx); } catch (e) { ok = false; }
+      if (!ok) return;
+      s.ach[a.id] = { y: s.year, n: s.seasonNo };
+      got.push(a.id);
+      if (ctx.silent) return;
+      var rw = rewardOfAch(a);
+      if (rw.money) s.money += rw.money;
+      if (rw.rep) s.rep = U.clamp(s.rep + rw.rep, 0, 100);
+      queue.push({ id: a.id, money: rw.money, rep: rw.rep });
+      RCM.Game.news(t('Achievement unlocked: {0}', t(a.name)));
+    });
+    if (got.length) hallAch(got);
+    return got;
+  }
+  function takeNew() { var q = queue; queue = []; return q; }
+
+  // ---------- game hooks ----------
+  function onRace(res, rs, report) {
+    var s = S(); if (!s) return;
+    ensure();
+    var rows = res.filter(function (r) { return r.isPlayer; }).map(function (r) {
+      var car = null;
+      if (rs && rs.cars) rs.cars.forEach(function (c) { if (c.id === r.id) car = c; });
+      return { rr: r, manual: !!(car && car.e && car.e.manual), sling: (car && car.slingHit) || 0, pp: (car && car.pitPerfect) || 0 };
+    });
+    rows.forEach(function (x) {
+      if (won(x)) {
+        var d = s.cr.dw[x.rr.id] || (s.cr.dw[x.rr.id] = { n: x.rr.name, w: 0 });
+        d.w++; d.n = x.rr.name;
+      }
+      if (x.manual) s.cr.pp += x.pp;
+    });
+    var ev = s.calendar[s.raceIdx] || {};
+    check({ type: 'race', res: res, rows: rows, report: report, weather: rs && rs.weather ? rs.weather.type : 'dry', sc: (rs && rs.scCount) || 0, special: ev.special || null });
+  }
+  function onSeasonEnd(sum) { check({ type: 'season', sum: sum, ss: seasonStats() }); }
+  function onLegend(sum) { check({ type: 'season', legend: true, sum: sum, ss: seasonStats() }); }
+  function onSponsor() { var s = S(); if (!s) return; ensure(); s.cr.sp++; check({ type: 'buy' }); }
+  function onReach() { var s = S(); if (!s) return; ensure(); s.cr.reach[s.classIdx] = s.seasonNo; }
+
+  // ---------- hall of fame (stored with the legacy data) ----------
+  function normHall(h) {
+    h = h && typeof h === 'object' ? h : {};
+    if (!Array.isArray(h.careers)) h.careers = [];
+    if (typeof h.races !== 'number') h.races = 0;
+    if (!h.ach || typeof h.ach !== 'object') h.ach = {};
+    if (!h.best || typeof h.best !== 'object') h.best = {};
+    if (!h.climb || typeof h.climb !== 'object') h.climb = {};
+    return h;
+  }
+  function hall() { return normHall(RCM.Game.loadLegacy().hall); }
+  function writeHall(h) { var l = RCM.Game.loadLegacy(); l.hall = h; RCM.Game.saveLegacy(l); }
+  function hallAch(ids) {
+    var h = hall();
+    ids.forEach(function (id) { h.ach[id] = 1; });
+    writeHall(h);
+  }
+  // Add a finished career (a game state object) to the hall of fame.
+  // how: 'legend' (state is still in its last season) or 'quit'.
+  function recordCareer(st, how) {
+    if (!st || !st.team || (st.seasonNo || 1) < 2) return null;
+    var h = hall(), legend = how === 'legend';
+    var titles = (st.stats && st.stats.titles) || 0, hi = st.classIdx || 0, i;
+    (st.history || []).forEach(function (x) { if (x.classIdx > hi) hi = x.classIdx; });
+    if (legend) titles++;
+    var seasons = legend ? st.seasonNo : Math.max(1, st.seasonNo - 1);
+    var bd = null, dw = (st.cr && st.cr.dw) || {};
+    for (var id in dw) if (!bd || dw[id].w > bd.wins) bd = { name: dw[id].n, wins: dw[id].w };
+    (st.drivers || []).forEach(function (d) { if (d && (!bd || d.wins > bd.wins)) bd = { name: d.name, wins: d.wins || 0 }; });
+    var e = {
+      id: st.created || Date.now(), team: st.team.name, seasons: seasons, cls: hi, titles: titles,
+      wins: (st.stats && st.stats.wins) || 0, races: (st.stats && st.stats.races) || 0, legend: legend, best: bd, year: st.year
+    };
+    var had = false;
+    for (i = 0; i < h.careers.length; i++) if (h.careers[i].id === e.id) { h.careers[i] = e; had = true; }
+    if (!had) { h.careers.push(e); h.races += e.races; }
+    if (h.careers.length > 30) h.careers = h.careers.slice(-30);
+    if (!h.best.wins || e.wins > h.best.wins.v) h.best.wins = { v: e.wins, team: e.team };
+    if (!h.best.titles || e.titles > h.best.titles.v) h.best.titles = { v: e.titles, team: e.team };
+    var reach = (st.cr && st.cr.reach) || {};
+    for (var ci in reach) {
+      var n = reach[ci], cur = h.climb[ci];
+      if (typeof n === 'number' && (!cur || n < cur.s)) h.climb[ci] = { s: n, team: e.team };
+    }
+    // The finished career's unlocked achievements count towards the all-time total.
+    for (var aid in (st.ach || {})) h.ach[aid] = 1;
+    writeHall(h);
+    return e;
+  }
+  function hallView() {
+    var h = hall();
+    return { careers: h.careers.slice().reverse(), races: h.races, best: h.best, climb: h.climb, achAll: Object.keys(h.ach).filter(achDef).length, total: ACH.length };
+  }
+
+  return {
+    ACH: ACH, OBJ: OBJ, achDef: achDef, rewardOfAch: rewardOfAch,
+    startSeason: startSeason, ensure: ensure, evaluate: evaluate, settle: settle, describe: describe, seasonStats: seasonStats,
+    check: check, takeNew: takeNew, onRace: onRace, onSeasonEnd: onSeasonEnd, onLegend: onLegend, onSponsor: onSponsor, onReach: onReach,
+    recordCareer: recordCareer, hallView: hallView, hall: hall, MISS_REP: MISS_REP
   };
 })();
 
@@ -8587,7 +9064,7 @@ RCM.UI = (function () {
 
   function renderTop() {
     const s = S();
-    if (!s || ['title', 'newgame', 'legacy', 'race'].includes(current)) { topbar.style.display = 'none'; tabsEl.style.display = 'none'; return; }
+    if (!s || ['title', 'newgame', 'legacy', 'hall', 'race'].includes(current)) { topbar.style.display = 'none'; tabsEl.style.display = 'none'; return; }
     topbar.style.display = '';
     tabsEl.style.display = ['prerace', 'quali', 'strategy', 'results'].includes(current) ? 'none' : '';
     const c = G.cls();
@@ -8614,6 +9091,7 @@ RCM.UI = (function () {
     screenEl.innerHTML = fn();
     postRender(screenEl);
     if (current === 'title') titleAnim();
+    drainAch();
   }
 
   // Banner for special events (no points, bigger prizes, trophies).
@@ -8702,6 +9180,7 @@ RCM.UI = (function () {
   SCREENS.title = function () {
     const has = G.hasSave();
     const leg = G.loadLegacy();
+    const hv = RCM.Goals.hallView();
     return `
       <div class="title">
         <div class="lang-switch">
@@ -8716,6 +9195,7 @@ RCM.UI = (function () {
           ${has ? `<button class="btn big" data-act="continue">${T('CONTINUE')}</button>` : ''}
           <button class="btn big ${has ? 'alt' : ''}" data-act="goNew">${T('NEW CAREER')}</button>
           ${leg.points > 0 || leg.legends > 0 ? `<button class="btn alt" data-act="goLegacy">${T('LEGACY ({0} pts)', leg.points)}</button>` : ''}
+          ${hv.careers.length || hv.achAll ? `<button class="btn alt" data-act="goHall">&#127942; ${T('HALL OF FAME')}</button>` : ''}
           <button class="btn alt" data-act="help">${T('HOW TO PLAY')}</button>
           <button class="btn alt" data-act="settings">${T('SETTINGS')}</button>
         </div>
@@ -8866,6 +9346,7 @@ RCM.UI = (function () {
         <span class="grow">${pj ? T('Projects (races left): {0}', pj) : `<span class="muted">${T('No development project running')}</span>`}</span>
         <span class="rs-chip">${Math.floor(s.rd.rp)} RP</span></div>`;
     }
+    html += goalsCard();
     html += rivalCard();
     const teams = G.sortedTeams();
     const myPos = teams.findIndex((t) => t.isPlayer) + 1;
@@ -9200,7 +9681,7 @@ RCM.UI = (function () {
 
   SCREENS.season = function () {
     const s = S();
-    const tabs = [['standings', T('STANDINGS')], ['calendar', T('CALENDAR')], ['ladder', T('LADDER')], ['history', T('HISTORY')]];
+    const tabs = [['standings', T('STANDINGS')], ['calendar', T('CALENDAR')], ['ladder', T('LADDER')], ['history', T('HISTORY')], ['cabinet', T('TROPHIES')]];
     let html = subBar('season', tabs);
     const tab = sub.season;
     if (tab === 'calendar') {
@@ -9238,15 +9719,16 @@ RCM.UI = (function () {
           <div class="lad-info"><b>${i + 1}. ${k.name}</b>${i === s.classIdx + 1 ? `<div class="muted xs">${T(k.desc)}</div>` : ''}${i === s.classIdx + 1 ? `<div class="xs muted">${ruleTags(k)}</div>` : ''}</div>
           <div class="lad-st">${st === 'done' ? '&#10003;' : st === 'cur' ? '&#9654;' : '&#128274;'}</div></div>`;
       }).join('') + '</div>';
+    } else if (tab === 'cabinet') {
+      html += cabinetHtml();
     } else {
       html += `<div class="card"><h3>${icon('flag', 'h')}${T('CAREER STATS')}</h3><div class="kv5">
         <div><b>${s.stats.races}</b><span>${T('Races')}</span></div><div><b>${s.stats.wins}</b><span>${T('Wins')}</span></div>
         <div><b>${s.stats.podiums}</b><span>${T('Podiums')}</span></div><div><b>${s.stats.titles}</b><span>${T('Team titles')}</span></div>
         <div><b>${s.stats.promotions}</b><span>${T('Promotions')}</span></div></div></div>`;
-      html += trophyCabinet();
       if (!s.history.length) html += `<div class="card muted xs">${T('No completed seasons yet.')}</div>`;
       html += s.history.slice().reverse().map((h) => `<div class="card hist"><b>${h.year}</b> ${D.CLASSES[h.classIdx].name}
-        <div class="xs">${T('Team: {0} ({1} pts)', ord(h.teamPos), h.pts)}${h.teamPos === 1 ? ' &#127942;' : ''} &middot; ${T('Driver champion: {0}', esc(h.champName))}${h.driverChamp ? ' &#11088;' : ''}</div></div>`).join('');
+        <div class="xs">${T('Team: {0} ({1} pts)', ord(h.teamPos), h.pts)}${h.teamPos === 1 ? ' &#127942;' : ''} &middot; ${T('Driver champion: {0}', esc(h.champName))}${h.driverChamp ? ' &#11088;' : ''}${h.goals ? ' &middot; &#127919; ' + h.goals.met + '/' + h.goals.total : ''}</div></div>`).join('');
     }
     return html;
   };
@@ -9255,11 +9737,116 @@ RCM.UI = (function () {
     const c = D.CLASSES[ci];
     return `<div class="card class-banner" style="background-image:linear-gradient(180deg,rgba(10,10,18,0) 30%,rgba(10,10,18,0.92)),url(${eraArt(ci)})"><div class="cb-text"><span class="xs">${T('Class {0} of {1}', ci + 1, D.CLASSES.length)}</span><b>${c.name}</b><span class="xs">${T(c.desc)}</span><span class="xs muted">${ruleTags(c)}</span></div></div>`;
   }
-  function trophyCabinet() {
-    const won = S().history.filter((h) => h.teamPos <= 3);
-    return `<div class="card cabinet"><h3>${icon('season', 'h')}${T('TROPHY CABINET')}</h3>${won.length
-      ? `<div class="shelf">${won.map((h) => `<div class="tro">${trophyImg(trophyFor(h.teamPos, h.classIdx))}<span>${h.year}</span><span class="muted">${D.CLASSES[h.classIdx].short}</span></div>`).join('')}</div>`
-      : `<div class="shelf empty">${[0, 1, 2].map((k) => trophyImg(k, 'ghost')).join('')}</div><div class="muted xs center">${T('Finish in the top 3 of a season to win a trophy.')}</div>`}</div>`;
+  // ---------- goals, achievements, trophy cabinet, hall of fame ----------
+  // Achievement banners queue up (several unlocks never overlap) and wait
+  // while a race is running.
+  let achQ = [], achBusy = false, achEl = null;
+  function drainAch() {
+    if (current === 'race' || !RCM.Goals) return;
+    RCM.Goals.takeNew().forEach((x) => achQ.push(x));
+    if (!achBusy && achQ.length) nextAch();
+  }
+  function rewardText(r) {
+    const out = [];
+    if (r.money) out.push('+' + money(r.money));
+    if (r.rep) out.push(T('+{0} reputation', r.rep));
+    return out.join(' · ');
+  }
+  function nextAch() {
+    const x = achQ.shift();
+    if (!x) { achBusy = false; if (achEl) achEl.classList.remove('show'); return; }
+    achBusy = true;
+    const a = RCM.Goals.achDef(x.id);
+    if (!achEl) { achEl = document.createElement('div'); achEl.className = 'ach-banner'; document.body.appendChild(achEl); }
+    achEl.innerHTML = `<span class="ab-ic">${a.ic}</span><div class="ab-tx"><span class="xs">${T('ACHIEVEMENT UNLOCKED')}</span><b>${T(a.name)}</b><span class="xs">${T(a.desc)}</span>${x.money || x.rep ? `<span class="xs pos">${rewardText(x)}</span>` : ''}</div>`;
+    achEl.classList.add('show');
+    A.sfx('coin');
+    setTimeout(() => { achEl.classList.remove('show'); setTimeout(nextAch, 400); }, 2800);
+  }
+
+  function goalProg(e) {
+    if (e.k === 'pos') return ord(e.cur);
+    if (e.k === 'rival') return e.cur + ':' + e.them;
+    if (e.k === 'budget') return money(e.cur);
+    return e.cur + '/' + e.tgt;
+  }
+  function goalsCard() {
+    const s = S();
+    if (!s.goals) return '';
+    const list = RCM.Goals.evaluate();
+    const ach = Object.keys(s.ach || {}).length, tot = RCM.Goals.ACH.length;
+    return `<div class="card goals-card"><div class="card-head"><h3>${T('BOARD OBJECTIVES')}</h3>
+      <button class="link" data-act="goSub" data-tab="season" data-k="cabinet">&#127942; ${ach}/${tot} &#9654;</button></div>
+      <ul class="goals">${list.map((e) => `<li class="${e.ok ? 'ok' : ''} ${e.sure ? 'sure' : ''}"><span class="gi">${e.ic}</span><span class="gt">${e.text}</span><b class="gp">${e.ok ? '&#10003; ' : ''}${goalProg(e)}</b></li>`).join('')}</ul>
+      <div class="muted xs">${T('Met objectives pay money, reputation and research points at season end. Missing all of them costs reputation.')}</div></div>`;
+  }
+
+  function achCell(a, s) {
+    const got = s.ach && s.ach[a.id];
+    const hid = a.hidden && !got;
+    return `<button class="ach ${got ? 'got' : 'lock'}" data-act="achInfo" data-id="${a.id}"><span class="ai">${hid ? '&#10067;' : a.ic}</span><span class="an">${hid ? '???' : T(a.name)}</span></button>`;
+  }
+  function hallHtml(extraRaces) {
+    const h = RCM.Goals.hallView();
+    const cn = (ci) => D.CLASSES[Math.min(ci, D.CLASSES.length - 1)].name;
+    const cis = Object.keys(h.climb).map(Number).filter((ci) => ci > 0).sort((a, b) => b - a).slice(0, 3);
+    const rec = (k, v) => `<div class="fin"><span>${k}</span><b>${v}</b></div>`;
+    let html = `<div class="card hof"><h3>${T('HALL OF FAME')}</h3>
+      ${rec(T('Most wins in a career'), h.best.wins ? h.best.wins.v + ' <span class="muted xs">' + esc(h.best.wins.team) + '</span>' : '-')}
+      ${rec(T('Most titles in a career'), h.best.titles ? h.best.titles.v + ' <span class="muted xs">' + esc(h.best.titles.team) + '</span>' : '-')}
+      ${cis.map((ci) => rec(T('Fastest climb to {0}', cn(ci)), plural(h.climb[ci].s, '{0} season', '{0} seasons') + ' <span class="muted xs">' + esc(h.climb[ci].team) + '</span>')).join('')}
+      ${rec(T('Races over all careers'), h.races + (extraRaces || 0))}
+      ${rec(T('Achievements unlocked (all careers)'), h.achAll + '/' + h.total)}</div>`;
+    if (!h.careers.length) html += `<div class="card muted xs center">${T('No finished careers yet. Become a Legend or start a new career to fill the hall of fame.')}</div>`;
+    html += h.careers.map((c) => `<div class="card hof-row ${c.legend ? 'legend' : ''}">
+      <div class="hof-top"><b>${esc(c.team)}</b><span class="hof-tag">${c.legend ? T('LEGEND') : T('ABANDONED')}</span></div>
+      <div class="xs">${plural(c.seasons, '{0} season', '{0} seasons')} &middot; ${T('highest class: {0}', cn(c.cls))}</div>
+      <div class="hof-stats"><span>&#127942; ${c.titles}</span><span>&#129351; ${c.wins}</span><span>&#127937; ${c.races}</span></div>
+      ${c.best ? `<div class="xs muted">${T('Best driver: {0} ({1} wins)', esc(c.best.name), c.best.wins)}</div>` : ''}</div>`).join('');
+    return html;
+  }
+  SCREENS.hall = function () {
+    return `<div class="panel hall-panel">${hallHtml(0)}<button class="btn alt" data-act="goTitle">${T('BACK')}</button></div>`;
+  };
+
+  function cabinetHtml() {
+    const s = S();
+    const tro = (inner, lab, sub) => `<div class="tro">${inner}<span>${lab}</span><span class="muted">${sub}</span></div>`;
+    const row = (items, emptyHtml) => `<div class="cab-row ${items.length ? '' : 'empty'}">${items.length ? items.join('') : emptyHtml}</div>`;
+    const plate = (txt, n) => `<div class="plate"><span>${txt}</span>${n != null ? `<b>${n}</b>` : ''}</div>`;
+    const top = s.history.filter((h) => h.teamPos <= 3);
+    const titles = s.history.filter((h) => h.teamPos === 1).length;
+    let html = `<div class="card cabinet vitrine"><h3>${T('TROPHY CABINET')}</h3>`;
+    html += plate(T('Championships'), titles) + row(
+      top.map((h) => tro(trophyImg(trophyFor(h.teamPos, h.classIdx)), h.year, D.CLASSES[h.classIdx].short)),
+      [0, 1, 2].map((k) => trophyImg(k, 'ghost')).join('') + `<div class="muted xs center grow">${T('Finish in the top 3 of a season to win a trophy.')}</div>`);
+    const tr = (s.trophies || []).slice().sort((a, b) => a.pos - b.pos || b.year - a.year);
+    html += plate(T('Special events'), tr.length) + row(
+      tr.map((x) => {
+        const sp = D.SPECIALS.find((y) => y.id === x.id) || { icon: '&#127942;', name: '' };
+        return `<div class="tro" title="${esc(T(sp.name))}"><span class="sp-cup">${sp.icon}<i class="medal m${x.pos}">${x.pos === 1 ? '&#129351;' : x.pos === 2 ? '&#129352;' : '&#129353;'}</i></span><span>${x.year}</span><span class="muted">${D.CLASSES[x.classIdx] ? D.CLASSES[x.classIdx].short : ''}</span></div>`;
+      }),
+      `<div class="muted xs center grow">${T('Finish on the podium of a special event.')}</div>`);
+    const N = s.nemesis, won = N ? N.seasonsWon : 0;
+    const duel = [];
+    for (let i = 0; i < Math.min(won, 10); i++) duel.push(`<div class="tro"><span class="sp-cup">&#9876;&#65039;</span></div>`);
+    html += plate(T('Rival seasons won'), won) + row(duel, `<div class="muted xs center grow">${N ? T('Beat {0} over a whole season.', esc(N.name)) : '-'}</div>`);
+    const recs = Object.keys(s.tt || {}).filter((k) => s.tt[k] && typeof s.tt[k].best === 'number').sort((a, b) => (s.tt[b].at || 0) - (s.tt[a].at || 0)).slice(0, 8);
+    html += plate(T('Time trial records'), Object.keys(s.tt || {}).length);
+    html += recs.length ? `<div class="cab-tt">${recs.map((k) => {
+      const [ci, ti] = k.split(':').map(Number);
+      let nm = '';
+      try { nm = RCM.Track.get(ci, ti).name; } catch (e) { nm = '#' + ti; }
+      return `<div class="tt-rec"><span class="muted xs">${D.CLASSES[ci] ? D.CLASSES[ci].short : ''}</span><span class="n">${esc(nm)}</span><b>${U.time(s.tt[k].best * RCM.Sim.DISPLAY_FACTOR)}</b></div>`;
+    }).join('')}</div>` : `<div class="cab-row empty"><div class="muted xs center grow">${T('Set a best lap in a time trial.')}</div></div>`;
+    html += '</div>';
+
+    const A_ = RCM.Goals.ACH, got = A_.filter((a) => s.ach && s.ach[a.id]).length;
+    const hv = RCM.Goals.hallView();
+    html += `<div class="card"><h3>${T('ACHIEVEMENTS')} <span class="muted xs">${got}/${A_.length} &middot; ${T('all careers: {0}', hv.achAll)}</span></h3>
+      <div class="ach-grid">${A_.map((a) => achCell(a, s)).join('')}</div></div>`;
+    html += hallHtml(s.stats.races);
+    return html;
   }
 
   // ---------- race weekend ----------
@@ -9563,6 +10150,13 @@ RCM.UI = (function () {
       const nm = sum.nemesis;
       html += `<div class="fin"><span>&#9876;&#65039; ${T('vs. {0}', esc(nm.name))} (${nm.me} : ${nm.them})</span>${nm.won ? `<span class="pos">${T('Board bonus +{0}', money(nm.bonus))}</span>` : `<span class="neg">${T('Lost')}</span>`}</div>`;
     }
+    if (sum.goals && sum.goals.length) {
+      const met = sum.goals.filter((e) => e.ok), pay = { money: 0, rep: 0, rp: 0 };
+      met.forEach((e) => { pay.money += e.reward.money; pay.rep += e.reward.rep; pay.rp += e.reward.rp; });
+      html += `<div class="se-goals"><div class="xs muted center">${T('BOARD OBJECTIVES')} &middot; ${met.length}/${sum.goals.length}</div>
+        ${sum.goals.map((e) => `<div class="gl-row ${e.ok ? 'ok' : 'miss'}"><span class="gi">${e.ok ? '&#9989;' : '&#10060;'}</span><span class="gt">${e.text}</span><b class="gp">${goalProg(e)}</b></div>`).join('')}
+        <div class="xs center ${met.length ? 'pos' : 'neg'}">${met.length ? T('Board reward: {0}', rewardText(pay) + (pay.rp ? ' · ' + T('+{0} research points', pay.rp) : '')) : T('No objective met: -{0} reputation.', RCM.Goals.MISS_REP)}</div></div>`;
+    }
     if (sum.legend) {
       html += `<div class="legend-box">&#127942; ${T('ULTIMATE CHAMPIONS!')} &#127942;<br>${T('You took a soapbox team all the way to the top of the galaxy.')}</div>
         <p class="center">${T('Become a <b>Legend</b> to restart with <b>{0} legacy points</b> for permanent bonuses, or keep defending your crown.', sum.legacyPoints)}</p>
@@ -9621,6 +10215,17 @@ RCM.UI = (function () {
     },
     goTitle: () => { A.sfx('back'); show('title'); },
     goLegacy: () => { A.sfx('click'); show('legacy'); },
+    goHall: () => { A.sfx('click'); show('hall'); },
+    achInfo: (el) => {
+      A.sfx('click');
+      const a = RCM.Goals.achDef(el.dataset.id), s = S(), got = s.ach && s.ach[a.id], hid = a.hidden && !got;
+      const rw = RCM.Goals.rewardOfAch(a), rt = rewardText(rw);
+      modal(`<h2>${hid ? '???' : T(a.name)}</h2><div class="ach-big ${got ? 'got' : 'lock'}">${hid ? '&#10067;' : a.ic}</div>
+        <p class="center">${hid ? T('A hidden achievement. Keep racing to find out!') : T(a.desc)}</p>
+        ${got ? `<p class="center pos">${T('Unlocked in {0}, season {1}.', got.y, got.n)}</p>` : `<p class="center muted">${T('Not unlocked yet.')}</p>`}
+        ${rt && !hid ? `<p class="center xs muted">${T('Reward: {0}', rt)}</p>` : ''}
+        <button class="btn" data-act="closeModal">${T('OK')}</button>`, 'ask');
+    },
     pickColor: (el) => {
       A.sfx('click');
       const inp = document.getElementById('teamName'); if (inp) newName = inp.value;

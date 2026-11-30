@@ -72,3 +72,9 @@ Test: `node tools/drivetest.js out`.
 - Alte Spielstände bekommen beim Laden Charakterzüge (fest aus der Fahrer-ID abgeleitet) und einen Erzrivalen.
 
 Test: `node tools/rivaltest.js out`.
+
+## Neu: Vorstandsziele, Erfolge, Pokalvitrine und Ruhmeshalle
+- **Vorstandsziele:** Zu Saisonbeginn setzt der Vorstand 2–3 Ziele, passend zur Stärke deines Teams (Teammeisterschaft unter den Top N, Podien, Siege, Rivalen schlagen, Pokal bei einem Sonderevent, Budget im Plus). Fortschritt als Karte im HQ, Bilanz mit Haken/Kreuz in der Saisonbilanz. Erreichte Ziele zahlen am Saisonende etwas Geld, Ruf und Forschungspunkte; wer alle verfehlt, verliert etwas Ruf. Alte Spielstände bekommen die Ziele für die laufende Saison beim Laden.
+- **Erfolge:** 34 Erfolge (4 versteckt), geprüft nach jedem Rennen, am Saisonende und bei Käufen; kleine einmalige Belohnungen. Freischaltungen erscheinen als Banner (nacheinander, nie während des Rennens). Alles aus einer alten Karriere wird beim Laden still übernommen.
+- **Pokalvitrine:** SAISON → POKALE mit Regalen für Meisterschaften, Sonderevent-Pokale (Gold/Silber/Bronze), gewonnene Rivalen-Saisons, Zeitfahr-Rekorde und das Erfolge-Raster (gesperrte grau, versteckte als „???“).
+- **Ruhmeshalle:** Wird mit dem Vermächtnis gespeichert (übersteht neue Karrieren und „Legende werden“, ist im Backup-Code enthalten). Pro beendeter Karriere (Legende oder durch eine neue Karriere abgebrochen, ab Saison 2): Team, Saisons, höchste Klasse, Titel, Siege, bester Fahrer; dazu Rekorde über alle Karrieren. Erreichbar über den Titelbildschirm und die Pokalvitrine.

@@ -6,6 +6,9 @@ RCM.Game = (function () {
   var S = null; // current state
   var t = function () { return RCM.t.apply(null, arguments); };
 
+  // Goals, achievements and hall of fame live in RCM.Goals (loaded after this file).
+  function goals(fn, a, b, c) { return RCM.Goals ? RCM.Goals[fn](a, b, c) : null; }
+
   function cls() { return D.CLASSES[S.classIdx]; }
   function econ(ci) { return D.CLASSES[ci == null ? S.classIdx : ci].econ; }
   function era(ci) { return ci <= 3 ? 'early' : ci <= 11 ? 'mid' : 'future'; }
@@ -359,6 +362,8 @@ RCM.Game = (function () {
 
   // ---------- new game ----------
   function newGame(opts) {
+    // Starting over abandons the running career: it goes into the hall of fame.
+    try { var old = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (old) goals('recordCareer', old, 'quit'); } catch (e) { /* ignore */ }
     var legacy = loadLegacy();
     var r = U.rng();
     var perks = legacy.perks || {};
@@ -375,7 +380,7 @@ RCM.Game = (function () {
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
       legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0,
-      tt: {}, nemesis: null
+      tt: {}, nemesis: null, ach: {}, cr: { pp: 0, sp: 0, dw: {}, reach: { 0: 1 } }
     };
     var hf = perks.facility || 0;
     for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf * 4);
@@ -390,6 +395,7 @@ RCM.Game = (function () {
     setupClass(r, true);
     news(t('Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.', S.team.name, c.name));
     assignNemesis();
+    goals('ensure');
     save();
     return S;
   }
@@ -775,6 +781,7 @@ RCM.Game = (function () {
     if (S.money < c) return t('Not enough money.');
     S.money -= c; S.fac[id]++;
     news(t('{0} upgraded to level {1}.', t(D.FACILITIES.filter(function (f) { return f.id === id; })[0].name), S.fac[id]));
+    goals('check', { type: 'buy' });
     save(); return null;
   }
 
@@ -804,6 +811,7 @@ RCM.Game = (function () {
     delete d.free; delete d.formerTeam;
     S.drivers[seat] = d;
     news(t('{0} signs for {1}!', d.first + ' ' + d.last, S.team.name));
+    goals('check', { type: 'buy' });
     save(); return null;
   }
 
@@ -854,6 +862,7 @@ RCM.Game = (function () {
     S.sponsors.push(o);
     rescaleOffers();
     news(t('{0} is now sponsoring the team! Signing bonus {1}.', o.name, U.money(o.signing)));
+    goals('onSponsor');
     save(); return null;
   }
 
@@ -972,6 +981,7 @@ RCM.Game = (function () {
       ensureFreeAgents(r);
     }
 
+    goals('onRace', res, raceState, report);
     S.raceIdx++;
     S.lastResult = report;
     if (S.raceIdx >= S.calendar.length) S.pending = { type: 'seasonEnd' };
@@ -1042,6 +1052,7 @@ RCM.Game = (function () {
     }
     return {
       nemesis: nem,
+      goals: goals('evaluate', { teamPos: pos, nemWon: nem ? nem.won : null }),
       teamPos: pos, teams: teams, drivers: drivers, driverChamp: driverChamp, champName: champ ? champ.name : '-',
       bonus: bonus, canPromote: canPromote, nextEntry: nextEntry, nextClass: canPromote ? D.CLASSES[S.classIdx + 1] : null,
       legend: legend, final: final, legacyPoints: legend ? legacyPointsFor() : 0
@@ -1089,6 +1100,11 @@ RCM.Game = (function () {
       }
     }
 
+    // Board objectives: pay out, then the season's achievements.
+    var gres = goals('settle', { teamPos: sum.teamPos, nemWon: sum.nemesis ? sum.nemesis.won : null });
+    if (gres) S.history[S.history.length - 1].goals = { met: gres.met, total: gres.total };
+    goals('onSeasonEnd', sum);
+
     // Ageing, retirement, contracts.
     var expired = [];
     S.drivers.forEach(function (d, i) {
@@ -1131,6 +1147,7 @@ RCM.Game = (function () {
 
     S.year++;
     S.seasonNo++;
+    if (promoted) goals('onReach');
     if (promoted) {
       setupClass(r, false);
       if (nemesisTeam()) news(t('{0} have been promoted too. Of course they have.', S.nemesis.name));
@@ -1169,6 +1186,7 @@ RCM.Game = (function () {
     if (expired.length) S.market = expired.concat(S.market.filter(function (m) { return expired.indexOf(m) < 0; }));
     ensureFreeAgents(r);
     S.pending = null;
+    goals('startSeason');
     save();
     return { promoted: promoted };
   }
@@ -1185,6 +1203,8 @@ RCM.Game = (function () {
 
   function becomeLegend() {
     var sum = seasonSummary();
+    goals('onLegend', sum);
+    goals('recordCareer', S, 'legend');
     var l = loadLegacy();
     l.points += sum.legacyPoints;
     l.legends = (l.legends || 0) + 1;
@@ -1248,6 +1268,8 @@ RCM.Game = (function () {
       if (!S.nemesis && S.ai && S.ai.length && S.team) assignNemesis();
       // Older saves: guarantee fee-free drivers so empty seats can always be filled.
       if (S.market) ensureFreeAgents(U.rng());
+      // Achievements, career counters and board objectives (new).
+      goals('ensure');
       return S;
     } catch (e) { return null; }
   }
@@ -1324,6 +1346,7 @@ RCM.Game = (function () {
     }
     var rp = 0;
     if (old && S.ttRw !== practiceKey()) { S.ttRw = practiceKey(); rp = TT_RP; rd().rp += rp; }
+    goals('check', { type: 'tt' });
     save();
     return { record: true, prev: old ? old.best : null, rp: rp };
   }
@@ -1352,7 +1375,7 @@ RCM.Game = (function () {
     hireDriver: hireDriver, releaseDriver: releaseDriver, extendDriver: extendDriver, hireStaff: hireStaff,
     signSponsor: signSponsor, dropSponsor: dropSponsor, sponsorSlots: sponsorSlots, applyResult: applyResult,
     sortedTeams: sortedTeams, sortedDrivers: sortedDrivers, seasonSummary: seasonSummary, finishSeason: finishSeason,
-    entryFee: entryFee, loadLegacy: loadLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
+    entryFee: entryFee, loadLegacy: loadLegacy, saveLegacy: saveLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
     exportSave: exportSave, importSave: importSave, specialOf: specialOf, evCls: evCls, raceLaps: raceLaps, raceSeconds: raceSeconds,
     news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver,
     traitsFor: traitsFor, traitDef: traitDef, hasTrait: hasTrait, traitPay: traitPay, moraleDelta: moraleDelta, addMorale: addMorale,
