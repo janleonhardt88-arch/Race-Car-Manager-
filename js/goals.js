@@ -217,6 +217,13 @@ RCM.Goals = (function () {
     { id: 'sponsor10', ic: '&#129309;', name: 'Sponsor Magnet', desc: 'Sign 10 sponsor deals.', rw: { m: 50 }, f: function (s) { return s.cr.sp >= 10; } },
     { id: 'traitDiva', ic: '&#128133;', name: 'Diva Wrangler', desc: 'Have a Diva in your driver seat.', hidden: true, f: function (s) {
       return s.drivers.some(function (d) { return RCM.Game.hasTrait(d, 'diva'); }); } },
+    // Daily challenge (checked with ctx.type 'daily'; the stats come from RCM.Daily and live outside the career).
+    { id: 'dcFirst', ic: '&#128197;', name: 'Daily Driver', desc: 'Reach the goal of a daily challenge.', rw: { m: 40 }, daily: true, f: function (s, c) {
+      return !!(c && c.type === 'daily' && c.daily.total >= 1); } },
+    { id: 'dcStreak', ic: '&#128293;', name: 'Weekly Habit', desc: 'Reach the daily challenge goal on 7 days in a row.', rw: { m: 90 }, daily: true, f: function (s, c) {
+      return !!(c && c.type === 'daily' && c.daily.best >= 7); } },
+    { id: 'dcGold', ic: '&#127941;', name: 'Golden Day', desc: 'Earn a gold medal in the daily challenge.', rw: { rep: 1 }, daily: true, f: function (s, c) {
+      return !!(c && c.type === 'daily' && c.daily.gold >= 1); } },
     { id: 'millionaire', ic: '&#128181;', name: 'Millionaire', desc: 'Have $1,000,000 in the bank.', rw: { rep: 2 }, f: function (s) { return s.money >= 1000000; } }
   ];
   function achDef(id) { for (var i = 0; i < ACH.length; i++) if (ACH[i].id === id) return ACH[i]; return null; }
@@ -251,6 +258,16 @@ RCM.Goals = (function () {
     return got;
   }
   function takeNew() { var q = queue; queue = []; return q; }
+  // The daily challenge changed its stats ({ total, best, gold }). Works without a career: the
+  // achievements then go to the hall of fame only. Returns the ids reached for the first time.
+  function onDaily(stats) {
+    var h = hall(), fresh = [], ctx = { type: 'daily', daily: stats };
+    var ids = ACH.filter(function (a) { if (!a.daily) return false; try { return !!a.f(null, ctx); } catch (e) { return false; } }).map(function (a) { return a.id; });
+    ids.forEach(function (id) { if (!h.ach[id]) fresh.push(id); });
+    if (S() && S().ach) check(ctx);
+    if (fresh.length) hallAch(fresh);
+    return fresh;
+  }
 
   // ---------- game hooks ----------
   function onRace(res, rs, report) {
@@ -307,7 +324,8 @@ RCM.Goals = (function () {
     (st.drivers || []).forEach(function (d) { if (d && (!bd || d.wins > bd.wins)) bd = { name: d.name, wins: d.wins || 0 }; });
     var e = {
       id: st.created || Date.now(), team: st.team.name, seasons: seasons, cls: hi, titles: titles,
-      wins: (st.stats && st.stats.wins) || 0, races: (st.stats && st.stats.races) || 0, legend: legend, best: bd, year: st.year
+      wins: (st.stats && st.stats.wins) || 0, races: (st.stats && st.stats.races) || 0, legend: legend, best: bd, year: st.year,
+      diff: st.diffLow || st.difficulty || 'normal'
     };
     var had = false;
     for (i = 0; i < h.careers.length; i++) if (h.careers[i].id === e.id) { h.careers[i] = e; had = true; }
@@ -333,7 +351,7 @@ RCM.Goals = (function () {
   return {
     ACH: ACH, OBJ: OBJ, achDef: achDef, rewardOfAch: rewardOfAch,
     startSeason: startSeason, ensure: ensure, evaluate: evaluate, settle: settle, describe: describe, seasonStats: seasonStats,
-    check: check, takeNew: takeNew, onRace: onRace, onSeasonEnd: onSeasonEnd, onLegend: onLegend, onSponsor: onSponsor, onReach: onReach,
+    check: check, takeNew: takeNew, onDaily: onDaily, onRace: onRace, onSeasonEnd: onSeasonEnd, onLegend: onLegend, onSponsor: onSponsor, onReach: onReach,
     recordCareer: recordCareer, hallView: hallView, hall: hall, MISS_REP: MISS_REP
   };
 })();

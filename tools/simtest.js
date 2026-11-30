@@ -3,10 +3,13 @@
 var fs = require('fs'), path = require('path'), vm = require('vm');
 var store = {};
 global.localStorage = { getItem: function (k) { return store[k] || null; }, setItem: function (k, v) { store[k] = String(v); }, removeItem: function (k) { delete store[k]; } };
-['util', 'i18n', 'data', 'track', 'sim', 'game', 'goals', 'mgmt'].forEach(function (f) {
-  vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
+['util', 'i18n', 'data', 'track', 'sim', 'game', 'goals', 'mgmt', 'daily'].forEach(function (f) {
+  var fp = path.join(__dirname, '..', 'js', f + '.js');
+  if (fs.existsSync(fp)) vm.runInThisContext(fs.readFileSync(fp, 'utf8'), { filename: f + '.js' });
 });
 var G = RCM.Game, D = RCM.D, U = RCM.U;
+// Career difficulty for the bot career: DIFF=easy|normal|hard or --diff=hard (default normal).
+var DIFF = process.env.DIFF || ((process.argv.filter(function (a) { return /^--diff=/.test(a); })[0] || '').slice(7)) || 'normal';
 var nProj = 0, nRush = 0, _sp = G.startProject, _rp = G.rushProject;
 G.startProject = function (p) { var e = _sp(p); if (!e) nProj++; return e; };
 G.rushProject = function (p) { var e = _rp(p); if (!e) nRush++; return e; };
@@ -127,7 +130,8 @@ function botResearch() {
 // 2) Long progression simulation with a simple bot manager.
 console.log('\n== Bot career ==');
 store = {};
-G.newGame({ name: 'Bot Racing' });
+G.newGame({ name: 'Bot Racing', difficulty: DIFF });
+console.log('Difficulty: ' + G.diffId());
 gInc = gGoal = gMet = gTot = gRep = 0; RCM.Goals.takeNew();
 var totalRaces = 0, ws10 = 0, ws20 = 0;
 for (var season = 0; season < 70; season++) {
@@ -193,4 +197,5 @@ for (var season = 0; season < 70; season++) {
     console.log('LEGEND after ' + (season + 1) + ' seasons, ' + totalRaces + ' races; workshop 10 at season ' + (ws10 || '-') + ', 20 at season ' + (ws20 || '-') + '; projects ' + nProj + ', rushed ' + nRush); break;
   }
   G.finishSeason(sum.canPromote && S.money > sum.nextEntry + G.costsPerRace().total * 4 ? 'promote' : 'stay');
+  if (season === 69) console.log('NO LEGEND within the season cap (' + DIFF + '): reached ' + G.cls().name + ' (class ' + (G.state.classIdx + 1) + '/' + D.CLASSES.length + '), ' + totalRaces + ' races, money ' + U.money(G.state.money));
 }

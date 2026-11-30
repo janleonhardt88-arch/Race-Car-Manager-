@@ -763,6 +763,50 @@ canvas.spr.hd { image-rendering: auto; }
 .album-big { width: 100%; height: auto; border-radius: 6px; -webkit-touch-callout: default; }
 .race.replay .race-radar { visibility: hidden; }
 
+/* Daily challenge */
+.dc-card { border-color: var(--accent); background: linear-gradient(180deg, #34301f, var(--card)); text-align: left; cursor: pointer; margin: 0 0 var(--s2); }
+.dc-card.done { border-color: var(--good); background: linear-gradient(180deg, #1f3a2a, var(--card)); }
+.dc-card .card-head { align-items: flex-start; gap: 8px; }
+.dc-status { font-size: 13px; white-space: nowrap; }
+.dc-open { color: var(--accent); }
+.dc-goal { font-size: 15px; line-height: 1.35; margin: 6px 0; font-weight: 600; color: var(--text); }
+.dc-goal.big { font-size: 16px; }
+.dc-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.dc-card .btn.small { margin-top: 8px; }
+.dc-medals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+.dc-medals > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r-sm); text-align: center; opacity: 0.75; }
+.dc-medals > div.got { opacity: 1; border-color: var(--good); }
+.dc-medals > div span:first-child { font-size: 22px; }
+.dc-car { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.dc-part { display: flex; flex-direction: column; align-items: center; padding: 4px; background: var(--bg2); border-radius: var(--r-sm); }
+.dc-part b { font-size: 18px; }
+.dc-driver { margin-top: 6px; }
+.dc-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; margin-bottom: 8px; }
+.dc-stats > div { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.dc-stats b { font-size: 16px; }
+.dc-hist { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; margin: 6px 0; }
+.dc-cell { aspect-ratio: 1; border-radius: 3px; background: var(--bg2); border: 1px solid var(--line); display: block; }
+.dc-cell.miss { background: #5a2430; border-color: #7a3040; }
+.dc-cell.m1 { background: #b87333; border-color: #d99560; }
+.dc-cell.m2 { background: #c0c8d4; border-color: #e6ecf5; }
+.dc-cell.m3 { background: var(--accent); border-color: #fff3b0; }
+.dc-cell.today { outline: 2px solid #fff; outline-offset: 1px; }
+.dc-result { text-align: center; }
+.dc-result.won { border-color: var(--good); }
+.dc-result.lost { border-color: var(--bad); }
+.dc-result h3 { justify-content: center; font-size: 11px; margin: 4px 0 6px; }
+.dc-medal-big { font-size: 54px; line-height: 1.1; }
+.diff-seg { margin-bottom: 6px; }
+.diff-seg button { flex: 1; min-height: 44px; font-size: 11px; }
+.diff-box { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; margin-bottom: 10px; }
+.diff-box .diff-sum { margin-bottom: 4px; color: var(--muted); font-size: 13px; }
+.diff-box .fin { font-size: 13px; padding: 2px 0; }
+.hof-diff { font-size: 9px; padding: 2px 5px; border-radius: 4px; background: var(--card2); color: var(--muted); letter-spacing: 0.5px; }
+.hof-diff.hard { background: #5a2430; color: #ffd0d0; }
+.hof-diff.easy { background: #1f3a2a; color: #b8f0c8; }
+.hof-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hof-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 </style>
 <div id="app">
     <header id="topbar"></header>
@@ -887,6 +931,55 @@ RCM.I18N = (function () {
   } catch (e) { /* ignore */ }
 
   var DE = {
+    // ----- daily challenge and difficulty levels -----
+    'DAILY CHALLENGE': 'TAGESAUFGABE', 'OPEN': 'OFFEN', 'Streak: {0}': 'Serie: {0}', 'Next in {0}': 'Neu in {0}', 'CLAIM REWARD': 'BELOHNUNG ABHOLEN',
+    'Missed ({0} try)': 'Verpasst ({0} Versuch)', 'Missed ({0} tries)': 'Verpasst ({0} Versuche)',
+    'BRONZE': 'BRONZE', 'SILVER': 'SILBER', 'GOLD': 'GOLD',
+    'Retired. No finish.': 'Ausgefallen. Keine Zielankunft.', 'Finished P{0} (started P{1}).': 'Als P{0} im Ziel (Start: P{1}).',
+    'Won by {0}s.': 'Sieg mit {0} s Vorsprung.', 'Gained {0} places.': '{0} Plätze gutgemacht.', 'Lost {0} places.': '{0} Plätze verloren.',
+    '{0} did not finish.': '{0} ist nicht ins Ziel gekommen.', 'The rival': 'Der Rivale', '{0} finished P{1}.': '{0} wurde P{1}.',
+    'Fastest lap: yours!': 'Schnellste Runde: deine!', 'Not the fastest lap.': 'Nicht die schnellste Runde.',
+    'You pitted {0} times.': 'Du warst {0}-mal in der Box.', 'No pit stop.': 'Kein Boxenstopp.',
+    'Win from P{0}': 'Gewinne das Rennen von P{0} aus', 'Finish on the podium from P{0}': 'Fahr von P{0} aus aufs Podium',
+    'Finish in the top {0} from P{1}': 'Komm von P{1} aus unter die ersten {0}', 'Gain {0} places from P{1}': 'Mach {0} Plätze gut, Start von P{1}',
+    'Finish ahead of your rival from P{0}': 'Lande von P{0} aus vor deinem Rivalen',
+    'Set the fastest lap and finish in the top {0} from P{1}': 'Fahr die schnellste Runde und komm von P{1} aus unter die ersten {0}',
+    'Finish on the podium without a pit stop, from P{0}': 'Fahr von P{0} aus ohne Boxenstopp aufs Podium',
+    'in the rain': 'im Regen', 'when the rain comes': 'wenn der Regen kommt', 'on a drying track': 'auf abtrocknender Strecke',
+    'in an elimination race': 'im Ausscheidungsrennen', 'in a double-length race': 'im Rennen über die doppelte Distanz',
+    'against the rival stars': 'gegen die Stars der Rivalen', 'at night': 'bei Nacht', ' at {0} ({1}).': ' auf {0} ({1}).',
+    'Win': 'Sieg', 'Win by 2 s or more': 'ab 2 s Vorsprung', 'Win by 6 s or more': 'ab 6 s Vorsprung', '{0} places': '{0} Plätze',
+    'Ahead of the rival': 'Vor dem Rivalen', '2 places ahead': '2 Plätze davor', '4 places ahead': '4 Plätze davor', 'Finish P{0}': 'Platz {0}', 'Finish P1': 'Platz 1',
+    'Daily challenge reward: {0}{1}.': 'Belohnung der Tagesaufgabe: {0}{1}.', '{0} research points': '{0} Forschungspunkte', 'Daily Racing': 'Tagesteam',
+    'Daily Driver': 'Tagesfahrer', 'Reach the goal of a daily challenge.': 'Erreiche das Ziel einer Tagesaufgabe.',
+    'Weekly Habit': 'Wochenroutine', 'Reach the daily challenge goal on 7 days in a row.': 'Erreiche das Ziel der Tagesaufgabe an 7 Tagen hintereinander.',
+    'Golden Day': 'Goldener Tag', 'Earn a gold medal in the daily challenge.': 'Hol eine Goldmedaille in der Tagesaufgabe.',
+    'Last 30 days': 'Letzte 30 Tage', 'Wet track': 'Nass', 'Dry start, rain later': 'Trockener Start, später Regen', 'Wet start, drying out': 'Nasser Start, trocknet ab',
+    'Start: P{0} of {1}': 'Start: P{0} von {1}', 'YOUR GOAL': 'DEIN ZIEL', 'Rival: {0} ({1}), starts P{2}.': 'Rivale: {0} ({1}), Start P{2}.',
+    'Today': 'Heute', 'Goal missed (best: P{0})': 'Ziel verfehlt (Bestes: P{0})',
+    'The first goal reached today pays {0} to {1} into your career (plus research points for silver and gold).': 'Das erste erreichte Ziel heute zahlt {0} bis {1} in deine Karriere (dazu Forschungspunkte für Silber und Gold).',
+    'Start a career to earn a small reward as well. The challenge is the same for everybody and never touches your career.': 'Starte eine Karriere, um auch eine kleine Belohnung zu bekommen. Die Aufgabe ist für alle gleich und berührt deine Karriere nie.',
+    'YOUR TEAM': 'DEIN TEAM', 'Teammate': 'Teamkollege', 'Your car': 'Dein Auto',
+    'Goals count for your first car. Drive yourself: steer with the arrows, brake before corners and use the slipstream. Or watch and give orders.': 'Das Ziel zählt für dein erstes Auto. Selbst fahren: mit den Pfeilen lenken, vor Kurven bremsen und den Windschatten nutzen. Oder zuschauen und Anweisungen geben.',
+    'TRY AGAIN': 'NOCHMAL', 'START': 'START', 'STREAK & MEDALS': 'SERIE & MEDAILLEN', 'Streak': 'Serie', 'Best streak': 'Beste Serie',
+    'Last 30 days. A new challenge every day at midnight.': 'Letzte 30 Tage. Jeden Tag um Mitternacht gibt es eine neue Aufgabe.',
+    'GOAL REACHED: {0}': 'ZIEL ERREICHT: {0}', 'GOAL MISSED': 'ZIEL VERFEHLT', 'Best of today': 'Bestes von heute', 'no medal yet': 'noch keine Medaille',
+    'New best of the day!': 'Neue Tagesbestleistung!', 'Your best of today stays.': 'Dein Bestes von heute bleibt.', 'Medals in total': 'Medaillen insgesamt',
+    'Reward paid into your career': 'Belohnung in deine Karriere eingezahlt', 'No career running: no reward this time.': 'Keine Karriere aktiv: diesmal keine Belohnung.',
+    'Next challenge in': 'Nächste Aufgabe in', 'CHALLENGE DETAILS': 'AUFGABE ANSEHEN',
+    'EASY': 'LEICHT', 'HARD': 'SCHWER', 'Difficulty': 'Schwierigkeit', 'DIFFICULTY': 'SCHWIERIGKEIT', 'DIFFICULTY: {0}': 'SCHWIERIGKEIT: {0}',
+    'Weaker rivals, more prize money, quicker driver growth and fewer mistakes. Fewer legacy points.': 'Schwächere Rivalen, mehr Preisgeld, schnellere Fahrerentwicklung und weniger Fehler. Weniger Vermächtnis-Punkte.',
+    'The game as it was designed. All values at 100 %.': 'Das Spiel, wie es gedacht ist. Alle Werte bei 100 %.',
+    'Stronger rivals who improve faster, less prize money, slower driver growth and more mistakes. More legacy points.': 'Stärkere Rivalen, die schneller besser werden, weniger Preisgeld, langsamere Fahrerentwicklung und mehr Fehler. Mehr Vermächtnis-Punkte.',
+    'Rival cars': 'Autos der Rivalen', '{0} car levels': '{0} Auto-Stufen', 'Rival drivers': 'Fahrer der Rivalen', '{0} rating': '{0} Wertung',
+    'Rival progress per season': 'Fortschritt der Rivalen pro Saison', 'Sponsor income': 'Sponsoreneinnahmen', 'Promotion entry fee': 'Startgeld beim Aufstieg',
+    'Driver development': 'Fahrerentwicklung', 'Repair costs': 'Reparaturkosten', 'Your driving edge': 'Dein Fahrvorteil',
+    'Slipstream when driving': 'Windschatten beim Selberfahren', 'Mistakes of your cars': 'Fehler deiner Autos', 'Breakdowns of your cars': 'Defekte deiner Autos',
+    'Legacy points for a legend': 'Vermächtnis-Punkte für eine Legende',
+    'SWITCH TO {0}': 'WECHSELN ZU {0}', 'This is your current level.': 'Das ist deine aktuelle Stufe.',
+    'The change counts from now on. The legacy bonus follows the easiest level you used in this career.': 'Die Änderung gilt ab sofort. Der Vermächtnis-Bonus richtet sich nach der leichtesten Stufe, die du in dieser Karriere genutzt hast.',
+    'Switch the difficulty to {0}? Races and rivals follow the new level from now on.': 'Schwierigkeit auf {0} stellen? Rennen und Rivalen richten sich ab sofort nach der neuen Stufe.',
+    'SWITCH': 'WECHSELN', 'Difficulty: {0}': 'Schwierigkeit: {0}', 'Difficulty {0}: legacy points {1}.': 'Schwierigkeit {0}: Vermächtnis-Punkte {1}.',
     // ----- race life: highlights, weather radar, track features, photo mode -----
     '{0} takes the shortcut!': '{0} nimmt die Abkürzung!',
     'THE START': 'DER START',
@@ -2024,13 +2117,30 @@ RCM.D = (function () {
     { id: 'night', name: 'Night Owl', desc: 'More grip and fewer mistakes in night races.', icon: '&#129417;', sal: 0.02 }
   ];
 
+  // Career difficulty: every lever in one place. Normal is 1 / 0 everywhere,
+  // so it plays exactly like the game before levels existed.
+  //  rivalCar  rival car levels added at class entry and to their yearly target
+  //  rivalDrv  rival driver rating added
+  //  creep     multiplier on how fast rivals improve while you stay in a class
+  //  prize     race prize money         sponsor  sponsor income         entry  promotion entry fee
+  //  dev       driver development speed
+  //  repair    repair costs             drive   your driving edge when you take the wheel
+  //  draft     slipstream strength for the car you drive
+  //  mist, fail  mistake / breakdown rate of your cars
+  //  legacy    legacy points for becoming a legend
+  var DIFFS = [
+    { id: 'easy', name: 'Easy', rivalCar: -0.8, rivalDrv: -3, creep: 0.8, prize: 1.15, sponsor: 1.12, entry: 0.9, dev: 1.15, repair: 0.85, drive: 1.15, draft: 1.15, mist: 0.88, fail: 0.88, legacy: 0.85 },
+    { id: 'normal', name: 'Normal', rivalCar: 0, rivalDrv: 0, creep: 1, prize: 1, sponsor: 1, entry: 1, dev: 1, repair: 1, drive: 1, draft: 1, mist: 1, fail: 1, legacy: 1 },
+    { id: 'hard', name: 'Hard', rivalCar: 0.8, rivalDrv: 3, creep: 1.2, prize: 0.88, sponsor: 0.9, entry: 1.1, dev: 0.87, repair: 1.15, drive: 0.85, draft: 0.85, mist: 1.12, fail: 1.12, legacy: 1.3 }
+  ];
+
   var POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   var TEAM_COLORS = ['#e8443a', '#3f8de0', '#f2c94c', '#3fbf6a', '#b04fe0', '#ff8c2a', '#2ad4d4', '#ff5fa2', '#9aa4b0', '#7a4f2a', '#f0f0f0', '#4a4ae0'];
 
   return {
     CLASSES: CLASSES, TRACK_NAMES: TRACK_NAMES, FIRST: FIRST, LAST: LAST, TEAM_PARTS: TEAM_PARTS,
     SPONSOR_NAMES: SPONSOR_NAMES, TYRES: TYRES, PARTS: PARTS, FACILITIES: FACILITIES, FACILITY_MAX: FACILITY_MAX,
-    STAFF_ROLES: STAFF_ROLES, SPECIALS: SPECIALS, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS, TRAITS: TRAITS
+    STAFF_ROLES: STAFF_ROLES, SPECIALS: SPECIALS, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS, TRAITS: TRAITS, DIFFS: DIFFS
   };
 })();
 
@@ -3009,8 +3119,10 @@ RCM.Sim = (function () {
         if (car.e.manual && car.status === 'run') {
           // Driving yourself: a small edge over the AI, a strong tow, and a slingshot
           // when you pull out of the slipstream with the charge built up behind a car.
-          fx.top *= 1.03; fx.grip *= 1.06;
-          if (car.draft > 0.01) { fx.top *= 1 + 2.4 * DRAFT_K * car.draft; accMul *= 1 + 5 * DRAFT_K * car.draft; }
+          // e.edgeK / e.draftK: career difficulty scales the edge and the tow (1 = normal).
+          var edgeK = car.e.edgeK || 1, towK = car.e.draftK || 1;
+          fx.top *= edgeK === 1 ? 1.03 : 1 + 0.03 * edgeK; fx.grip *= edgeK === 1 ? 1.06 : 1 + 0.06 * edgeK;
+          if (car.draft > 0.01) { fx.top *= 1 + 2.4 * DRAFT_K * towK * car.draft; accMul *= 1 + 5 * DRAFT_K * towK * car.draft; }
           if (car.draft > 0.3) car.sling = Math.min(1, (car.sling || 0) + dt * 0.55 * car.draft);
           else if (car.sling > 0) {
             if (car.sling > 0.3 && !(car.slingT > 0)) { car.slingT = 1.2 + 2 * car.sling; car.slingMax = car.slingT; car.slingHit = (car.slingHit || 0) + 1; }
@@ -3282,6 +3394,7 @@ RCM.Sim = (function () {
           if (track.gravel) rate *= 1.4;
           rate *= 1 + 0.6 * car.susMis; // wrong suspension: nervous over kerbs and bumps
           rate *= car.sx.mist;
+          if (car.e.mistK) rate *= car.e.mistK;
           if (state.cls.rules.night) rate *= 1.2;
           // Personalities.
           var ct = car.tr;
@@ -3320,6 +3433,7 @@ RCM.Sim = (function () {
           var perRace = 0.045 * (1 - relL * 0.075) * (cls.reliabilityStress || 1) * (car.mode === 2 ? 1.5 : 1) * (car.turboT > 0 ? 2 : 1);
           if (car.e.crewRel) perRace *= car.e.crewRel;
           perRace *= car.sx.fail;
+          if (car.e.failK) perRace *= car.e.failK;
           if (car.e.dmg) perRace *= 1 + DMG.fail * car.e.dmg;
           if (r.chance(perRace / state.seconds * dt)) {
             if (r.chance(0.55)) retire(car, 'Mechanical', 'failure');
@@ -3592,6 +3706,24 @@ RCM.Game = (function () {
   // Management depth (damage, fans, transfers, team orders, junior team) lives in RCM.Mgmt.
   function mg(fn, a, b, c) { return RCM.Mgmt ? RCM.Mgmt[fn](a, b, c) : null; }
 
+  // ---------- difficulty ----------
+  // S.difficulty = 'easy' | 'normal' | 'hard' (old saves: normal). S.diffLow is the
+  // easiest level used during the career; the legacy bonus follows it, so
+  // switching up at the very end earns nothing. Levers: RCM.D.DIFFS.
+  var DIFF_ORDER = ['easy', 'normal', 'hard'];
+  function diffRow(id) { return D.DIFFS.filter(function (x) { return x.id === id; })[0] || D.DIFFS[1]; }
+  function validDiff(id) { return DIFF_ORDER.indexOf(id) >= 0 ? id : 'normal'; }
+  function diffId() { return S ? validDiff(S.difficulty) : 'normal'; }
+  // One lever of the running career's level (levers are 1, or 0 for the additive ones, on Normal).
+  function diffK(key) { return diffRow(diffId())[key]; }
+  function diffLowId() { return S ? validDiff(S.diffLow || S.difficulty) : 'normal'; }
+  function setDifficulty(id) {
+    if (!S || DIFF_ORDER.indexOf(id) < 0) return;
+    S.difficulty = id;
+    if (DIFF_ORDER.indexOf(id) < DIFF_ORDER.indexOf(validDiff(S.diffLow))) S.diffLow = id;
+    save();
+  }
+
   function cls() { return D.CLASSES[S.classIdx]; }
   function econ(ci) { return D.CLASSES[ci == null ? S.classIdx : ci].econ; }
   function era(ci) { return ci <= 3 ? 'early' : ci <= 11 ? 'mid' : 'future'; }
@@ -3706,10 +3838,10 @@ RCM.Game = (function () {
         t.id = nem.id; t.name = nem.name; t.c1 = nem.c1; t.c2 = nem.c2; t.nemesis = true;
         t.strength = s = U.clamp(s, NEM_STR[0], NEM_STR[1]);
       }
-      D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(base + AI_CAR_SPREAD * (s - 0.5) + aiEdge(ci) + r.range(-0.6, 0.6)), 0, 10); });
+      D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(base + AI_CAR_SPREAD * (s - 0.5) + aiEdge(ci) + diffK('rivalCar') + r.range(-0.6, 0.6)), 0, 10); });
       t.spec = genAISpec(r, s);
       for (var k = 0; k < 2; k++) {
-        var dr = genDriver(r, c.tier, { bias: (s - 0.5) * AI_DRIVER_SPREAD, spread: 4 });
+        var dr = genDriver(r, c.tier, { bias: (s - 0.5) * AI_DRIVER_SPREAD + diffK('rivalDrv'), spread: 4 });
         uniqueName(dr, r);
         t.drivers.push(dr);
       }
@@ -3894,7 +4026,7 @@ RCM.Game = (function () {
     for (var i = 0; i < 3; i++) {
       var goalPos = r.pick([1, 3, 5, 8]);
       var risk = goalPos <= 3 ? 1.6 : goalPos <= 5 ? 1.0 : 0.6;
-      var base = e * 60 * (0.6 + S.rep / 90) * (1 + mktDeal(S.fac.marketing) * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2) * sf * (mg('sponsorMult') || 1);
+      var base = e * 60 * (0.6 + S.rep / 90) * (1 + mktDeal(S.fac.marketing) * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2) * sf * (mg('sponsorMult') || 1) * diffK('sponsor');
       offers.push({
         id: 'sp' + U.uid(), name: r.pick(names), perRace: Math.round(base * (1.25 - risk * 0.25)),
         goal: goalPos, bonus: Math.round(base * BONUS_F * risk), seasons: r.int(1, 2), signing: Math.round(base * r.range(1, 3)), k: sf
@@ -3963,7 +4095,8 @@ RCM.Game = (function () {
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
       legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0,
-      tt: {}, nemesis: null, ach: {}, cr: { pp: 0, sp: 0, dw: {}, reach: { 0: 1 } }
+      tt: {}, nemesis: null, ach: {}, cr: { pp: 0, sp: 0, dw: {}, reach: { 0: 1 } },
+      difficulty: validDiff(opts.difficulty), diffLow: validDiff(opts.difficulty)
     };
     var hf = perks.facility || 0;
     for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf * 4);
@@ -4149,6 +4282,12 @@ RCM.Game = (function () {
           var p = prep[k] || {};
           e.setup = RCM.Sim.normSetup(p.setup);
           e.tyre = p.tyre || 'M';
+          // Career difficulty: mistake / breakdown rates and the driving edge (unset on Normal).
+          var dk = diffRow(diffId());
+          if (dk.mist !== 1) e.mistK = dk.mist;
+          if (dk.fail !== 1) e.failK = dk.fail;
+          if (dk.drive !== 1) e.edgeK = dk.drive;
+          if (dk.draft !== 1) e.draftK = dk.draft;
           e.crew = S.staff.crew ? S.staff.crew.rating : 3;
           e.pitFac = pitEff(S.fac.pitlane);
           e.crewRel = 1 - (S.staff.crew ? S.staff.crew.rating : 3) * 0.035;
@@ -4317,7 +4456,7 @@ RCM.Game = (function () {
   var PRIZE = [1, 0.74, 0.58, 0.47, 0.39, 0.33, 0.28, 0.24, 0.2, 0.17, 0.14, 0.12];
   function prize(pos) {
     var funds = 1 + (S.legacy.perks.funds || 0) * 0.1;
-    return Math.round(econ() * 480 * (PRIZE[pos - 1] || 0.1) * funds);
+    return Math.round(econ() * 480 * (PRIZE[pos - 1] || 0.1) * funds * diffK('prize'));
   }
 
   var FAC_UP_A = 4, FAC_UP_B = 1.2, CAR_UP = 60, CAR_UP_EXP = 20;
@@ -4544,7 +4683,7 @@ RCM.Game = (function () {
     tickProjects();
 
     // Driver development between races.
-    S.drivers.forEach(function (d) { if (d) develop(d, 1); });
+    S.drivers.forEach(function (d) { if (d) develop(d, diffK('dev')); });
     // AI drivers too (slower).
     S.ai.forEach(function (t) { t.drivers.forEach(function (d) { develop(d, 0.6); }); });
 
@@ -4653,10 +4792,10 @@ RCM.Game = (function () {
     };
   }
 
-  function entryFee(ci) { return Math.round(D.CLASSES[ci].econ * 700); }
+  function entryFee(ci) { return Math.round(D.CLASSES[ci].econ * 700 * diffK('entry')); }
 
   function legacyPointsFor() {
-    return 10 + Math.max(0, 20 - S.seasonNo) + Math.round(S.stats.titles * 0.5);
+    return Math.round((10 + Math.max(0, 20 - S.seasonNo) + Math.round(S.stats.titles * 0.5)) * diffRow(diffLowId()).legacy);
   }
 
   var AI_CAR_SPREAD = 3.0;    // car-level spread between strongest and weakest rival at class entry
@@ -4754,7 +4893,7 @@ RCM.Game = (function () {
         D.PARTS.forEach(function (p) {
           if (S.classBase == null) { var sb = 0, nb = 0; for (var bk in S.car) { sb += S.car[bk]; nb++; } S.classBase = nb ? sb / nb : 1; }
           var cb = S.classBase;
-          var target = Math.round(cb + AI_CAR_SPREAD * (t.strength - 0.5) + aiEdge(S.classIdx) + Math.min(AI_CREEP_MAX, S.classSeasons * 0.8));
+          var target = Math.round(cb + AI_CAR_SPREAD * (t.strength - 0.5) + aiEdge(S.classIdx) + diffK('rivalCar') + Math.min(AI_CREEP_MAX, S.classSeasons * 0.8) * diffK('creep'));
           if (t.car[p.id] < target) t.car[p.id]++;
           else if (t.car[p.id] > target + 1) t.car[p.id]--;
           t.car[p.id] = U.clamp(t.car[p.id] + (r.chance(0.3) ? r.int(-1, 1) : 0), 0, 10);
@@ -4762,7 +4901,7 @@ RCM.Game = (function () {
         t.spec = genAISpec(r, t.strength);
         t.drivers.forEach(function (d, i) {
           d.age++;
-          if (d.age > 33 || r.chance(0.2)) { t.drivers[i] = genDriver(r, cls().tier, { bias: (t.strength - 0.5) * AI_DRIVER_SPREAD, spread: 4 }); uniqueName(t.drivers[i], r); }
+          if (d.age > 33 || r.chance(0.2)) { t.drivers[i] = genDriver(r, cls().tier, { bias: (t.strength - 0.5) * AI_DRIVER_SPREAD + diffK('rivalDrv'), spread: 4 }); uniqueName(t.drivers[i], r); }
         });
       });
       // Development race: cutting-edge parts are outdated by next season.
@@ -4843,6 +4982,8 @@ RCM.Game = (function () {
       S = JSON.parse(raw);
       S.legacy = loadLegacy();
       if (S.fac && !S.facVersion) { for (var fk in S.fac) S.fac[fk] = migrateFac(fk, S.fac[fk]); S.facVersion = 2; }
+      // Difficulty (new): old saves play on Normal.
+      S.difficulty = validDiff(S.difficulty); S.diffLow = validDiff(S.diffLow || S.difficulty);
       if (S.team) { if (!S.team.style) S.team.style = 'stripes'; if (S.team.helmet === undefined) S.team.helmet = null; }
       // Development & research (new): empty tree, no projects; rivals get a spec.
       if (!S.rd || typeof S.rd !== 'object') S.rd = newRD();
@@ -4983,6 +5124,7 @@ RCM.Game = (function () {
     rpBase: rpBase, rpGain: rpGain, projectSlots: projectSlots, projectRaces: projectRaces, projectCost: projectCost,
     projectOf: projectOf, startProject: startProject, rushProject: rushProject, trackSuit: trackSuit, genAISpec: genAISpec,
     RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP,
+    diffRow: diffRow, diffId: diffId, diffK: diffK, diffLowId: diffLowId, setDifficulty: setDifficulty, DIFF_ORDER: DIFF_ORDER,
     ttKey: ttKey, ttRecord: ttRecord, ttGhost: ttGhost, ttSubmit: ttSubmit, TT_DT: TT_DT
   };
 })();
@@ -5208,6 +5350,13 @@ RCM.Goals = (function () {
     { id: 'sponsor10', ic: '&#129309;', name: 'Sponsor Magnet', desc: 'Sign 10 sponsor deals.', rw: { m: 50 }, f: function (s) { return s.cr.sp >= 10; } },
     { id: 'traitDiva', ic: '&#128133;', name: 'Diva Wrangler', desc: 'Have a Diva in your driver seat.', hidden: true, f: function (s) {
       return s.drivers.some(function (d) { return RCM.Game.hasTrait(d, 'diva'); }); } },
+    // Daily challenge (checked with ctx.type 'daily'; the stats come from RCM.Daily and live outside the career).
+    { id: 'dcFirst', ic: '&#128197;', name: 'Daily Driver', desc: 'Reach the goal of a daily challenge.', rw: { m: 40 }, daily: true, f: function (s, c) {
+      return !!(c && c.type === 'daily' && c.daily.total >= 1); } },
+    { id: 'dcStreak', ic: '&#128293;', name: 'Weekly Habit', desc: 'Reach the daily challenge goal on 7 days in a row.', rw: { m: 90 }, daily: true, f: function (s, c) {
+      return !!(c && c.type === 'daily' && c.daily.best >= 7); } },
+    { id: 'dcGold', ic: '&#127941;', name: 'Golden Day', desc: 'Earn a gold medal in the daily challenge.', rw: { rep: 1 }, daily: true, f: function (s, c) {
+      return !!(c && c.type === 'daily' && c.daily.gold >= 1); } },
     { id: 'millionaire', ic: '&#128181;', name: 'Millionaire', desc: 'Have $1,000,000 in the bank.', rw: { rep: 2 }, f: function (s) { return s.money >= 1000000; } }
   ];
   function achDef(id) { for (var i = 0; i < ACH.length; i++) if (ACH[i].id === id) return ACH[i]; return null; }
@@ -5242,6 +5391,16 @@ RCM.Goals = (function () {
     return got;
   }
   function takeNew() { var q = queue; queue = []; return q; }
+  // The daily challenge changed its stats ({ total, best, gold }). Works without a career: the
+  // achievements then go to the hall of fame only. Returns the ids reached for the first time.
+  function onDaily(stats) {
+    var h = hall(), fresh = [], ctx = { type: 'daily', daily: stats };
+    var ids = ACH.filter(function (a) { if (!a.daily) return false; try { return !!a.f(null, ctx); } catch (e) { return false; } }).map(function (a) { return a.id; });
+    ids.forEach(function (id) { if (!h.ach[id]) fresh.push(id); });
+    if (S() && S().ach) check(ctx);
+    if (fresh.length) hallAch(fresh);
+    return fresh;
+  }
 
   // ---------- game hooks ----------
   function onRace(res, rs, report) {
@@ -5298,7 +5457,8 @@ RCM.Goals = (function () {
     (st.drivers || []).forEach(function (d) { if (d && (!bd || d.wins > bd.wins)) bd = { name: d.name, wins: d.wins || 0 }; });
     var e = {
       id: st.created || Date.now(), team: st.team.name, seasons: seasons, cls: hi, titles: titles,
-      wins: (st.stats && st.stats.wins) || 0, races: (st.stats && st.stats.races) || 0, legend: legend, best: bd, year: st.year
+      wins: (st.stats && st.stats.wins) || 0, races: (st.stats && st.stats.races) || 0, legend: legend, best: bd, year: st.year,
+      diff: st.diffLow || st.difficulty || 'normal'
     };
     var had = false;
     for (i = 0; i < h.careers.length; i++) if (h.careers[i].id === e.id) { h.careers[i] = e; had = true; }
@@ -5324,7 +5484,7 @@ RCM.Goals = (function () {
   return {
     ACH: ACH, OBJ: OBJ, achDef: achDef, rewardOfAch: rewardOfAch,
     startSeason: startSeason, ensure: ensure, evaluate: evaluate, settle: settle, describe: describe, seasonStats: seasonStats,
-    check: check, takeNew: takeNew, onRace: onRace, onSeasonEnd: onSeasonEnd, onLegend: onLegend, onSponsor: onSponsor, onReach: onReach,
+    check: check, takeNew: takeNew, onDaily: onDaily, onRace: onRace, onSeasonEnd: onSeasonEnd, onLegend: onLegend, onSponsor: onSponsor, onReach: onReach,
     recordCareer: recordCareer, hallView: hallView, hall: hall, MISS_REP: MISS_REP
   };
 })();
@@ -5376,7 +5536,7 @@ RCM.Mgmt = (function () {
     var v = damageOf(k);
     if (v <= 0) return 0;
     var fix = partial ? Math.ceil(v / 2) : v;
-    return Math.max(1, Math.round(econ() * REPAIR_K * fix * repairDisc() * (partial ? PATCH_K : 1)));
+    return Math.max(1, Math.round(econ() * REPAIR_K * fix * repairDisc() * (partial ? PATCH_K : 1) * G().diffK('repair')));
   }
   function repair(k, partial) {
     var s = S(), v = damageOf(k);
@@ -5835,6 +5995,443 @@ RCM.Mgmt = (function () {
     // junior
     juniorUnlocked: juniorUnlocked, juniorClass: juniorClass, junior: junior, juniorOpenFee: juniorOpenFee, juniorCost: juniorCost, openJunior: openJunior, closeJunior: closeJunior,
     canJunior: canJunior, signJunior: signJunior, addJunior: addJunior, juniorFree: juniorFree, promoteJunior: promoteJunior, releaseJunior: releaseJunior, juniorTable: juniorTable, JR_AGE: JR_AGE, JR_FROM: JR_FROM
+  };
+})();
+
+</script>
+  <script>
+// Daily challenge: one fixed race scenario per calendar day (local date), the
+// same for everybody. Class, track, weather, special mode, grid slot, a preset
+// car, two preset drivers and the goal all come from the date string. It does
+// not touch a career (no season effects); only a small reward is paid into a
+// running career. Results, streak, medals and a 30-day history live in the
+// legacy store (legacy.daily), so they survive careers and travel with the
+// backup code. Pure logic (no DOM) so a node script can simulate days.
+RCM.Daily = (function () {
+  var U = RCM.U, D = RCM.D;
+  var t = function () { return RCM.t.apply(null, arguments); };
+  var HIST_MAX = 30;
+  var FIELD_BASE = 5;              // rival car level before the class edge
+  var GRID = 12;                   // six teams of two cars
+  var TEAMS = 6;
+  var MEDALS = ['', 'BRONZE', 'SILVER', 'GOLD'];
+  var MEDAL_ICON = ['', '&#129353;', '&#129352;', '&#129351;'];
+  var REWARD_M = [0, 30, 50, 80];  // money in class economy units, by medal
+  var REWARD_RP = [0, 0, 1, 2];    // research points, by medal
+
+  // ---------- dates ----------
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function dateKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function dayNum(key) { var p = String(key).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
+  function keyOfDay(n) { var d = new Date(n * 864e5); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  // Seconds until the local midnight that starts the next challenge.
+  function secondsToNext(now) {
+    now = now || new Date();
+    var n = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    return Math.max(0, Math.round((n.getTime() - now.getTime()) / 1000));
+  }
+
+  // ---------- the scenario ----------
+  // Goal kinds. P = start slot of your first car. pw = how much stronger than the
+  // field average the preset car is (car levels), tuned so an AI-driven car
+  // reaches the goal in a fair share of tries (see tools/dailygen.js).
+  var KINDS = {
+    win: { P: [5, 12], pw: [0.55, 0.2] },
+    podium: { P: [6, 12], pw: [-0.2, 0.15] },
+    top: { P: [8, 12], pw: [-0.8, 0.12] },
+    gain: { P: [8, 12], pw: [-0.9, 0.15] },
+    rival: { P: [6, 11], pw: [-1.6, 0.1] },
+    fastest: { P: [5, 10], pw: [0.55, 0.15] },
+    nopit: { P: [4, 9], pw: [-0.2, 0.1] }
+  };
+  // Car strength offset per class (levels): the early classes are harder to win with the same
+  // gap to the field (more variance, no pit strategy), the last ones are easier. From simulations.
+  var CLASS_PW = [1, 0.6, 0.7, 0.2, -0.2, -0.1, -0.1, 0, 0.2, 0.3, 0, 0.3, 0.2, -0.5, 0.1, -0.8, -0.6];
+  var SPECIAL_POOL = ['elimination', 'endurance', 'allstar', 'night', 'rain'];
+  var WEATHERS = ['dry', 'dry', 'wet', 'rain', 'drying'];
+  var cache = {};
+  var RIVAL_K = 2.5;
+  var PLAYER_C1 = '#f2c94c', PLAYER_C2 = '#1b1b29';
+
+  function aiEdge(ci) { return 0.2 + ci * 0.09; }
+  function weatherChance(type) { return type === 'dry' ? 0 : type === 'rain' ? 40 : type === 'drying' ? 90 : 100; }
+
+  function scenario(key) {
+    if (cache[key]) return cache[key];
+    var r = U.rng(U.hashStr('daily:' + key));
+    var ci = r.int(0, D.CLASSES.length - 1), c = D.CLASSES[ci];
+    var nTracks = RCM.Track.count(ci), track = r.int(0, nTracks - 1);
+    // Special mode (about every third day) and weather.
+    var special = r.chance(0.34) ? r.pick(SPECIAL_POOL.filter(function (x) { return x !== 'rain' || c.rules.weather; })) : null;
+    var wType = 'dry';
+    if (c.rules.weather) wType = r.pick(WEATHERS);
+    if (special === 'rain') wType = 'wet';
+    var wx = { type: wType };
+    if (wType === 'rain') wx.at = Math.round(r.range(0.2, 0.5) * 100) / 100;
+    if (wType === 'drying') wx.at = Math.round(r.range(0.3, 0.55) * 100) / 100;
+    var night = special === 'night' || (c.rules.night && r.chance(0.5));
+    // Goal.
+    var pool = ['win', 'podium', 'top', 'gain', 'rival', 'fastest'];
+    if (c.rules.pits && c.rules.tires && wType === 'dry') pool.push('nopit');
+    if (special === 'elimination') pool = ['win', 'podium', 'top'];
+    var kind = r.pick(pool), K = KINDS[kind];
+    var P = r.int(K.P[0], K.P[1]), goal = { k: kind };
+    if (kind === 'top') goal.n = r.int(4, 6);
+    if (kind === 'gain') goal.n = r.int(4, Math.min(7, P - 3));
+    if (kind === 'fastest') goal.n = r.int(5, 6);
+    if (kind === 'rival') goal.gap = P >= 4 ? r.int(1, 2) : 1;     // rival starts this many slots ahead
+    if (special === 'elimination' && kind === 'top') goal.n = r.int(3, 4);
+    var sc = {
+      key: key, classIdx: ci, track: track, weather: wx, night: !!night, special: special, grid: P, goal: goal, pw: 0,
+      laps: c.laps * (special === 'endurance' ? 2 : 1), seconds: special === 'endurance' ? 105 : 60
+    };
+    // Car strength above the field average: by goal and grid slot, a bit more on a drying track,
+    // and for "beat the rival" relative to the rival's own team.
+    var fld = aiField(sc), pw = K.pw[0] + K.pw[1] * (P - 1) + CLASS_PW[ci] + (wType === 'drying' ? 0.5 : 0);
+    if (kind === 'rival') pw += RIVAL_K * (fld.str[fld.grid[P - 1 - goal.gap].teamId] - 0.5);
+    sc.pw = Math.round(pw * 100) / 100;
+    sc.team = playerTeam(sc, r, fld);
+    cache[key] = sc;
+    return sc;
+  }
+
+  // ---------- teams, drivers ----------
+  function pickTraits(r, goal, wType, special, strong) {
+    var want = [];
+    if (wType !== 'dry') want.push('rain');
+    if (special === 'night') want.push('night');
+    if (goal.k === 'nopit') want.push('tyres');
+    if (goal.k === 'gain') want.push('braker', 'rocket');
+    if (goal.k === 'fastest') want.push('quali');
+    if (goal.k === 'win' || goal.k === 'rival') want.push('cool');
+    var first = want.length && r.chance(0.75) ? r.pick(want) : r.pick(D.TRAITS.filter(function (x) { return !x.neg; })).id;
+    var out = [first], def = traitDef(first);
+    if (r.chance(strong ? 0.35 : 0.5)) {
+      var ok = D.TRAITS.filter(function (x) { return x.id !== first && (def.no || []).indexOf(x.id) < 0 && (x.no || []).indexOf(first) < 0 && (strong ? !x.neg : true); });
+      var pk = r.pick(ok);
+      if (pk) out.push(pk.id);
+    }
+    return out;
+  }
+  function traitDef(id) { return D.TRAITS.filter(function (x) { return x.id === id; })[0] || null; }
+
+  function mkDriver(r, id, tier, bias, spread) {
+    var first = r.pick(D.FIRST), last = r.pick(D.LAST);
+    var base = tier + bias + r.gauss() * spread;
+    function stat(b) { return Math.round(U.clamp(b + r.gauss() * 7, 8, 99)); }
+    return { id: id, name: first.charAt(0) + '. ' + last, last: last, pace: stat(base), consistency: stat(base), racecraft: stat(base), tyres: stat(base), helmet: U.hsl(r.int(0, 359), 70, 55), traits: [] };
+  }
+
+  // The player team of the scenario: preset car and two drivers (stored in the scenario).
+  function playerTeam(sc, r, fld) {
+    var c = D.CLASSES[sc.classIdx], pw = sc.pw;
+    var level = FIELD_BASE + aiEdge(sc.classIdx);
+    // The strength bonus becomes whole car levels on engine, chassis and aero.
+    var pts = Math.round(pw * 3), car = { engine: Math.round(level), chassis: Math.round(level), aero: Math.round(level), reliability: Math.round(level + 1) };
+    var order = ['engine', 'chassis', 'aero'], o = r.int(0, 2);
+    for (var i = 0; i < Math.abs(pts); i++) car[order[(o + i) % 3]] += pts > 0 ? 1 : -1;
+    for (var k in car) car[k] = U.clamp(car[k], 0, 10);
+    var a = mkDriver(r, 'dcA', c.tier, pw * 1.5, 2), b = mkDriver(r, 'dcB', c.tier, pw * 1.5 - 4, 2);
+    var taken = {}; fld.grid.forEach(function (e) { taken[e.last] = 1; });
+    while (taken[a.last]) a.last = r.pick(D.LAST);
+    taken[a.last] = 1;
+    while (taken[b.last]) b.last = r.pick(D.LAST);
+    a.name = a.name.charAt(0) + '. ' + a.last; b.name = b.name.charAt(0) + '. ' + b.last;
+    a.traits = pickTraits(r, sc.goal, sc.weather.type, sc.special, true);
+    b.traits = pickTraits(r, { k: 'x' }, 'dry', null, false);
+    return { name: 'Daily Racing', c1: PLAYER_C1, c2: PLAYER_C2, car: car, drivers: [a, b] };
+  }
+
+  // ---------- the race ----------
+  // The five rival teams (ten cars) of a day, in their natural starting order. Independent of
+  // your preset team, so the same on every try; also used to size your car against the rival.
+  var fieldCache = {};
+  function aiField(sc) {
+    if (fieldCache[sc.key]) return fieldCache[sc.key];
+    var c = D.CLASSES[sc.classIdx], track = RCM.Track.get(sc.classIdx, sc.track);
+    var r = U.rng(U.hashStr('dailyfield:' + sc.key));
+    var wet = sc.weather.type === 'wet' || sc.weather.type === 'drying';
+    var ideal = RCM.Game.setupIdeal(track, { weather: { chance: weatherChance(sc.weather.type) } });
+    var ai = [], str = {};
+    var strengths = [0.95, 0.8, 0.65, 0.5, 0.35].map(function (s) { return U.clamp(s + r.range(-0.08, 0.08), 0.1, 1); });
+    var colors = D.TEAM_COLORS.filter(function (x) { return x !== PLAYER_C1; }).slice();
+    r.shuffle(colors);
+    var used = {}, lastNames = {}, parts = D.TEAM_PARTS[RCM.Game.era(sc.classIdx)];
+    var level = FIELD_BASE + aiEdge(sc.classIdx);
+    strengths.forEach(function (s, i) {
+      var name = '';
+      for (var n = 0; n < 30; n++) { name = r.pick(parts.a) + ' ' + r.pick(parts.b); if (!used[name]) break; }
+      used[name] = 1; str['ai' + i] = s;
+      var car = {};
+      D.PARTS.forEach(function (p) { car[p.id] = U.clamp(Math.round(level + 3 * (s - 0.5) + r.range(-0.6, 0.6)), 0, 10); });
+      var err = (1 - s) * 22 + 4;
+      for (var k = 0; k < 2; k++) {
+        var d = mkDriver(r, 'dcR' + i + k, c.tier, (s - 0.5) * RCM.Game.AI_DRIVER_SPREAD, 4);
+        for (var q = 0; q < 20 && lastNames[d.last]; q++) d.last = r.pick(D.LAST);
+        lastNames[d.last] = 1; d.name = d.name.charAt(0) + '. ' + d.last;
+        var dr = { pace: d.pace, consistency: d.consistency, racecraft: d.racecraft, tyres: d.tyres };
+        if (sc.special === 'allstar') dr = { pace: dr.pace + 7, consistency: dr.consistency + 6, racecraft: dr.racecraft + 7, tyres: dr.tyres + 5 };
+        ai.push({
+          id: d.id, name: d.name, last: d.last, teamId: 'ai' + i, teamName: name, color: colors[i], color2: U.shade(colors[i], -60), helmet: d.helmet,
+          isPlayer: false, driver: dr, car: car, spec: null, teamSlot: i + 1, carNo: k, traits: [], nemesis: false, ideal: ideal,
+          setup: { w: U.clamp(Math.round(ideal.w + r.range(-err, err)), 0, 100), g: U.clamp(Math.round(ideal.g + r.range(-err, err)), 0, 100), u: U.clamp(Math.round(ideal.u + r.range(-err, err)), 0, 100) },
+          crew: Math.round(3 + s * 6), pitFac: 1 + Math.round(s * 3), ai: r.range(0, 1), tyre: wet ? 'W' : r.pick(['M', 'M', 'H', 'S', 'M', 'S'])
+        });
+      }
+    });
+    var grid = RCM.Sim.gridOrder(ai, track, sc.classIdx, U.hashStr('dailygrid:' + sc.key));   // same grid on every try
+    return (fieldCache[sc.key] = { grid: JSON.parse(JSON.stringify(grid)), str: str });
+  }
+
+  // Entries in grid order: the rivals take their natural order, your first car
+  // is placed on its start slot, the second one right behind.
+  function buildEntries(sc, attempt) {
+    var c = D.CLASSES[sc.classIdx], track = RCM.Track.get(sc.classIdx, sc.track);
+    var wet = sc.weather.type === 'wet' || sc.weather.type === 'drying';
+    var ideal = RCM.Game.setupIdeal(track, { weather: { chance: weatherChance(sc.weather.type) } });
+    var tp = sc.team;
+    var grid = JSON.parse(JSON.stringify(aiField(sc).grid));
+    var seed = U.hashStr('dailyrace:' + sc.key + ':' + (attempt || 0));
+    var nopit = sc.goal.k === 'nopit';
+    var cc = { laps: sc.laps, rules: c.rules };
+    var mine = tp.drivers.map(function (d, k) {
+      var e = {
+        id: d.id, name: d.name, teamId: 'player', teamName: t(tp.name), color: tp.c1, color2: tp.c2, helmet: d.helmet, isPlayer: true,
+        driver: { pace: d.pace, consistency: d.consistency, racecraft: d.racecraft, tyres: d.tyres }, car: tp.car, spec: null, teamSlot: 0, carNo: k,
+        traits: d.traits.slice(), nemesis: false, ideal: ideal, tyre: wet ? 'W' : 'M',
+        crew: 4, pitFac: 3, crewRel: 1 - 4 * 0.035, autoPit: !nopit, qmode: 'safe', plan: null
+      };
+      e.setup = RCM.Sim.normSetup({ w: U.clamp(Math.round(ideal.w + (k ? 4 : -2)), 0, 100), g: ideal.g, u: ideal.u });
+      e.plan = RCM.Game.makePlan(nopit ? { stops: 0 } : {}, cc);
+      return e;
+    });
+    var P = sc.grid, out = [], slotB = P < GRID ? P + 1 : P - 1;
+    for (var slot = 1; slot <= GRID; slot++) out.push(slot === P ? mine[0] : slot === slotB ? mine[1] : grid.shift());
+    // The rival of a "beat the rival" goal starts a slot or two ahead of your first car.
+    if (sc.goal.k === 'rival') {
+      var ri = out.indexOf(mine[0]) - sc.goal.gap;
+      if (ri < 0 || out[ri].isPlayer) ri = out.indexOf(mine[0]) + 1;
+      if (out[ri].isPlayer) ri = out.indexOf(mine[0]) - 1;
+      out[ri].nemesis = true; out[ri].rival = true; sc._rivalId = out[ri].id;
+    }
+    return { entries: out, track: track, seed: seed };
+  }
+
+  function rivalOf(sc, entries) {
+    for (var i = 0; i < entries.length; i++) if (entries[i].rival) return entries[i];
+    return null;
+  }
+
+  // The named rival of a "beat the rival" goal: { name, team, slot } or null.
+  function rivalInfo(sc) {
+    if (sc.goal.k !== 'rival') return null;
+    var b = buildEntries(sc, 0), e = rivalOf(sc, b.entries);
+    return e ? { name: e.name, team: e.teamName, slot: b.entries.indexOf(e) + 1 } : null;
+  }
+
+  // opts: { drive: bool (take the wheel of your first car), attempt: n }
+  function createRace(sc, opts) {
+    opts = opts || {};
+    var b = buildEntries(sc, opts.attempt);
+    var race = RCM.Sim.create({
+      classIdx: sc.classIdx, track: b.track, laps: sc.laps, raceSeconds: sc.seconds, elimination: sc.special === 'elimination',
+      entries: b.entries, seed: b.seed, weather: sc.weather, night: !!sc.night
+    });
+    var driveId = null;
+    if (opts.drive) { driveId = sc.team.drivers[0].id; race.cars.forEach(function (c) { if (c.id === driveId) c.e.manual = true; }); }
+    return { race: race, driveId: driveId, rival: rivalOf(sc, b.entries), seed: b.seed, chance: weatherChance(sc.weather.type) };
+  }
+
+  // ---------- goals and medals ----------
+  var DF = function () { return RCM.Sim.DISPLAY_FACTOR; };
+  function classified(x) { return !x.dnf || x.dnf === 'Eliminated'; }
+  // How the finished race went for the goal. tier 0 = missed, 1..3 = bronze..gold.
+  // prog ranks tries of the same tier (higher is better).
+  function evaluate(sc, res) {
+    var me = null, rival = null;
+    res.forEach(function (x) { if (x.id === 'dcA') me = x; if (sc._rivalId && x.id === sc._rivalId) rival = x; });
+    var g = sc.goal, pos = me && classified(me) ? me.pos : 99, grid = me ? me.grid : sc.grid;
+    var out = { ok: false, tier: 0, prog: 0, pos: pos, grid: grid, gain: pos < 99 ? grid - pos : 0, fastest: !!(me && me.fastest), pits: me ? me.pits : 0, margin: 0, rivalPos: null, rivalName: rival ? rival.name : null };
+    if (!me || pos === 99) { out.prog = -100; return out; }
+    var better, n;
+    if (g.k === 'win') {
+      var second = res.filter(function (x) { return x.pos === 2; })[0];
+      var m = pos === 1 && second && second.gap != null ? second.gap * DF() : (pos === 1 ? 99 : 0);
+      out.margin = m;
+      out.ok = pos === 1;
+      out.tier = !out.ok ? 0 : m >= 6 ? 3 : m >= 2 ? 2 : 1;
+      out.prog = out.ok ? 100 + m : -(pos - 1) * 10;
+    } else if (g.k === 'podium' || g.k === 'top' || g.k === 'nopit' || g.k === 'fastest') {
+      n = g.k === 'podium' || g.k === 'nopit' ? 3 : g.n;
+      out.ok = pos <= n && (g.k !== 'nopit' || me.pits === 0) && (g.k !== 'fastest' || !!me.fastest);
+      better = n - pos;
+      out.tier = !out.ok ? 0 : better >= n - 1 ? 3 : better >= Math.ceil((n - 1) / 2) ? 2 : 1;
+      out.prog = out.ok ? 100 + better : -pos - (g.k === 'nopit' && me.pits ? 20 : 0) - (g.k === 'fastest' && !me.fastest ? 20 : 0);
+    } else if (g.k === 'gain') {
+      var cap = grid - 1, need = Math.min(g.n, cap), top = Math.min(g.n + 3, cap), mid = Math.min(g.n + 1, cap);
+      out.ok = out.gain >= need;
+      out.tier = !out.ok ? 0 : out.gain >= top ? 3 : out.gain >= mid ? 2 : 1;
+      out.prog = out.gain;
+    } else if (g.k === 'rival') {
+      var rp = rival ? (classified(rival) ? rival.pos : 99) : 99;
+      out.rivalPos = rp;
+      var ahead = Math.min(rp - pos, 6);
+      out.ok = pos < rp;
+      out.tier = !out.ok ? 0 : ahead >= 4 ? 3 : ahead >= 2 ? 2 : 1;
+      out.prog = ahead;
+    }
+    return out;
+  }
+
+  // A short sentence about the result.
+  function detail(sc, ev) {
+    if (ev.pos >= 99) return t('Retired. No finish.');
+    var g = sc.goal.k, s = t('Finished P{0} (started P{1}).', ev.pos, ev.grid);
+    if (g === 'win' && ev.ok && ev.margin < 90) s += ' ' + t('Won by {0}s.', ev.margin.toFixed(1));
+    else if (g === 'gain') s += ' ' + (ev.gain >= 0 ? t('Gained {0} places.', ev.gain) : t('Lost {0} places.', -ev.gain));
+    else if (g === 'rival') s += ' ' + (ev.rivalPos >= 99 ? t('{0} did not finish.', ev.rivalName || t('The rival')) : t('{0} finished P{1}.', ev.rivalName || t('The rival'), ev.rivalPos));
+    else if (g === 'fastest') s += ' ' + (ev.fastest ? t('Fastest lap: yours!') : t('Not the fastest lap.'));
+    else if (g === 'nopit') s += ' ' + (ev.pits ? t('You pitted {0} times.', ev.pits) : t('No pit stop.'));
+    return s;
+  }
+
+  // ---------- text ----------
+  // One sentence: the goal, then the conditions, then where.
+  function goalText(sc) {
+    var g = sc.goal, c = D.CLASSES[sc.classIdx], trk = RCM.Track.get(sc.classIdx, sc.track);
+    var s;
+    switch (g.k) {
+      case 'win': s = t('Win from P{0}', sc.grid); break;
+      case 'podium': s = t('Finish on the podium from P{0}', sc.grid); break;
+      case 'top': s = t('Finish in the top {0} from P{1}', g.n, sc.grid); break;
+      case 'gain': s = t('Gain {0} places from P{1}', g.n, sc.grid); break;
+      case 'rival': s = t('Finish ahead of your rival from P{0}', sc.grid); break;
+      case 'fastest': s = t('Set the fastest lap and finish in the top {0} from P{1}', g.n, sc.grid); break;
+      default: s = t('Finish on the podium without a pit stop, from P{0}', sc.grid);
+    }
+    var w = sc.weather.type;
+    if (sc.special === 'rain' || w === 'wet') s += ' ' + t('in the rain');
+    else if (w === 'rain') s += ' ' + t('when the rain comes');
+    else if (w === 'drying') s += ' ' + t('on a drying track');
+    if (sc.special === 'elimination') s += ' ' + t('in an elimination race');
+    else if (sc.special === 'endurance') s += ' ' + t('in a double-length race');
+    else if (sc.special === 'allstar') s += ' ' + t('against the rival stars');
+    else if (sc.special === 'night' && w === 'dry') s += ' ' + t('at night');
+    return s + t(' at {0} ({1}).', trk.name, c.name);
+  }
+  function medalName(tier) { return tier ? t(MEDALS[tier]) : ''; }
+  // What the three medals need.
+  function medalRules(sc) {
+    var g = sc.goal, cap = sc.grid - 1;
+    switch (g.k) {
+      case 'win': return [t('Win'), t('Win by 2 s or more'), t('Win by 6 s or more')];
+      case 'gain': return [t('{0} places', Math.min(g.n, cap)), t('{0} places', Math.min(g.n + 1, cap)), t('{0} places', Math.min(g.n + 3, cap))];
+      case 'rival': return [t('Ahead of the rival'), t('2 places ahead'), t('4 places ahead')];
+      default:
+        var n = g.k === 'podium' || g.k === 'nopit' ? 3 : g.n;
+        return [t('Finish P{0}', n), t('Finish P{0}', n - Math.ceil((n - 1) / 2)), t('Finish P1')];
+    }
+  }
+
+  // ---------- stored progress (legacy store) ----------
+  function normDaily(d) {
+    d = d && typeof d === 'object' ? d : {};
+    if (!Array.isArray(d.hist)) d.hist = [];
+    d.hist = d.hist.filter(function (h) { return h && typeof h.k === 'string'; }).slice(-HIST_MAX);
+    if (typeof d.streak !== 'number') d.streak = 0;
+    if (typeof d.best !== 'number') d.best = 0;
+    if (typeof d.total !== 'number') d.total = 0;
+    if (typeof d.lastOk !== 'string') d.lastOk = '';
+    if (typeof d.claimed !== 'string') d.claimed = '';
+    if (!d.medals || typeof d.medals !== 'object') d.medals = {};
+    [1, 2, 3].forEach(function (k) { if (typeof d.medals[k] !== 'number') d.medals[k] = 0; });
+    return d;
+  }
+  function load() { return normDaily(RCM.Game.loadLegacy().daily); }
+  function store(d) { var l = RCM.Game.loadLegacy(); l.daily = d; RCM.Game.saveLegacy(l); }
+  function entryOf(d, key) { for (var i = 0; i < d.hist.length; i++) if (d.hist[i].k === key) return d.hist[i]; return null; }
+  // The running streak as of "today": broken when the last success is older than yesterday.
+  function liveStreak(d, key) {
+    if (!d.lastOk) return 0;
+    var gap = dayNum(key) - dayNum(d.lastOk);
+    return gap <= 1 && gap >= 0 ? d.streak : 0;
+  }
+
+  function status(key) {
+    key = key || dateKey();
+    var d = load(), e = entryOf(d, key);
+    return {
+      key: key, entry: e, ok: !!(e && e.ok), tier: e ? e.tier || 0 : 0, tries: e ? e.tries || 0 : 0,
+      streak: liveStreak(d, key), bestStreak: d.best, total: d.total, medals: d.medals,
+      medalCount: d.medals[1] + d.medals[2] + d.medals[3], hist: d.hist, claimed: d.claimed === key, canClaim: !!(e && e.ok) && d.claimed !== key
+    };
+  }
+  function today() { var key = dateKey(); return { key: key, sc: scenario(key), st: status(key) }; }
+
+  // A finished try: keep the best result of the day, update streak and medals.
+  // Returns { ev, first, better, streak, ach }.
+  function record(sc, ev) {
+    var d = load(), key = sc.key, e = entryOf(d, key), first = false, better = false;
+    if (!e) {
+      e = { k: key, ok: false, tier: 0, prog: -1000, pos: 99, grid: sc.grid, tries: 0 };
+      d.hist.push(e);
+      d.hist.sort(function (a, b) { return dayNum(a.k) - dayNum(b.k); });
+      if (d.hist.length > HIST_MAX) d.hist = d.hist.slice(-HIST_MAX);
+      e = entryOf(d, key);
+    }
+    e.tries++;
+    if (ev.tier > e.tier || (ev.tier === e.tier && ev.prog > e.prog)) {
+      better = true;
+      if (e.tier) d.medals[e.tier]--;
+      if (ev.tier) d.medals[ev.tier]++;
+      if (ev.ok && !e.ok) first = true;
+      e.ok = ev.ok; e.tier = ev.tier; e.prog = Math.round(ev.prog * 100) / 100; e.pos = ev.pos; e.grid = ev.grid;
+    }
+    if (first) {
+      d.total++;
+      var gap = d.lastOk ? dayNum(key) - dayNum(d.lastOk) : 99;
+      d.streak = gap === 1 ? d.streak + 1 : gap === 0 ? d.streak : 1;
+      if (gap >= 0) d.lastOk = key;
+      if (d.streak > d.best) d.best = d.streak;
+    }
+    store(d);
+    var ach = RCM.Goals ? RCM.Goals.onDaily({ total: d.total, best: d.best, gold: d.medals[3] }) : [];
+    return { ev: ev, first: first, better: better, streak: liveStreak(d, key), ach: ach, tier: e.tier };
+  }
+
+  // Small reward into the running career, once per day (the first goal met).
+  // Returns { money, rp, tier } or null.
+  function claim(key) {
+    key = key || dateKey();
+    var S = RCM.Game.state, d = load(), e = entryOf(d, key);
+    if (!S || !e || !e.ok || d.claimed === key) return null;
+    var tier = e.tier || 1, money = Math.round(RCM.Game.econ() * REWARD_M[tier]), rp = REWARD_RP[tier];
+    S.money += money;
+    if (rp && S.rd) S.rd.rp = Math.round((S.rd.rp + rp) * 10) / 10;
+    d.claimed = key; store(d);
+    RCM.Game.news(t('Daily challenge reward: {0}{1}.', U.money(money), rp ? ' + ' + t('{0} research points', rp) : ''));
+    RCM.Game.save();
+    return { money: money, rp: rp, tier: tier };
+  }
+  function rewardPreview(tier) {
+    var S = RCM.Game.state;
+    return { money: S ? Math.round(RCM.Game.econ() * REWARD_M[tier]) : 0, rp: REWARD_RP[tier] };
+  }
+
+  // Finish a race: evaluate, record, pay out. race = the sim state.
+  function finish(sc, race) {
+    var res = race.results();
+    var ev = evaluate(sc, res);
+    var rec = record(sc, ev);
+    var reward = rec.first && RCM.Game.state ? claim(sc.key) : null;
+    return { res: res, ev: ev, rec: rec, reward: reward, text: detail(sc, ev) };
+  }
+
+  return {
+    dateKey: dateKey, dayNum: dayNum, keyOfDay: keyOfDay, secondsToNext: secondsToNext, scenario: scenario, today: today, status: status,
+    createRace: createRace, rivalInfo: rivalInfo, buildEntries: buildEntries, evaluate: evaluate, detail: detail, goalText: goalText, medalRules: medalRules,
+    medalName: medalName, record: record, claim: claim, finish: finish, rewardPreview: rewardPreview, load: load,
+    MEDAL_ICON: MEDAL_ICON, KINDS: KINDS, HIST_MAX: HIST_MAX
   };
 })();
 
@@ -10733,7 +11330,7 @@ RCM.UI = (function () {
 
   function renderTop() {
     const s = S();
-    if (!s || ['title', 'newgame', 'legacy', 'hall', 'race'].includes(current)) { topbar.style.display = 'none'; tabsEl.style.display = 'none'; return; }
+    if (!s || ['title', 'newgame', 'legacy', 'hall', 'race', 'daily', 'dailyres'].includes(current)) { topbar.style.display = 'none'; tabsEl.style.display = 'none'; return; }
     topbar.style.display = '';
     tabsEl.style.display = ['prerace', 'quali', 'strategy', 'results'].includes(current) ? 'none' : '';
     const c = G.cls();
@@ -10846,6 +11443,47 @@ RCM.UI = (function () {
     return `<span class="portrait" style="--ps:${size || 48}px;background-image:url(data:image/jpeg;base64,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);background-position:${-idx * (size || 48)}px 0"></span>`;
   }
 
+  // ---------- daily challenge card (title screen and HQ) ----------
+  const hms = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (x < 10 ? '0' : '') + x; };
+  const DC = RCM.Daily;
+  const medalTag = (tier) => `${DC.MEDAL_ICON[tier]} ${DC.medalName(tier)}`;
+  function dcCard() {
+    const d = DC.today(), sc = d.sc, st = d.st;
+    const status = st.ok ? `<b class="pos">${medalTag(st.tier)}</b>` : st.tries ? `<span class="neg">${plural(st.tries, 'Missed ({0} try)', 'Missed ({0} tries)')}</span>` : `<b class="dc-open">${T('OPEN')}</b>`;
+    return `<div class="card dc-card ${st.ok ? 'done' : ''}" role="button" data-act="dailyOpen" data-key="${d.key}">
+      <div class="card-head"><h3>&#128197; ${T('DAILY CHALLENGE')}</h3><span class="dc-status">${status}</span></div>
+      <div class="dc-goal">${esc(DC.goalText(sc))}</div>
+      <div class="dc-meta"><span>&#128293; ${T('Streak: {0}', st.streak)}</span><span>${DC.MEDAL_ICON[3]} ${st.medalCount}</span><span class="dc-count">${T('Next in {0}', hms(DC.secondsToNext()))}</span></div>
+      ${S() && st.canClaim ? `<button class="btn small go" data-act="dailyClaim">${T('CLAIM REWARD')}</button>` : ''}
+    </div>`;
+  }
+  function dcTick() {
+    const els = document.querySelectorAll('.dc-count');
+    if (!els.length) return;
+    const card = document.querySelector('.dc-card');
+    if (card && card.dataset.key !== DC.dateKey() && (current === 'title' || current === 'hq')) { render(); return; }
+    els.forEach((el) => { el.textContent = T('Next in {0}', hms(DC.secondsToNext())); });
+  }
+
+  // ---------- difficulty ----------
+  const diffName = (id) => { const n = T(id.toUpperCase()); return n.charAt(0) + n.slice(1).toLowerCase(); };
+  const pct = (v) => { const n = Math.round((v - 1) * 100); return (n > 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n) + ' %'; };
+  const sgn = (n) => (n > 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n);
+  const DIFF_SUM = { easy: 'Weaker rivals, more prize money, quicker driver growth and fewer mistakes. Fewer legacy points.', normal: 'The game as it was designed. All values at 100 %.', hard: 'Stronger rivals who improve faster, less prize money, slower driver growth and more mistakes. More legacy points.' };
+  function diffRows(row) {
+    const r = (k, v) => `<div class="fin"><span>${k}</span><b>${v}</b></div>`;
+    if (row.id === 'normal') return '';
+    return r(T('Rival cars'), T('{0} car levels', sgn(row.rivalCar))) + r(T('Rival drivers'), T('{0} rating', sgn(row.rivalDrv))) + r(T('Rival progress per season'), pct(row.creep)) +
+      r(T('Prize money'), pct(row.prize)) + r(T('Sponsor income'), pct(row.sponsor)) + r(T('Promotion entry fee'), pct(row.entry)) + r(T('Driver development'), pct(row.dev)) + r(T('Repair costs'), pct(row.repair)) +
+      r(T('Your driving edge'), pct(row.drive)) + r(T('Slipstream when driving'), pct(row.draft)) + r(T('Mistakes of your cars'), pct(row.mist)) + r(T('Breakdowns of your cars'), pct(row.fail)) +
+      r(T('Legacy points for a legend'), pct(row.legacy));
+  }
+  function diffPanel(sel, act) {
+    const row = G.diffRow(sel);
+    return `<div class="seg diff-seg">${D.DIFFS.map((x) => `<button class="${x.id === sel ? 'on' : ''}" data-act="${act}" data-id="${x.id}">${diffName(x.id).toUpperCase()}</button>`).join('')}</div>
+      <div class="diff-box"><div class="xs diff-sum">${T(DIFF_SUM[sel])}</div>${diffRows(row)}</div>`;
+  }
+
   SCREENS.title = function () {
     const has = G.hasSave();
     const leg = G.loadLegacy();
@@ -10861,6 +11499,7 @@ RCM.UI = (function () {
         <h1 class="logo">RACE CAR<br>MANAGER</h1>
         <div class="subtitle">${T('From Soapbox to the Stars')}</div>
         <div class="title-menu">
+          ${dcCard()}
           ${has ? `<button class="btn big" data-act="continue">${T('CONTINUE')}</button>` : ''}
           <button class="btn big ${has ? 'alt' : ''}" data-act="goNew">${T('NEW CAREER')}</button>
           ${leg.points > 0 || leg.legends > 0 ? `<button class="btn alt" data-act="goLegacy">${T('LEGACY ({0} pts)', leg.points)}</button>` : ''}
@@ -10872,7 +11511,7 @@ RCM.UI = (function () {
       </div>`;
   };
 
-  let newC1 = '#e8443a', newC2 = '#f0f0f0', newName = '';
+  let newC1 = '#e8443a', newC2 = '#f0f0f0', newName = '', newDiff = 'normal';
   SCREENS.newgame = function () {
     const CNAMES = ['Red', 'Blue', 'Yellow', 'Green', 'Purple', 'Orange', 'Cyan', 'Pink', 'Grey', 'Brown', 'White', 'Indigo'];
     const sw = (sel, attr) => D.TEAM_COLORS.map((c, ci) => { const cn = CNAMES[ci] ? T(CNAMES[ci]) : c; return `<button class="swatch ${sel === c ? 'on' : ''}" style="background:${c}" aria-label="${cn}" title="${cn}" aria-pressed="${sel === c}" data-act="pickColor" data-which="${attr}" data-c="${c}"></button>`; }).join('');
@@ -10890,6 +11529,7 @@ RCM.UI = (function () {
           ${spriteTag('formula', newC1, newC2, 3.4)}
           ${spriteTag('ultimate', newC1, newC2, 3.4)}
         </div>
+        <label class="lbl">${T('Difficulty')}</label>${diffPanel(newDiff, 'newDiff')}
         ${perks.length ? `<div class="note">${T('Legacy perks active: {0}', perks.map((k) => T(D.PERKS.find((p) => p.id === k).name) + ' ' + leg.perks[k]).join(', '))}</div>` : ''}
         <button class="btn big" data-act="startCareer">${T('START CAREER')}</button>
         <button class="btn alt" data-act="goTitle">${T('BACK')}</button>
@@ -11132,6 +11772,7 @@ RCM.UI = (function () {
         <span class="grow">${pj ? T('Projects (races left): {0}', pj) : `<span class="muted">${T('No development project running')}</span>`}</span>
         <span class="rs-chip">${Math.floor(s.rd.rp)} RP</span></div>`;
     }
+    html += dcCard();
     html += goalsCard();
     html += rivalCard();
     const teams = G.sortedTeams();
@@ -11594,7 +12235,7 @@ RCM.UI = (function () {
       ${rec(T('Achievements unlocked (all careers)'), h.achAll + '/' + h.total)}</div>`;
     if (!h.careers.length) html += `<div class="card muted xs center">${T('No finished careers yet. Become a Legend or start a new career to fill the hall of fame.')}</div>`;
     html += h.careers.map((c) => `<div class="card hof-row ${c.legend ? 'legend' : ''}">
-      <div class="hof-top"><b>${esc(c.team)}</b><span class="hof-tag">${c.legend ? T('LEGEND') : T('ABANDONED')}</span></div>
+      <div class="hof-top"><span class="hof-name"><b>${esc(c.team)}</b><span class="hof-diff ${c.diff || 'normal'}">${diffName(c.diff || 'normal').toUpperCase()}</span></span><span class="hof-tag">${c.legend ? T('LEGEND') : T('ABANDONED')}</span></div>
       <div class="xs">${plural(c.seasons, '{0} season', '{0} seasons')} &middot; ${T('highest class: {0}', cn(c.cls))}</div>
       <div class="hof-stats"><span>&#127942; ${c.titles}</span><span>&#129351; ${c.wins}</span><span>&#127937; ${c.races}</span></div>
       ${c.best ? `<div class="xs muted">${T('Best driver: {0} ({1} wins)', esc(c.best.name), c.best.wins)}</div>` : ''}</div>`).join('');
@@ -11602,6 +12243,82 @@ RCM.UI = (function () {
   }
   SCREENS.hall = function () {
     return `<div class="panel hall-panel">${hallHtml(0)}<button class="btn alt" data-act="goTitle">${T('BACK')}</button></div>`;
+  };
+
+  // ---------- daily challenge screens ----------
+  let dailyFrom = 'title', dailyDrive = false, dailyRes = null;
+  const WX_TXT = { dry: ['&#9728;&#65039;', 'Dry'], wet: ['&#127783;&#65039;', 'Wet track'], rain: ['&#127782;&#65039;', 'Dry start, rain later'], drying: ['&#127780;&#65039;', 'Wet start, drying out'] };
+  function dcHistory(st) {
+    const base = DC.dayNum(st.key);
+    let cells = '';
+    for (let i = DC.HIST_MAX - 1; i >= 0; i--) {
+      const k = DC.keyOfDay(base - i), e = st.hist.find((h) => h.k === k);
+      const cls = !e ? 'none' : e.ok ? 'm' + e.tier : 'miss';
+      cells += `<i class="dc-cell ${cls} ${i === 0 ? 'today' : ''}" title="${k}"></i>`;
+    }
+    return `<div class="dc-hist" aria-label="${T('Last 30 days')}">${cells}</div>`;
+  }
+  SCREENS.daily = function () {
+    const d = DC.today(), sc = d.sc, st = d.st, c = D.CLASSES[sc.classIdx], trk = RCM.Track.get(sc.classIdx, sc.track);
+    const sp = sc.special ? D.SPECIALS.find((x) => x.id === sc.special) : null;
+    const tp = sc.team, rv = DC.rivalInfo(sc), wx = WX_TXT[sc.special === 'rain' ? 'wet' : sc.weather.type];
+    const rules = DC.medalRules(sc);
+    let html = `<div class="card race-card hero has-bg" style="${bgStyle(sc.classIdx)}">
+      <div class="rc-head"><span>&#128197; ${T('DAILY CHALLENGE')}</span><span>${c.name}</span></div>
+      <div class="rc-body">${mapTag(sc.classIdx, sc.track, 80, tp.c1)}
+        <div class="rc-info"><div class="rc-track">${esc(trk.name)}</div>
+          <div>${T(trk.character)} &middot; ${T('{0} laps', sc.laps)}</div>
+          <div>${c.rules.weather || sc.special === 'rain' ? wx[0] + ' ' + T(wx[1]) : '&#9728;&#65039; ' + T('Dry')}${sc.night ? ' &middot; &#127769; ' + T('Night') : ''}</div>
+          <div class="xs">${T('Start: P{0} of {1}', sc.grid, 12)}</div></div></div>
+      ${sp ? `<div class="special-banner"><span class="sp-ico">${sp.icon}</span><div><b>${T(sp.name)}</b><div class="xs">${T(sp.desc)}</div></div></div>` : ''}
+    </div>
+    <div class="card dc-goal-card"><h3>&#127937; ${T('YOUR GOAL')}</h3>
+      <div class="dc-goal big">${esc(DC.goalText(sc))}</div>
+      ${rv ? `<div class="xs muted">&#9876;&#65039; ${T('Rival: {0} ({1}), starts P{2}.', esc(rv.name), esc(rv.team), rv.slot)}</div>` : ''}
+      <div class="dc-medals">${[1, 2, 3].map((k) => `<div class="${st.tier >= k ? 'got' : ''}"><span>${DC.MEDAL_ICON[k]}</span><span class="xs">${rules[k - 1]}</span></div>`).join('')}</div>
+      <div class="fin"><span>${T('Today')}</span><span>${st.entry ? (st.ok ? `<b class="pos">${medalTag(st.tier)}</b>` : `<span class="neg">${T('Goal missed (best: P{0})', st.entry.pos >= 99 ? '-' : st.entry.pos)}</span>`) : '<b class="dc-open">' + T('OPEN') + '</b>'}</span></div>
+      <div class="muted xs">${S() ? T('The first goal reached today pays {0} to {1} into your career (plus research points for silver and gold).', money(DC.rewardPreview(1).money), money(DC.rewardPreview(3).money)) : T('Start a career to earn a small reward as well. The challenge is the same for everybody and never touches your career.')}</div>
+    </div>
+    <div class="card"><h3>&#127950;&#65039; ${T('YOUR TEAM')}</h3>
+      <div class="dc-car">${['engine', 'chassis', 'aero', 'reliability'].map((k) => `<span class="dc-part"><span class="xs muted">${T(D.PARTS.find((x) => x.id === k).icon)}</span><b>${tp.car[k]}</b></span>`).join('')}</div>
+      ${tp.drivers.map((dr, i) => `<div class="prep-head dc-driver"><span class="helmet sm" style="background:${dr.helmet}"></span><b>${esc(dr.name)}</b><span class="grow"></span><span class="muted xs">${i ? T('Teammate') : T('Your car')}</span></div><div class="prep-traits">${traitChips(dr, [])}</div>`).join('')}</div>
+    <div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
+      <div class="tyre-pick"><button class="tyre-btn ${dailyDrive ? '' : 'on'}" data-act="dailyDrive" data-v="0">${T('WATCH')}</button><button class="tyre-btn ${dailyDrive ? 'on' : ''}" data-act="dailyDrive" data-v="1">${T('YOU in {0}', esc(tp.drivers[0].name))}</button></div>
+      <div class="muted xs">${T('Goals count for your first car. Drive yourself: steer with the arrows, brake before corners and use the slipstream. Or watch and give orders.')}</div></div>
+    <button class="btn big go" data-act="dailyStart">${st.tries ? T('TRY AGAIN') : T('START')} &#127937;</button>
+    <div class="card"><h3>${T('STREAK & MEDALS')}</h3>
+      <div class="dc-stats"><div><b>${st.streak}</b><span class="xs muted">${T('Streak')}</span></div><div><b>${st.bestStreak}</b><span class="xs muted">${T('Best streak')}</span></div>
+        <div><b>${DC.MEDAL_ICON[1]}${st.medals[1]}</b><span class="xs muted">${T('BRONZE')}</span></div><div><b>${DC.MEDAL_ICON[2]}${st.medals[2]}</b><span class="xs muted">${T('SILVER')}</span></div><div><b>${DC.MEDAL_ICON[3]}${st.medals[3]}</b><span class="xs muted">${T('GOLD')}</span></div></div>
+      ${dcHistory(st)}
+      <div class="xs muted center">${T('Last 30 days. A new challenge every day at midnight.')} <span class="dc-count">${T('Next in {0}', hms(DC.secondsToNext()))}</span></div></div>
+    <button class="btn alt" data-act="dailyBack">${T('BACK')}</button>`;
+    return html;
+  };
+  SCREENS.dailyres = function () {
+    const o = dailyRes, sc = o.sc, out = o.out, ev = out.ev, st = DC.status(sc.key), rec = out.rec;
+    const DF = RCM.Sim.DISPLAY_FACTOR;
+    let html = `<div class="card dc-result ${ev.ok ? 'won' : 'lost'}">
+      <div class="dc-medal-big">${ev.ok ? DC.MEDAL_ICON[ev.tier] : '&#10060;'}</div>
+      <h3 class="center">${ev.ok ? T('GOAL REACHED: {0}', DC.medalName(ev.tier)) : T('GOAL MISSED')}</h3>
+      <div class="center">${esc(DC.goalText(sc))}</div>
+      <div class="center xs muted">${esc(out.text)}</div></div>`;
+    html += `<div class="card"><h3>${icon('flag', 'h')}${T('RACE RESULT')}</h3><div class="grid-list">${out.res.map((r) => {
+      const gap = r.dnf ? '<span class="neg">' + T(r.dnf) + '</span>' : r.pos === 1 ? U.time(r.time * DF) : r.lapped ? T('+{0} LAP', 1) : U.gap(r.gap * DF);
+      return `<div class="tr ${r.isPlayer ? 'me' : ''}"><span class="p">${r.dnf ? '-' : r.pos}</span><span class="n">${esc(r.name)}${r.fastest ? ' <b class="purple">&#9201;</b>' : ''}</span><span class="g">${gap}</span></div>`;
+    }).join('')}</div></div>`;
+    html += `<div class="card"><h3>${T('DAILY CHALLENGE')}</h3>
+      <div class="fin"><span>${T('Best of today')}</span><span>${st.ok ? `<b class="pos">${medalTag(st.tier)}</b>` : T('no medal yet')}</span></div>
+      ${rec.better && rec.tier ? `<div class="xs pos">${T('New best of the day!')}</div>` : st.ok ? `<div class="xs muted">${T('Your best of today stays.')}</div>` : ''}
+      <div class="fin"><span>${T('Streak')}</span><span>&#128293; ${st.streak}${rec.first && st.streak > 1 ? ' <b class="pos">+1</b>' : ''}</span></div>
+      <div class="fin"><span>${T('Medals in total')}</span><span>${st.medalCount}</span></div>
+      ${out.reward ? `<div class="fin"><span>${T('Reward paid into your career')}</span><span class="pos">+${money(out.reward.money)}${out.reward.rp ? ' &middot; +' + out.reward.rp + ' RP' : ''}</span></div>` : ''}
+      ${!S() && rec.first ? `<div class="xs muted">${T('No career running: no reward this time.')}</div>` : ''}
+      ${!S() ? rec.ach.map((id) => { const a = RCM.Goals.achDef(id); return `<div class="fin"><span>${a.ic} ${T('Achievement unlocked: {0}', T(a.name))}</span></div>`; }).join('') : ''}
+      <div class="xs muted center">${T('Next challenge in')} <span class="dc-count">${T('Next in {0}', hms(DC.secondsToNext()))}</span></div></div>
+      <button class="btn big go" data-act="dailyStart">${T('TRY AGAIN')} &#127937;</button>
+      <button class="btn alt" data-act="dailyOpen">${T('CHALLENGE DETAILS')}</button>
+      <button class="btn alt" data-act="dailyBack">${T('BACK')}</button>`;
+    return html;
   };
 
   // Photo album (saved from the photo mode in the race view; own storage key).
@@ -11978,6 +12695,7 @@ RCM.UI = (function () {
     if (sum.legend) {
       html += `<div class="legend-box">&#127942; ${T('ULTIMATE CHAMPIONS!')} &#127942;<br>${T('You took a soapbox team all the way to the top of the galaxy.')}</div>
         <p class="center">${T('Become a <b>Legend</b> to restart with <b>{0} legacy points</b> for permanent bonuses, or keep defending your crown.', sum.legacyPoints)}</p>
+        ${G.diffLowId() !== 'normal' ? `<p class="center xs muted">${T('Difficulty {0}: legacy points {1}.', diffName(G.diffLowId()), pct(G.diffRow(G.diffLowId()).legacy))}</p>` : ''}
         <button class="btn big go" data-act="legend">${T('BECOME A LEGEND')}</button>
         <button class="btn alt" data-act="nextSeason" data-choice="stay">${T('KEEP PLAYING')}</button>`;
     } else if (sum.canPromote) {
@@ -12050,10 +12768,15 @@ RCM.UI = (function () {
       if (el.dataset.which === 'c1') newC1 = el.dataset.c; else newC2 = el.dataset.c;
       render();
     },
+    newDiff: (el) => {
+      A.sfx('click');
+      const inp = document.getElementById('teamName'); if (inp) newName = inp.value;
+      newDiff = el.dataset.id; render();
+    },
     startCareer: () => {
       const inp = document.getElementById('teamName');
       const name = (inp && inp.value.trim()) || 'Garage Heroes';
-      G.newGame({ name: name, c1: newC1, c2: newC2 });
+      G.newGame({ name: name, c1: newC1, c2: newC2, difficulty: newDiff });
       A.sfx('coin'); A.playMusic('garage');
       show('hq');
     },
@@ -12075,11 +12798,52 @@ RCM.UI = (function () {
         <button class="btn" data-act="toggleLang">${I.lang === 'de' ? 'SPRACHE: DEUTSCH' : 'LANGUAGE: ENGLISH'}</button>
         <button class="btn ${st.sound ? '' : 'alt'}" data-act="toggleSound">${T(st.sound ? 'SOUND: ON' : 'SOUND: OFF')}</button>
         <button class="btn ${st.music ? '' : 'alt'}" data-act="toggleMusic">${T(st.music ? 'MUSIC: ON' : 'MUSIC: OFF')}</button>
+        ${S() ? `<button class="btn" data-act="diffOpen">${T('DIFFICULTY: {0}', diffName(G.diffId()).toUpperCase())}</button>` : ''}
         <button class="btn alt" data-act="exportSave">${T('BACK UP SAVE')}</button>
         <button class="btn alt" data-act="importSave">${T('RESTORE SAVE')}</button>
         <button class="btn danger" data-act="wipe">${T('DELETE SAVE')}</button>
         <p class="muted small center">${T('Your progress is saved automatically on this device.')}</p>
         <button class="btn alt" data-act="closeModal">${T('CLOSE')}</button>`);
+    },
+    dailyOpen: () => { A.sfx('click'); if (current !== 'dailyres') dailyFrom = current; show('daily'); },
+    dailyClaim: () => {
+      const r = DC.claim();
+      if (!r) { A.sfx('error'); return; }
+      A.sfx('coin'); toast(T('Daily challenge reward: {0}{1}.', money(r.money), r.rp ? ' + ' + T('{0} research points', r.rp) : ''));
+      render();
+    },
+    dailyDrive: (el) => { A.sfx('click'); dailyDrive = el.dataset.v === '1'; render(); },
+    dailyBack: () => { A.sfx('back'); A.playMusic(S() && dailyFrom === 'hq' ? 'garage' : 'menu'); show(dailyFrom === 'hq' && S() ? 'hq' : 'title'); },
+    dailyStart: () => {
+      A.sfx('go');
+      const sc = DC.today().sc, st = DC.status(sc.key);
+      const cr = DC.createRace(sc, { drive: dailyDrive, attempt: st.tries });
+      current = 'race';
+      renderTop();
+      screenEl.className = 'screen screen-race';
+      RCM.RaceView.start(screenEl, {
+        race: cr.race, night: sc.night, drive: cr.driveId, eng: 3, seed: cr.seed, chance: cr.chance, onFinish: (r) => {
+          const out = DC.finish(sc, r);
+          dailyRes = { sc: sc, out: out };
+          A.playMusic(out.ev.ok ? 'victory' : 'garage');
+          show('dailyres');
+        }
+      });
+    },
+    diffOpen: (el) => {
+      A.sfx('click');
+      const sel = (el && el.dataset && el.dataset.id) || G.diffId();
+      modal(`<h2>${T('DIFFICULTY')}</h2>${diffPanel(sel, 'diffOpen')}
+        ${sel !== G.diffId() ? `<button class="btn" data-act="diffSet" data-id="${sel}">${T('SWITCH TO {0}', diffName(sel).toUpperCase())}</button>` : `<p class="center xs pos">${T('This is your current level.')}</p>`}
+        <p class="muted xs center">${T('The change counts from now on. The legacy bonus follows the easiest level you used in this career.')}</p>
+        <button class="btn alt" data-act="settings">${T('BACK')}</button>`, 'ask');
+    },
+    diffSet: (el) => {
+      const id = el.dataset.id;
+      ask(T('Switch the difficulty to {0}? Races and rivals follow the new level from now on.', diffName(id)), 'SWITCH', () => {
+        G.setDifficulty(id); A.sfx('buy'); toast(T('Difficulty: {0}', diffName(id)));
+        ACTIONS.settings();
+      }, () => ACTIONS.diffOpen({ dataset: { id } }));
     },
     exportSave: () => {
       A.sfx('click');
@@ -12496,6 +13260,7 @@ RCM.UI = (function () {
         clearTimeout(t._sv); t._sv = setTimeout(() => G.save(), 400);
       }
     });
+    setInterval(dcTick, 1000);
     show('title');
     playIntro();
   }

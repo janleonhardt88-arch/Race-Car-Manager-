@@ -32,6 +32,7 @@ Reines HTML/CSS/JavaScript ohne Abhängigkeiten.
 | `js/sim.js` | Rennsimulation (ohne DOM, auch in Node testbar) |
 | `js/game.js` | Spielstand, Wirtschaft, Saison, Aufstieg, Legacy |
 | `js/mgmt.js` | Schäden, Fans, Transfers, Stallorder, Juniorteam |
+| `js/daily.js` | Tagesaufgabe: Szenario aus dem Datum, Ziele, Medaillen, Serie |
 | `js/sprites.js` | Pixel-Sprites und Streckengrafik |
 | `js/raceview.js` | Rennbildschirm |
 | `js/ui.js` | Alle Menüs |
@@ -89,3 +90,10 @@ Test: `node tools/rivaltest.js out`.
 - Alte Spielstände laden ohne Schäden, mit einer Fangemeinde aus Ruf und bisherigen Erfolgen und ohne Juniorteam.
 
 Test: `node tools/mgmttest.js out`.
+
+## Neu: Tagesaufgabe und Schwierigkeitsstufen
+- **Tagesaufgabe:** Pro Kalendertag (lokales Datum) gibt es ein festes Szenario, für alle gleich: Klasse, Strecke, Wetter, Sonderrennen oder nicht, Startplatz, ein vorgegebenes Auto mit zwei Fahrern samt Eigenschaften und ein Ziel („Gewinne von P12 aus im Regen“, „Mach 6 Plätze gut“, „Lande vor deinem Rivalen“ …). Sie berührt keine Karriere und ist ohne Spielstand vom Titelbildschirm und aus dem HQ spielbar (zuschauen oder selbst fahren). Medaillen Bronze/Silber/Gold je nachdem, wie deutlich das Ziel übertroffen wird; beliebig viele Versuche, das beste Ergebnis des Tages zählt. Serie (Tage in Folge mit erreichtem Ziel), Medaillen und die letzten 30 Tage liegen im Vermächtnis-Speicher (übersteht Karrieren, ist im Backup-Code). Läuft eine Karriere, zahlt das erste erreichte Ziel des Tages eine kleine Belohnung (Geld nach Klassenwirtschaft, bei Silber/Gold Forschungspunkte). Drei Erfolge dazu.
+- **Schwierigkeit:** Leicht / Normal / Schwer bei der neuen Karriere, später in den Einstellungen mit Rückfrage änderbar. Alle Stellschrauben stehen in einer Tabelle (`D.DIFFS` in `js/data.js`): Rivalen-Autos und -Fahrer, ihr Fortschritt pro Saison, Preisgeld, Sponsoren, Startgeld beim Aufstieg, Fahrerentwicklung, Reparaturkosten, Fahrvorteil und Windschatten beim Selberfahren, Fehler und Defekte der eigenen Autos, Vermächtnis-Punkte. Normal entspricht dem bisherigen Spiel. Die Ruhmeshalle zeigt die Stufe; die Vermächtnis-Punkte richten sich nach der leichtesten Stufe, die in der Karriere genutzt wurde. Alte Spielstände laden als Normal. Die Tagesaufgabe ignoriert die Stufe.
+
+Tests: `node tools/dailytest.js out` (Browser), `node tools/dailygen.js` (60 Tage simulieren), `DIFF=hard node tools/simtest.js` (Bot-Karriere pro Stufe).
+

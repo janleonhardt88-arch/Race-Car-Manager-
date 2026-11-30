@@ -43,7 +43,7 @@ RCM.Mgmt = (function () {
     var v = damageOf(k);
     if (v <= 0) return 0;
     var fix = partial ? Math.ceil(v / 2) : v;
-    return Math.max(1, Math.round(econ() * REPAIR_K * fix * repairDisc() * (partial ? PATCH_K : 1)));
+    return Math.max(1, Math.round(econ() * REPAIR_K * fix * repairDisc() * (partial ? PATCH_K : 1) * G().diffK('repair')));
   }
   function repair(k, partial) {
     var s = S(), v = damageOf(k);

@@ -681,8 +681,10 @@ RCM.Sim = (function () {
         if (car.e.manual && car.status === 'run') {
           // Driving yourself: a small edge over the AI, a strong tow, and a slingshot
           // when you pull out of the slipstream with the charge built up behind a car.
-          fx.top *= 1.03; fx.grip *= 1.06;
-          if (car.draft > 0.01) { fx.top *= 1 + 2.4 * DRAFT_K * car.draft; accMul *= 1 + 5 * DRAFT_K * car.draft; }
+          // e.edgeK / e.draftK: career difficulty scales the edge and the tow (1 = normal).
+          var edgeK = car.e.edgeK || 1, towK = car.e.draftK || 1;
+          fx.top *= edgeK === 1 ? 1.03 : 1 + 0.03 * edgeK; fx.grip *= edgeK === 1 ? 1.06 : 1 + 0.06 * edgeK;
+          if (car.draft > 0.01) { fx.top *= 1 + 2.4 * DRAFT_K * towK * car.draft; accMul *= 1 + 5 * DRAFT_K * towK * car.draft; }
           if (car.draft > 0.3) car.sling = Math.min(1, (car.sling || 0) + dt * 0.55 * car.draft);
           else if (car.sling > 0) {
             if (car.sling > 0.3 && !(car.slingT > 0)) { car.slingT = 1.2 + 2 * car.sling; car.slingMax = car.slingT; car.slingHit = (car.slingHit || 0) + 1; }
@@ -954,6 +956,7 @@ RCM.Sim = (function () {
           if (track.gravel) rate *= 1.4;
           rate *= 1 + 0.6 * car.susMis; // wrong suspension: nervous over kerbs and bumps
           rate *= car.sx.mist;
+          if (car.e.mistK) rate *= car.e.mistK;
           if (state.cls.rules.night) rate *= 1.2;
           // Personalities.
           var ct = car.tr;
@@ -992,6 +995,7 @@ RCM.Sim = (function () {
           var perRace = 0.045 * (1 - relL * 0.075) * (cls.reliabilityStress || 1) * (car.mode === 2 ? 1.5 : 1) * (car.turboT > 0 ? 2 : 1);
           if (car.e.crewRel) perRace *= car.e.crewRel;
           perRace *= car.sx.fail;
+          if (car.e.failK) perRace *= car.e.failK;
           if (car.e.dmg) perRace *= 1 + DMG.fail * car.e.dmg;
           if (r.chance(perRace / state.seconds * dt)) {
             if (r.chance(0.55)) retire(car, 'Mechanical', 'failure');

@@ -746,3 +746,47 @@ canvas.spr.hd { image-rendering: auto; }
 .album .ph-del { min-width: 44px; min-height: 40px; font-size: 16px; }
 .album-big { width: 100%; height: auto; border-radius: 6px; -webkit-touch-callout: default; }
 .race.replay .race-radar { visibility: hidden; }
+
+/* Daily challenge */
+.dc-card { border-color: var(--accent); background: linear-gradient(180deg, #34301f, var(--card)); text-align: left; cursor: pointer; margin: 0 0 var(--s2); }
+.dc-card.done { border-color: var(--good); background: linear-gradient(180deg, #1f3a2a, var(--card)); }
+.dc-card .card-head { align-items: flex-start; gap: 8px; }
+.dc-status { font-size: 13px; white-space: nowrap; }
+.dc-open { color: var(--accent); }
+.dc-goal { font-size: 15px; line-height: 1.35; margin: 6px 0; font-weight: 600; color: var(--text); }
+.dc-goal.big { font-size: 16px; }
+.dc-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.dc-card .btn.small { margin-top: 8px; }
+.dc-medals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+.dc-medals > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r-sm); text-align: center; opacity: 0.75; }
+.dc-medals > div.got { opacity: 1; border-color: var(--good); }
+.dc-medals > div span:first-child { font-size: 22px; }
+.dc-car { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.dc-part { display: flex; flex-direction: column; align-items: center; padding: 4px; background: var(--bg2); border-radius: var(--r-sm); }
+.dc-part b { font-size: 18px; }
+.dc-driver { margin-top: 6px; }
+.dc-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; margin-bottom: 8px; }
+.dc-stats > div { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.dc-stats b { font-size: 16px; }
+.dc-hist { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; margin: 6px 0; }
+.dc-cell { aspect-ratio: 1; border-radius: 3px; background: var(--bg2); border: 1px solid var(--line); display: block; }
+.dc-cell.miss { background: #5a2430; border-color: #7a3040; }
+.dc-cell.m1 { background: #b87333; border-color: #d99560; }
+.dc-cell.m2 { background: #c0c8d4; border-color: #e6ecf5; }
+.dc-cell.m3 { background: var(--accent); border-color: #fff3b0; }
+.dc-cell.today { outline: 2px solid #fff; outline-offset: 1px; }
+.dc-result { text-align: center; }
+.dc-result.won { border-color: var(--good); }
+.dc-result.lost { border-color: var(--bad); }
+.dc-result h3 { justify-content: center; font-size: 11px; margin: 4px 0 6px; }
+.dc-medal-big { font-size: 54px; line-height: 1.1; }
+.diff-seg { margin-bottom: 6px; }
+.diff-seg button { flex: 1; min-height: 44px; font-size: 11px; }
+.diff-box { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; margin-bottom: 10px; }
+.diff-box .diff-sum { margin-bottom: 4px; color: var(--muted); font-size: 13px; }
+.diff-box .fin { font-size: 13px; padding: 2px 0; }
+.hof-diff { font-size: 9px; padding: 2px 5px; border-radius: 4px; background: var(--card2); color: var(--muted); letter-spacing: 0.5px; }
+.hof-diff.hard { background: #5a2430; color: #ffd0d0; }
+.hof-diff.easy { background: #1f3a2a; color: #b8f0c8; }
+.hof-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hof-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

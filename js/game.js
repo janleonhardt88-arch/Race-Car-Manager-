@@ -11,6 +11,24 @@ RCM.Game = (function () {
   // Management depth (damage, fans, transfers, team orders, junior team) lives in RCM.Mgmt.
   function mg(fn, a, b, c) { return RCM.Mgmt ? RCM.Mgmt[fn](a, b, c) : null; }
 
+  // ---------- difficulty ----------
+  // S.difficulty = 'easy' | 'normal' | 'hard' (old saves: normal). S.diffLow is the
+  // easiest level used during the career; the legacy bonus follows it, so
+  // switching up at the very end earns nothing. Levers: RCM.D.DIFFS.
+  var DIFF_ORDER = ['easy', 'normal', 'hard'];
+  function diffRow(id) { return D.DIFFS.filter(function (x) { return x.id === id; })[0] || D.DIFFS[1]; }
+  function validDiff(id) { return DIFF_ORDER.indexOf(id) >= 0 ? id : 'normal'; }
+  function diffId() { return S ? validDiff(S.difficulty) : 'normal'; }
+  // One lever of the running career's level (levers are 1, or 0 for the additive ones, on Normal).
+  function diffK(key) { return diffRow(diffId())[key]; }
+  function diffLowId() { return S ? validDiff(S.diffLow || S.difficulty) : 'normal'; }
+  function setDifficulty(id) {
+    if (!S || DIFF_ORDER.indexOf(id) < 0) return;
+    S.difficulty = id;
+    if (DIFF_ORDER.indexOf(id) < DIFF_ORDER.indexOf(validDiff(S.diffLow))) S.diffLow = id;
+    save();
+  }
+
   function cls() { return D.CLASSES[S.classIdx]; }
   function econ(ci) { return D.CLASSES[ci == null ? S.classIdx : ci].econ; }
   function era(ci) { return ci <= 3 ? 'early' : ci <= 11 ? 'mid' : 'future'; }
@@ -125,10 +143,10 @@ RCM.Game = (function () {
         t.id = nem.id; t.name = nem.name; t.c1 = nem.c1; t.c2 = nem.c2; t.nemesis = true;
         t.strength = s = U.clamp(s, NEM_STR[0], NEM_STR[1]);
       }
-      D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(base + AI_CAR_SPREAD * (s - 0.5) + aiEdge(ci) + r.range(-0.6, 0.6)), 0, 10); });
+      D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(base + AI_CAR_SPREAD * (s - 0.5) + aiEdge(ci) + diffK('rivalCar') + r.range(-0.6, 0.6)), 0, 10); });
       t.spec = genAISpec(r, s);
       for (var k = 0; k < 2; k++) {
-        var dr = genDriver(r, c.tier, { bias: (s - 0.5) * AI_DRIVER_SPREAD, spread: 4 });
+        var dr = genDriver(r, c.tier, { bias: (s - 0.5) * AI_DRIVER_SPREAD + diffK('rivalDrv'), spread: 4 });
         uniqueName(dr, r);
         t.drivers.push(dr);
       }
@@ -313,7 +331,7 @@ RCM.Game = (function () {
     for (var i = 0; i < 3; i++) {
       var goalPos = r.pick([1, 3, 5, 8]);
       var risk = goalPos <= 3 ? 1.6 : goalPos <= 5 ? 1.0 : 0.6;
-      var base = e * 60 * (0.6 + S.rep / 90) * (1 + mktDeal(S.fac.marketing) * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2) * sf * (mg('sponsorMult') || 1);
+      var base = e * 60 * (0.6 + S.rep / 90) * (1 + mktDeal(S.fac.marketing) * 0.09) * (1 + com * 0.045) * r.range(0.8, 1.2) * sf * (mg('sponsorMult') || 1) * diffK('sponsor');
       offers.push({
         id: 'sp' + U.uid(), name: r.pick(names), perRace: Math.round(base * (1.25 - risk * 0.25)),
         goal: goalPos, bonus: Math.round(base * BONUS_F * risk), seasons: r.int(1, 2), signing: Math.round(base * r.range(1, 3)), k: sf
@@ -382,7 +400,8 @@ RCM.Game = (function () {
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
       legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0,
-      tt: {}, nemesis: null, ach: {}, cr: { pp: 0, sp: 0, dw: {}, reach: { 0: 1 } }
+      tt: {}, nemesis: null, ach: {}, cr: { pp: 0, sp: 0, dw: {}, reach: { 0: 1 } },
+      difficulty: validDiff(opts.difficulty), diffLow: validDiff(opts.difficulty)
     };
     var hf = perks.facility || 0;
     for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf * 4);
@@ -568,6 +587,12 @@ RCM.Game = (function () {
           var p = prep[k] || {};
           e.setup = RCM.Sim.normSetup(p.setup);
           e.tyre = p.tyre || 'M';
+          // Career difficulty: mistake / breakdown rates and the driving edge (unset on Normal).
+          var dk = diffRow(diffId());
+          if (dk.mist !== 1) e.mistK = dk.mist;
+          if (dk.fail !== 1) e.failK = dk.fail;
+          if (dk.drive !== 1) e.edgeK = dk.drive;
+          if (dk.draft !== 1) e.draftK = dk.draft;
           e.crew = S.staff.crew ? S.staff.crew.rating : 3;
           e.pitFac = pitEff(S.fac.pitlane);
           e.crewRel = 1 - (S.staff.crew ? S.staff.crew.rating : 3) * 0.035;
@@ -736,7 +761,7 @@ RCM.Game = (function () {
   var PRIZE = [1, 0.74, 0.58, 0.47, 0.39, 0.33, 0.28, 0.24, 0.2, 0.17, 0.14, 0.12];
   function prize(pos) {
     var funds = 1 + (S.legacy.perks.funds || 0) * 0.1;
-    return Math.round(econ() * 480 * (PRIZE[pos - 1] || 0.1) * funds);
+    return Math.round(econ() * 480 * (PRIZE[pos - 1] || 0.1) * funds * diffK('prize'));
   }
 
   var FAC_UP_A = 4, FAC_UP_B = 1.2, CAR_UP = 60, CAR_UP_EXP = 20;
@@ -963,7 +988,7 @@ RCM.Game = (function () {
     tickProjects();
 
     // Driver development between races.
-    S.drivers.forEach(function (d) { if (d) develop(d, 1); });
+    S.drivers.forEach(function (d) { if (d) develop(d, diffK('dev')); });
     // AI drivers too (slower).
     S.ai.forEach(function (t) { t.drivers.forEach(function (d) { develop(d, 0.6); }); });
 
@@ -1072,10 +1097,10 @@ RCM.Game = (function () {
     };
   }
 
-  function entryFee(ci) { return Math.round(D.CLASSES[ci].econ * 700); }
+  function entryFee(ci) { return Math.round(D.CLASSES[ci].econ * 700 * diffK('entry')); }
 
   function legacyPointsFor() {
-    return 10 + Math.max(0, 20 - S.seasonNo) + Math.round(S.stats.titles * 0.5);
+    return Math.round((10 + Math.max(0, 20 - S.seasonNo) + Math.round(S.stats.titles * 0.5)) * diffRow(diffLowId()).legacy);
   }
 
   var AI_CAR_SPREAD = 3.0;    // car-level spread between strongest and weakest rival at class entry
@@ -1173,7 +1198,7 @@ RCM.Game = (function () {
         D.PARTS.forEach(function (p) {
           if (S.classBase == null) { var sb = 0, nb = 0; for (var bk in S.car) { sb += S.car[bk]; nb++; } S.classBase = nb ? sb / nb : 1; }
           var cb = S.classBase;
-          var target = Math.round(cb + AI_CAR_SPREAD * (t.strength - 0.5) + aiEdge(S.classIdx) + Math.min(AI_CREEP_MAX, S.classSeasons * 0.8));
+          var target = Math.round(cb + AI_CAR_SPREAD * (t.strength - 0.5) + aiEdge(S.classIdx) + diffK('rivalCar') + Math.min(AI_CREEP_MAX, S.classSeasons * 0.8) * diffK('creep'));
           if (t.car[p.id] < target) t.car[p.id]++;
           else if (t.car[p.id] > target + 1) t.car[p.id]--;
           t.car[p.id] = U.clamp(t.car[p.id] + (r.chance(0.3) ? r.int(-1, 1) : 0), 0, 10);
@@ -1181,7 +1206,7 @@ RCM.Game = (function () {
         t.spec = genAISpec(r, t.strength);
         t.drivers.forEach(function (d, i) {
           d.age++;
-          if (d.age > 33 || r.chance(0.2)) { t.drivers[i] = genDriver(r, cls().tier, { bias: (t.strength - 0.5) * AI_DRIVER_SPREAD, spread: 4 }); uniqueName(t.drivers[i], r); }
+          if (d.age > 33 || r.chance(0.2)) { t.drivers[i] = genDriver(r, cls().tier, { bias: (t.strength - 0.5) * AI_DRIVER_SPREAD + diffK('rivalDrv'), spread: 4 }); uniqueName(t.drivers[i], r); }
         });
       });
       // Development race: cutting-edge parts are outdated by next season.
@@ -1262,6 +1287,8 @@ RCM.Game = (function () {
       S = JSON.parse(raw);
       S.legacy = loadLegacy();
       if (S.fac && !S.facVersion) { for (var fk in S.fac) S.fac[fk] = migrateFac(fk, S.fac[fk]); S.facVersion = 2; }
+      // Difficulty (new): old saves play on Normal.
+      S.difficulty = validDiff(S.difficulty); S.diffLow = validDiff(S.diffLow || S.difficulty);
       if (S.team) { if (!S.team.style) S.team.style = 'stripes'; if (S.team.helmet === undefined) S.team.helmet = null; }
       // Development & research (new): empty tree, no projects; rivals get a spec.
       if (!S.rd || typeof S.rd !== 'object') S.rd = newRD();
@@ -1402,6 +1429,7 @@ RCM.Game = (function () {
     rpBase: rpBase, rpGain: rpGain, projectSlots: projectSlots, projectRaces: projectRaces, projectCost: projectCost,
     projectOf: projectOf, startProject: startProject, rushProject: rushProject, trackSuit: trackSuit, genAISpec: genAISpec,
     RUSH_RP: RUSH_RP, PROJ_RP: PROJ_RP,
+    diffRow: diffRow, diffId: diffId, diffK: diffK, diffLowId: diffLowId, setDifficulty: setDifficulty, DIFF_ORDER: DIFF_ORDER,
     ttKey: ttKey, ttRecord: ttRecord, ttGhost: ttGhost, ttSubmit: ttSubmit, TT_DT: TT_DT
   };
 })();

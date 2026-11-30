@@ -272,12 +272,29 @@ RCM.D = (function () {
     { id: 'night', name: 'Night Owl', desc: 'More grip and fewer mistakes in night races.', icon: '&#129417;', sal: 0.02 }
   ];
 
+  // Career difficulty: every lever in one place. Normal is 1 / 0 everywhere,
+  // so it plays exactly like the game before levels existed.
+  //  rivalCar  rival car levels added at class entry and to their yearly target
+  //  rivalDrv  rival driver rating added
+  //  creep     multiplier on how fast rivals improve while you stay in a class
+  //  prize     race prize money         sponsor  sponsor income         entry  promotion entry fee
+  //  dev       driver development speed
+  //  repair    repair costs             drive   your driving edge when you take the wheel
+  //  draft     slipstream strength for the car you drive
+  //  mist, fail  mistake / breakdown rate of your cars
+  //  legacy    legacy points for becoming a legend
+  var DIFFS = [
+    { id: 'easy', name: 'Easy', rivalCar: -0.8, rivalDrv: -3, creep: 0.8, prize: 1.15, sponsor: 1.12, entry: 0.9, dev: 1.15, repair: 0.85, drive: 1.15, draft: 1.15, mist: 0.88, fail: 0.88, legacy: 0.85 },
+    { id: 'normal', name: 'Normal', rivalCar: 0, rivalDrv: 0, creep: 1, prize: 1, sponsor: 1, entry: 1, dev: 1, repair: 1, drive: 1, draft: 1, mist: 1, fail: 1, legacy: 1 },
+    { id: 'hard', name: 'Hard', rivalCar: 0.8, rivalDrv: 3, creep: 1.2, prize: 0.88, sponsor: 0.9, entry: 1.1, dev: 0.87, repair: 1.15, drive: 0.85, draft: 0.85, mist: 1.12, fail: 1.12, legacy: 1.3 }
+  ];
+
   var POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   var TEAM_COLORS = ['#e8443a', '#3f8de0', '#f2c94c', '#3fbf6a', '#b04fe0', '#ff8c2a', '#2ad4d4', '#ff5fa2', '#9aa4b0', '#7a4f2a', '#f0f0f0', '#4a4ae0'];
 
   return {
     CLASSES: CLASSES, TRACK_NAMES: TRACK_NAMES, FIRST: FIRST, LAST: LAST, TEAM_PARTS: TEAM_PARTS,
     SPONSOR_NAMES: SPONSOR_NAMES, TYRES: TYRES, PARTS: PARTS, FACILITIES: FACILITIES, FACILITY_MAX: FACILITY_MAX,
-    STAFF_ROLES: STAFF_ROLES, SPECIALS: SPECIALS, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS, TRAITS: TRAITS
+    STAFF_ROLES: STAFF_ROLES, SPECIALS: SPECIALS, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS, TRAITS: TRAITS, DIFFS: DIFFS
   };
 })();
