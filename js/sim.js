@@ -51,7 +51,30 @@ RCM.Sim = (function () {
     swap: ['Team orders! {a} lets {b} through.', '{a} waves teammate {b} past.'],
     fastest: ['Fastest lap for {a}!', 'Purple sector! Fastest lap: {a}.'],
     elim: ['{a} is ELIMINATED!', 'Last place at the line: {a} is out!', 'The axe falls on {a}.'],
-    win: ['{a} WINS!', 'Chequered flag! {a} takes victory!']
+    win: ['{a} WINS!', 'Chequered flag! {a} takes victory!'],
+    // Duels with the nemesis team ({t} = their team name).
+    nemPass: ['{a} passes {b}! Take THAT, {t}!', '{a} breezes past {b}. The {t} pit wall is fuming.', 'Sweet revenge: {a} gets one over on {b} of {t}!',
+      '{a} overtakes {b}. Somewhere a {t} engineer throws a headset.'],
+    nemLost: ['Arch-rival {a} of {t} barges past {b} and waves. Cheeky!', 'Ouch! {a} gets by {b}. {t} will never let us forget this.',
+      '{a} passes {b}. The {t} garage is laughing.'],
+    nemContact: ['{a} and {b} bang wheels. This rivalry is getting personal!', 'Contact between the rivals {a} and {b}! The paddock gasps.']
+  };
+
+  // Driver traits (RCM.D.TRAITS) as a lookup map for the sim.
+  function traitMap(list) {
+    var m = {};
+    (list || []).forEach(function (id) { m[id] = 1; });
+    return m;
+  }
+  // Small, fixed trait effects (see RCM.D.TRAITS for the wording).
+  var TR = {
+    rainGrip: 0.03, rainMist: 0.4,        // grip x(1+0.03*wetness), mistakes x(1-0.4*wetness)
+    hotP: 0.05, hotAdv: 1.1, hotMist: 1.2, hotContact: 1.5,
+    tyreWear: 0.92, brakeP: 0.07, brakeBrk: 1.02,
+    rocketT: 0.05, rocketMul: 0.05, quali: 0.02,
+    coolLast: 0.6, coolPress: 0.5, smoothNoise: 0.75, smoothP: 0.03,
+    crashP: 1.8, crashMist: 1.1, nightGrip: 1.015, nightMist: 0.7,
+    teamLet: 0.88, divaLet: 0.97
   };
 
   function line(r, key, a, b, extra) {
@@ -155,6 +178,10 @@ RCM.Sim = (function () {
     var inside = ((cx - track.x[0]) * nx0 + (cy - track.y[0]) * ny0) > 0 ? 1 : -1;
 
     var weather = cfg.weather || { type: 'dry' };
+    // Night race (the event flag; older callers fall back to the class rule).
+    var NIGHT = cfg.night != null ? !!cfg.night : !!rules.night;
+    // Own rng for nemesis commentary, so the race rng stream is unaffected.
+    var rl = U.rng((cfg.seed || 1) + 4242);
     var wet = weather.type === 'wet' || weather.type === 'drying' ? 1 : 0;
     // Fuel matters in the classes with pit stops and tyres: a full tank lasts
     // the race even on PUSH; a light one is faster but needs a refuel stop.
@@ -164,8 +191,11 @@ RCM.Sim = (function () {
     var wetAvg = { wet: 1, drying: 0.5, rain: 0.4 }[weather.type] || 0;
     var cars = cfg.entries.map(function (e, idx) {
       var f = factors(e, track, cls, wetAvg);
+      var tr = traitMap(e.traits);
+      if (tr.braker) f.brk *= TR.brakeBrk;
+      if (tr.night && NIGHT) f.grip *= TR.nightGrip;
       return {
-        id: e.id, e: e, idx: idx, f: f, sx: specFx(e.spec, track, cls, wetAvg),
+        id: e.id, e: e, idx: idx, f: f, tr: tr, sx: specFx(e.spec, track, cls, wetAvg),
         d: -(idx * CAR_GAP * 1.15) - 8, v: 0, lat: (idx % 2 ? 0.45 : -0.45), latT: 0,
         status: 'run', lap: -1, lapStart: 0, lapTimes: [], best: Infinity,
         tyre: e.tyre || 'M', wear: 0, energy: rules.energy === 'battery' ? 100 : rules.energy === 'boost' ? 40 : 0,
@@ -194,6 +224,7 @@ RCM.Sim = (function () {
       c.launchT = 0.04 + r.next() * 0.2 + (100 - dr.consistency) * 0.0012;
       if (r.chance(0.05 + (100 - dr.consistency) * 0.0007)) c.launchT += 0.25 + r.next() * 0.35;
       c.launchMul = U.clamp(1 + r.gauss() * (0.08 + 0.04 * lowK) + (dr.racecraft - cls.tier) * 0.003, 0.72, 1.28);
+      if (c.tr.rocket) { c.launchT = Math.max(0.02, c.launchT - TR.rocketT); c.launchMul = Math.min(1.33, c.launchMul + TR.rocketMul); }
       if (SOLO) { c.launchT = 0; c.launchMul = 1; c.d = -L * 0.3; c.lat = c.gridLat = 0; c.plan = null; }
     });
 
@@ -227,6 +258,7 @@ RCM.Sim = (function () {
       } else if (rules.shield && car.shield < 30) g = 0.97;
       g *= 1 - 0.12 * state.wetness * (rules.tires ? 0 : 1);
       if (track.gravel) g *= 0.86;
+      if (car.tr && car.tr.rain) g *= 1 + TR.rainGrip * state.wetness;
       return g;
     }
 
@@ -404,7 +436,7 @@ RCM.Sim = (function () {
         for (var mq = 0; mq < cars.length; mq++) if (cars[mq] !== car && cars[mq].e.teamId === car.e.teamId) mate = cars[mq];
         if (!mate || mate.status !== 'run' || car.status !== 'run') return false;
         var front = car.d >= mate.d ? car : mate, back = front === car ? mate : car;
-        if (arg === 'swap') { front.letBy = back; front.letT = 7; front.holdT = 0; back.holdT = 0; log(line(r, 'swap', front.e.name, back.e.name), 'info', front); }
+        if (arg === 'swap') { front.yielded = true; front.letBy = back; front.letT = 7; front.holdT = 0; back.holdT = 0; log(line(r, 'swap', front.e.name, back.e.name), 'info', front); }
         else if (arg === 'hold') { back.holdT = 15; front.holdT = 15; front.letBy = null; front.letT = 0; }
         return true;
       }
@@ -493,7 +525,10 @@ RCM.Sim = (function () {
             if (pb.status !== 'run' || !pb.wasRun || pa.rk < pb.rk) continue;
             pa.overtakes++;
             var involves = pa.e.isPlayer || pb.e.isPlayer;
-            if (pb.spinT <= 0 && r.chance(involves ? 0.95 : 0.35)) log(line(r, 'overtake', pa.e.name, pb.e.name), 'pass', involves ? (pa.e.isPlayer ? pa : pb) : null);
+            if (pb.spinT <= 0 && r.chance(involves ? 0.95 : 0.35)) {
+              var nk = pa.e.isPlayer && pb.e.nemesis ? 'nemPass' : pa.e.nemesis && pb.e.isPlayer ? 'nemLost' : null;
+              log(nk ? line(rl, nk, pa.e.name, pb.e.name, { t: (pa.e.nemesis ? pa : pb).e.teamName }) : line(r, 'overtake', pa.e.name, pb.e.name), 'pass', involves ? (pa.e.isPlayer ? pa : pb) : null);
+            }
           }
         }
       }
@@ -531,13 +566,13 @@ RCM.Sim = (function () {
         if (car.noiseT <= 0) {
           car.noiseT = 0.8;
           var sig = 0.003 + (100 - car.e.driver.consistency) * 0.00012;
-          car.noise = r.gauss() * sig;
+          car.noise = r.gauss() * sig * (car.tr.smooth ? TR.smoothNoise : 1);
         }
         // Slower rhythm swings: a driver finds or loses a few tenths for a while.
         car.formT -= dt;
         if (car.formT <= 0) {
           car.formT = 5 + r.next() * 5;
-          car.form = r.gauss() * (0.015 + (100 - car.e.driver.consistency) * 0.00018);
+          car.form = r.gauss() * (0.015 + (100 - car.e.driver.consistency) * 0.00018) * (car.tr.smooth ? TR.smoothNoise : 1);
         }
 
         // Traffic: nearest car ahead on track (blocker when close, tow when further).
@@ -626,14 +661,14 @@ RCM.Sim = (function () {
         var target = allowed(fx, K, car.d, car.v, gm);
         var manual = car.e.manual && car.status === 'run';
         if (manual) car.adv = target; // what a good driver would do here (brake advice)
-        if (car.pressT > 0) { car.pressT -= dt; target *= 1 - car.pressK; }
+        if (car.pressT > 0) { car.pressT -= dt; target *= 1 - car.pressK * (car.tr.cool ? TR.coolPress : 1); }
         // Team orders: the car ahead lifts to let its teammate through.
         if (car.holdT > 0) car.holdT -= dt;
         if (car.letBy) {
           car.letT -= dt;
           var lb = car.letBy, relB = (((car.d - lb.d) % L) + L) % L;
           if (car.letT <= 0 || lb.status !== 'run' || car.status !== 'run' || relB > L / 2) { car.letBy = null; car.letT = 0; }
-          else if (relB < CAR_GAP * 4) target *= 0.93;
+          else if (relB < CAR_GAP * 4) target *= car.tr.team ? TR.teamLet : car.tr.diva ? TR.divaLet : 0.93;
         }
         if (t < car.launchT) target = 0;
 
@@ -691,6 +726,9 @@ RCM.Sim = (function () {
             if (car.boostT > 0) p += 0.35;
             if (car.turboT > 0) p += 0.12;
             if (car.mode === 2) p += 0.05;
+            if (car.tr.hothead) p += TR.hotP;
+            if (car.tr.braker && curvAbs >= 0.004) p += TR.brakeP;
+            if (car.tr.smooth) p -= TR.smoothP;
             if (startPhase) p += 0.25;
             if (easy) p = 0.95;
             p = U.clamp(p, 0.03, 0.95);
@@ -699,13 +737,16 @@ RCM.Sim = (function () {
               // Commit: pull out and go side by side. Counted only if it sticks.
               var qual = easy ? 1 : U.clamp(0.5 + rcD * 0.012 + r.gauss() * 0.28, 0, 1);
               car.overTarget = blocker; car.overT = OVER_T; car.attempts++;
-              car.overAdv = easy ? 0.1 : ADV_K * (0.25 + 0.75 * qual) + (car.boostT > 0 ? 0.02 : 0) + (car.turboT > 0 ? 0.01 : 0);
+              car.overAdv = easy ? 0.1 : ADV_K * (0.25 + 0.75 * qual) * (car.tr.hothead ? TR.hotAdv : 1) + (car.boostT > 0 ? 0.02 : 0) + (car.turboT > 0 ? 0.01 : 0);
               car.overPress = easy ? 0 : 0.055 * qual;
               car.latT = blocker.lat > 0 ? -0.75 : 0.75;
-            } else if (!holding && cls.contact && r.chance(0.12)) {
+            } else if (!holding && cls.contact && r.chance(0.12 * (car.tr.hothead ? TR.hotContact : 1))) {
               car.v *= 0.86; blocker.v *= 0.9; car.sparks = 0.5; blocker.sparks = 0.5;
               if (rules.shield) { car.shield -= 8; blocker.shield -= 10; }
-              if (car.e.isPlayer || blocker.e.isPlayer || r.chance(0.3)) log(line(r, 'contact', car.e.name, blocker.e.name), 'contact', car.e.isPlayer ? car : blocker);
+              if (car.e.isPlayer || blocker.e.isPlayer || r.chance(0.3)) {
+                var nemC = (car.e.isPlayer && blocker.e.nemesis) || (car.e.nemesis && blocker.e.isPlayer);
+                log(nemC ? line(rl, 'nemContact', car.e.name, blocker.e.name) : line(r, 'contact', car.e.name, blocker.e.name), 'contact', car.e.isPlayer ? car : blocker);
+              }
             }
           }
           if (car.overTarget !== blocker && !holding && state.sc <= 0 && !startPhase) {
@@ -791,7 +832,7 @@ RCM.Sim = (function () {
             var wr = ty.wear * 0.78;
             if (car.tyre === 'W') wr = state.wetness > 0.5 ? ty.wear * 0.45 : ty.wear * 1.1;
             else if (state.wetness > 0.5) wr *= 0.7;
-            var drv = 1.2 - car.e.driver.tyres / 100 * 0.4;
+            var drv = (1.2 - car.e.driver.tyres / 100 * 0.4) * (car.tr.tyres ? TR.tyreWear : 1);
             var modeW = car.mode === 0 ? 0.6 : car.mode === 2 ? 1.5 : 1;
             var relW = 1.08 - car.e.car.reliability * 0.012;
             car.wear += dd * wr * drv * modeW * relW * car.sx.wear * (car.turboT > 0 ? 1.8 : 1);
@@ -836,9 +877,16 @@ RCM.Sim = (function () {
           rate *= 1 + 0.6 * car.susMis; // wrong suspension: nervous over kerbs and bumps
           rate *= car.sx.mist;
           if (state.cls.rules.night) rate *= 1.2;
+          // Personalities.
+          var ct = car.tr;
+          if (ct.rain) rate *= 1 - TR.rainMist * state.wetness;
+          if (ct.hothead) rate *= TR.hotMist;
+          if (ct.crash) rate *= TR.crashMist;
+          if (ct.cool && car.lap >= state.laps - 1) rate *= TR.coolLast;
+          if (ct.night && NIGHT) rate *= TR.nightMist;
           if (r.chance(rate * dt)) {
             var roll = r.next();
-            var crashP = 0.035 * cls.risk * (rules.bike ? 1.6 : 1);
+            var crashP = 0.035 * cls.risk * (rules.bike ? 1.6 : 1) * (ct.crash ? TR.crashP : 1);
             car.mistakes++;
             if (roll < crashP) {
               if (rules.shield) {
@@ -974,7 +1022,7 @@ RCM.Sim = (function () {
           id: c.id, pos: k + 1, name: c.e.name, teamId: c.e.teamId, isPlayer: !!c.e.isPlayer,
           dnf: c.status === 'dnf' ? c.dnf : null, time: c.finishT, gap: c.status === 'fin' ? c.finishT - winT : null,
           best: c.best, pits: c.pits, grid: c.grid, mistakes: c.mistakes, overtakes: c.overtakes, lapped: !!c.lapped,
-          fastest: state.fastest.id === c.id,
+          fastest: state.fastest.id === c.id, yielded: !!c.yielded,
           // Debrief data (shown for the player's cars).
           setupDev: setupDev(c.e, track), pitLaps: c.pitLaps.slice(), fuelOut: c.fuelOut, qmode: c.e.qmode || null,
           stints: c.stints.map(function (s, k) { return { tyre: s.tyre, from: s.from, to: s.to || Math.max(s.from, Math.min(state.laps, c.lap + (c.status === 'dnf' ? 1 : 0))), wear: s.wear, cliff: s.cliff }; })
@@ -996,13 +1044,14 @@ RCM.Sim = (function () {
   // a faster lap on average, but a mistake can drop the driver well down.
   // The push rolls use their own rng so 'safe' grids stay as before.
   var PUSH_GAIN = 0.024, PUSH_LOSS = 0.075;
+  function qualiTrait(e) { return e.traits && e.traits.indexOf('quali') >= 0 ? TR.quali : 0; }
   function pushRisk(d) { return U.clamp(0.14 + (100 - d.consistency) * 0.0022, 0.12, 0.36); }
   function gridOrder(entries, track, classIdx, seed) {
     var cls = D.CLASSES[classIdx];
     var r = U.rng(seed), rp = U.rng(seed + 911);
     return entries.map(function (e) {
       var f = factors(e, track, cls);
-      var score = f.top * 0.45 + f.grip * 0.55 + r.gauss() * (0.06 + (100 - e.driver.consistency) * 0.0004);
+      var score = f.top * 0.45 + f.grip * 0.55 + r.gauss() * (0.06 + (100 - e.driver.consistency) * 0.0004) + qualiTrait(e);
       var roll = rp.next();
       e.qMistake = false;
       if (e.qmode === 'push') {
@@ -1080,7 +1129,7 @@ RCM.Sim = (function () {
     var r = U.rng(seed), rp = U.rng(seed + 911), extra = {};
     // Re-draw the same rolls gridOrder used, in entry order, for the score extras.
     entries.forEach(function (e) {
-      var x = r.gauss() * (0.06 + (100 - e.driver.consistency) * 0.0004), roll = rp.next();
+      var x = r.gauss() * (0.06 + (100 - e.driver.consistency) * 0.0004) + qualiTrait(e), roll = rp.next();
       if (e.qmode === 'push') x += roll < pushRisk(e.driver) ? -PUSH_LOSS : PUSH_GAIN;
       extra[e.id] = x;
     });
@@ -1116,5 +1165,5 @@ RCM.Sim = (function () {
   }
 
   return { create: create, gridOrder: gridOrder, factors: factors, specFx: specFx, specGain: specGain, trackTw: trackTw, normSetup: normSetup, setupDev: setupDev, practiceLap: practiceLap,
-    pushRisk: pushRisk, practiceK: practiceK, qualiGrid: qualiGrid, refSoloLap: refSoloLap, DISPLAY_FACTOR: DISPLAY_FACTOR, CAR_GAP: CAR_GAP };
+    pushRisk: pushRisk, TRAIT_FX: TR, practiceK: practiceK, qualiGrid: qualiGrid, refSoloLap: refSoloLap, DISPLAY_FACTOR: DISPLAY_FACTOR, CAR_GAP: CAR_GAP };
 })();

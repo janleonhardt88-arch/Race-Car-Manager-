@@ -327,6 +327,53 @@ RCM.UI = (function () {
     return `<span class="face">${portrait(d.id || d.first + d.last, size, d.age)}<span class="helmet sm" style="background:${d.helmet}"></span></span>`;
   }
   function potStars(d) { return stars(Math.round(U.clamp((d.potential - G.cls().tier + 20) / 8, 1, 5)), 5); }
+  // Personality chips. hot: trait ids that matter right now (highlighted).
+  function traitChips(d, hot) {
+    const ids = d.traits || [];
+    if (!ids.length) return '';
+    return `<span class="traits">${ids.map((id) => {
+      const x = G.traitDef(id);
+      return x ? `<span class="trait ${x.neg ? 'neg' : ''} ${hot && hot.indexOf(id) >= 0 ? 'hot' : ''}" title="${esc(T(x.desc))}">${x.icon} ${T(x.name)}</span>` : '';
+    }).join('')}</span>`;
+  }
+  // Chips with their one-line explanation (driver cards, market details).
+  function traitList(d) {
+    const ids = d.traits || [];
+    if (!ids.length) return '';
+    return `<div class="trait-list">${ids.map((id) => {
+      const x = G.traitDef(id);
+      return x ? `<div class="trait-row"><span class="trait ${x.neg ? 'neg' : ''}">${x.icon} ${T(x.name)}</span><span class="muted xs">${T(x.desc)}</span></div>` : '';
+    }).join('')}</div>`;
+  }
+  // Which traits matter for this race weekend (stage: 'prep' | 'quali' | 'race').
+  function hotTraits(stage) {
+    const s = S(), c = G.cls(), ev = s.calendar[s.raceIdx];
+    const w = weekend && weekend.weather;
+    const rain = c.rules.weather && (w ? w.type !== 'dry' : ev.weather.chance >= 40);
+    const hot = [];
+    if (rain) hot.push('rain');
+    if (ev.night) hot.push('night');
+    if (stage === 'quali' || stage === 'prep') hot.push('quali');
+    if (stage === 'race') { hot.push('rocket'); if (c.rules.tires) hot.push('tyres'); }
+    return hot;
+  }
+  // One line explaining the highlighted traits of a driver.
+  function traitHint(d, hot) {
+    const tips = { rain: 'Rain expected: an edge in the wet.', night: 'Night race: sharper in the dark.', quali: 'Extra pace on the qualifying lap.', rocket: 'Strong launch off the grid.', tyres: 'Tyres last longer: a longer stint is possible.' };
+    const ids = (d.traits || []).filter((id) => hot.indexOf(id) >= 0 && tips[id]);
+    return ids.length ? `<div class="xs trait-hint">${ids.map((id) => G.traitDef(id).icon + ' ' + T(tips[id])).join(' ')}</div>` : '';
+  }
+  // Rival card: this season's head-to-head and the all-time record.
+  function rivalCard() {
+    const s = S(), nt = G.nemesisTeam();
+    if (!nt) return '';
+    const h = G.nemesisH2H(), N = s.nemesis;
+    const lead = h.me > h.them ? 'pos' : h.me < h.them ? 'neg' : '';
+    return `<div class="card rival-card" role="button" data-act="goSub" data-tab="season" data-k="standings">
+      <div class="rv-head"><span class="stripe" style="background:${nt.c1}"></span><span class="xs muted">&#9876;&#65039; ${T('NEMESIS')}</span><b class="grow rv-name">${esc(nt.name)}</b></div>
+      <div class="rv-body"><div class="rv-score"><span class="xs muted">${T('This season')}</span><b class="${lead}">${h.me} : ${h.them}</b><span class="xs muted">${T('us : them')}</span></div>
+        <div class="rv-rec xs"><div>${T('Seasons won/lost: {0}/{1}', N.seasonsWon, N.seasonsLost)}</div><div>${T('Races ahead/behind: {0}/{1}', N.racesWon, N.racesLost)}</div>${N.bet ? `<div class="sp-tag">${T('Bet running: {0}', money(N.bet))}</div>` : ''}</div></div></div>`;
+  }
   function statGrid(d) {
     const t = G.cls().tier;
     return `<div class="stats2">${statBar('Pace', d.pace, t)}${statBar('Consist.', d.consistency, t)}${statBar('Racecraft', d.racecraft, t)}${statBar('Tyres', d.tyres, t)}</div>`;
@@ -371,6 +418,7 @@ RCM.UI = (function () {
         <span class="grow">${pj ? T('Projects (races left): {0}', pj) : `<span class="muted">${T('No development project running')}</span>`}</span>
         <span class="rs-chip">${Math.floor(s.rd.rp)} RP</span></div>`;
     }
+    html += rivalCard();
     const teams = G.sortedTeams();
     const myPos = teams.findIndex((t) => t.isPlayer) + 1;
     const myPts = (s.standings.teams.player || { pts: 0 }).pts;
@@ -406,6 +454,7 @@ RCM.UI = (function () {
             <div class="dr-rating">${G.rating(d)}</div>
           </div>
           ${statGrid(d)}
+          ${traitList(d)}
           <div class="dr-tags"><span>${T('Potential')} ${potStars(d)}</span><span>${T('Mood')} ${driverFace(d.morale)}</span><span>${T('{0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
           <div class="btn-row">
             <button class="btn small" data-act="extend" data-seat="${seat}">${T('EXTEND +2 ({0})', money(Math.round(G.driverSalary(d) * 4)))}</button>
@@ -432,11 +481,11 @@ RCM.UI = (function () {
         const open = openMarket === d.id;
         return `<div class="mk ${open ? 'open' : ''}">
           <div class="mk-row" role="button" aria-expanded="${open}" data-act="mkToggle" data-id="${d.id}">${face(d, 36)}
-            <span class="mk-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('Pot')} ${potStars(d)}</span></span>
+            <span class="mk-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('Pot')} ${potStars(d)}</span>${traitChips(d)}</span>
             <span class="mk-fee">${d.free ? '<b class="free-tag">' + (d.formerTeam ? T('EX-TEAM') : T('FREE')) + '</b>' : money(G.signingFee(d))}<span class="muted xs">${T('{0}/race', money(G.driverSalary(d)))}</span></span>
             <span class="dr-rating sm">${G.rating(d)}</span><span class="chev">${open ? '&#9650;' : '&#9660;'}</span>
           </div>
-          ${open ? `<div class="mk-detail">${statGrid(d)}
+          ${open ? `<div class="mk-detail">${statGrid(d)}${traitList(d)}
             <div class="dr-tags"><span>${d.free ? T('No transfer fee') : T('Fee {0}', money(G.signingFee(d)))}</span><span>${T('Salary {0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
             <div class="btn-row">
               <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="0">${T('HIRE → SEAT 1')}</button>
@@ -727,7 +776,9 @@ RCM.UI = (function () {
           return `<div class="tr ${d.teamId === 'player' ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(d.name)}<span class="muted xs"> ${esc(t.name)}</span></span><span class="w">${d.wins ? d.wins + 'W' : ''}</span><span class="pts">${d.pts}</span></div>`;
         }).join('') + '</div>';
       } else {
-        html += '<div class="card table">' + G.sortedTeams().map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''} ${i < 3 ? 'promo' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(t.name)}</span><span class="w">${t.wins ? t.wins + 'W' : ''}</span><span class="pts">${t.pts}</span></div>`).join('') +
+        const nemId = s.nemesis && s.nemesis.id;
+        html += rivalCard();
+        html += '<div class="card table">' + G.sortedTeams().map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''} ${i < 3 ? 'promo' : ''} ${t.id === nemId ? 'nem' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(t.name)}${t.id === nemId ? ' <span class="nem-tag">&#9876;&#65039;</span>' : ''}</span><span class="w">${t.wins ? t.wins + 'W' : ''}</span><span class="pts">${t.pts}</span></div>`).join('') +
           `<div class="muted xs tbl-note">${T('Top 3 teams receive a promotion offer.')}</div></div>`;
       }
     } else if (tab === 'ladder') {
@@ -811,7 +862,8 @@ RCM.UI = (function () {
       const d = s.drivers[k];
       const p = ps.prep[k], pr = ps.prac[k];
       html += `<div class="card prep">
-        <div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span><span class="muted xs">${T('Best')}</span><b class="lapv">${lapTxt(pr.best)}</b></div>`;
+        <div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span><span class="muted xs">${T('Best')}</span><b class="lapv">${lapTxt(pr.best)}</b></div>
+        <div class="prep-traits">${traitChips(d, hotTraits('prep'))}</div>${traitHint(d, hotTraits('prep').filter((x) => x !== 'quali'))}`;
       DIMS.forEach((dim) => {
         const h = hint[dim], v = p.setup[dim];
         const band = `background:linear-gradient(90deg,#45456a ${h.lo}%,#3fbf6a ${h.lo}%,#3fbf6a ${h.hi}%,#45456a ${h.hi}%)`;
@@ -838,8 +890,10 @@ RCM.UI = (function () {
       rain: '&#127782;&#65039; ' + T('Dry start, but rain is coming...'), drying: '&#127780;&#65039; ' + T('Wet start, track will dry out.')
     }[w.type];
   }
-  function driverHead(d, extra) {
-    return `<div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span>${extra || ''}</div>`;
+  function driverHead(d, extra, stage) {
+    const hot = stage ? hotTraits(stage) : [];
+    return `<div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span>${extra || ''}</div>` +
+      (stage ? `<div class="prep-traits">${traitChips(d, hot)}</div>${traitHint(d, hot)}` : '');
   }
   const gridPos = (id) => weekend.grid.findIndex((e) => e.id === id) + 1;
 
@@ -893,7 +947,7 @@ RCM.UI = (function () {
       const d = s.drivers[k], p = weekend.prep[k];
       const risk = Math.round(RCM.Sim.pushRisk(d) * 100);
       const canDrive = weekend.drive === k, driving = canDrive && p.qmode === 'drive';
-      html += `<div class="card prep">${driverHead(d)}
+      html += `<div class="card prep">${driverHead(d, '', 'quali')}
         <div class="seg">${[['safe', 'SAFE LAP'], ['push', 'PUSH LAP']].map(([v, l]) => `<button class="${p.qmode === v || (v === 'safe' && p.qmode === 'drive' && !canDrive) ? 'on' : ''}" data-act="qmode" data-k="${k}" data-v="${v}">${T(l)}</button>`).join('')}</div>
         ${canDrive ? `<button class="btn small q-drive ${driving ? 'on' : 'alt'}" data-act="qmode" data-k="${k}" data-v="drive">&#127918; ${T('DRIVE THE LAP')}</button>` : ''}
         <div class="xs muted">${driving ? T('You drive one flying lap alone. Your time decides your grid slot.') : T('Mistake risk on a push lap: ~{0}%', risk)}</div></div>`;
@@ -908,7 +962,7 @@ RCM.UI = (function () {
       <div class="muted xs">${T('Auto settings are fine. Tweak them to gain an edge.')}</div></div>`;
     [0, 1].forEach((k) => {
       const d = s.drivers[k], p = weekend.prep[k], pl = p.plan;
-      html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`)}`;
+      html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`, 'race')}`;
       if (r.tires) {
         const comps = ['S', 'M', 'H'].concat(r.weather ? ['W'] : []);
         const life = G.tyreLife(d);
@@ -1001,12 +1055,16 @@ RCM.UI = (function () {
     let html = `<div class="card"><h3>${icon('flag', 'h')}${T('RACE RESULT')}</h3><div class="grid-list">${res.map((r) => {
       const t = G.teamById(r.teamId);
       const gap = r.dnf ? '<span class="neg">' + T(r.dnf) + '</span>' : r.pos === 1 ? U.time(r.time * RCM.Sim.DISPLAY_FACTOR) : r.lapped ? T('+{0} LAP', 1) : U.gap(r.gap * RCM.Sim.DISPLAY_FACTOR);
-      return `<div class="tr ${r.isPlayer ? 'me' : ''}"><span class="p">${r.dnf ? '-' : r.pos}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(r.name)}${r.fastest ? ' <b class="purple">&#9201;</b>' : ''}</span><span class="g">${gap}</span><span class="pts">${r.points ? '+' + r.points : ''}</span></div>`;
+      return `<div class="tr ${r.isPlayer ? 'me' : ''}"><span class="p">${r.dnf ? '-' : r.pos}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(r.name)}${t.nemesis ? ' <span class="nem-tag">&#9876;&#65039;</span>' : ''}${r.fastest ? ' <b class="purple">&#9201;</b>' : ''}</span><span class="g">${gap}</span><span class="pts">${r.points ? '+' + r.points : ''}</span></div>`;
     }).join('')}</div></div>`;
     if (rep.special) {
       const sp = D.SPECIALS.find((x) => x.id === rep.special);
       html = `<div class="special-banner big">${rep.trophy ? `<span class="trophy t${rep.trophy}">&#127942;</span>` : `<span class="sp-ico">${sp.icon}</span>`}<div><b>${T(sp.name)}</b>
         <div class="xs">${rep.trophy ? T('Trophy won: {0} place!', ord(rep.trophy)) : T('No trophy this time. Prize money x{0} all the same.', sp.prize)}</div></div></div>` + html;
+    }
+    if (rep.nemesis) {
+      const nm = rep.nemesis, pos = (p) => p === 99 ? T('DNF') : 'P' + p;
+      html += `<div class="card rival-res ${nm.won ? 'won' : 'lost'}">&#9876;&#65039; <b>${esc(nm.name)}</b>: ${nm.won ? T('beaten! ({0} vs {1})', pos(nm.me), pos(nm.them)) : T('ahead of us ({0} vs {1})', pos(nm.them), pos(nm.me))}${nm.bet ? ' &middot; ' + (nm.won ? T('bet won: +{0}', money(nm.bet * 2)) : T('bet lost')) : ''}</div>`;
     }
     html += debriefCard();
     html += `<div class="card"><h3>${icon('money', 'h')}${T('PAYDAY')}</h3>
@@ -1053,6 +1111,10 @@ RCM.UI = (function () {
       <div class="table mt">${sum.teams.map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(t.name)}</span><span class="pts">${t.pts}</span></div>`).join('')}</div>
       <div class="fin mt"><span>${T('Driver champion')}</span><span>${esc(sum.champName)}${sum.driverChamp ? ' &#11088;' : ''}</span></div>
       <div class="fin"><span>${T('Championship prize')}</span><span class="pos">+${money(sum.bonus)}</span></div>`;
+    if (sum.nemesis) {
+      const nm = sum.nemesis;
+      html += `<div class="fin"><span>&#9876;&#65039; ${T('vs. {0}', esc(nm.name))} (${nm.me} : ${nm.them})</span>${nm.won ? `<span class="pos">${T('Board bonus +{0}', money(nm.bonus))}</span>` : `<span class="neg">${T('Lost')}</span>`}</div>`;
+    }
     if (sum.legend) {
       html += `<div class="legend-box">&#127942; ${T('ULTIMATE CHAMPIONS!')} &#127942;<br>${T('You took a soapbox team all the way to the top of the galaxy.')}</div>
         <p class="center">${T('Become a <b>Legend</b> to restart with <b>{0} legacy points</b> for permanent bonuses, or keep defending your crown.', sum.legacyPoints)}</p>
@@ -1385,7 +1447,7 @@ RCM.UI = (function () {
         }
       });
       s.lastPrep = weekend.prep.map((p) => ({ tyre: p.tyre }));
-      const race = RCM.Sim.create({ classIdx: s.classIdx, track: weekend.track, laps: G.raceLaps(ev), raceSeconds: G.raceSeconds(ev), elimination: ev.special === 'elimination', entries: weekend.grid, seed: weekend.seed, weather: weekend.weather });
+      const race = RCM.Sim.create({ classIdx: s.classIdx, track: weekend.track, laps: G.raceLaps(ev), raceSeconds: G.raceSeconds(ev), elimination: ev.special === 'elimination', entries: weekend.grid, seed: weekend.seed, weather: weekend.weather, night: !!ev.night });
       let driveId = null;
       if (weekend.drive != null && weekend.drive >= 0 && s.drivers[weekend.drive]) {
         driveId = s.drivers[weekend.drive].id;

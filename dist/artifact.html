@@ -607,6 +607,32 @@ canvas.spr.hd { image-rendering: auto; }
 .pit-game[data-res="miss"] { border-color: #e8443a; }
 .pit-game[data-res="miss"] .pg-t { color: #ffb0a8; }
 
+/* ---------- driver traits & nemesis ---------- */
+.traits { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.trait { font: 600 11px/1.25 var(--ui); background: var(--card2); border: 1px solid var(--line); border-radius: 9px; padding: 2px 7px; color: var(--text); white-space: nowrap; }
+.trait.neg { background: #3d2230; border-color: #6a3346; color: #ffc9cf; }
+.trait.hot { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; color: #fff; }
+.trait-list { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 2px; }
+.trait-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.trait-row .trait { flex: none; }
+.trait-row .muted { min-width: 0; line-height: 1.25; }
+.prep-traits { margin: -2px 0 4px; }
+.trait-hint { color: var(--accent); margin: 0 0 6px; line-height: 1.3; }
+.rival-card { cursor: pointer; padding: 8px 12px; border-left: 3px solid var(--bad); }
+.rv-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.rv-head .stripe { width: 6px; height: 18px; border-radius: 2px; flex: none; }
+.rv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-body { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.rv-score { display: flex; flex-direction: column; align-items: center; min-width: 92px; }
+.rv-score b { font: 700 22px/1.1 var(--ui); }
+.rv-score b.pos { color: var(--good); } .rv-score b.neg { color: var(--bad); }
+.rv-rec { flex: 1; min-width: 0; color: var(--muted); line-height: 1.45; }
+.tr.nem .n { color: #ffb3b3; }
+.nem-tag { font-size: 12px; }
+.rival-res { font: 13px/1.35 var(--ui); padding: 8px 12px; }
+.rival-res.won { border-left: 3px solid var(--good); }
+.rival-res.lost { border-left: 3px solid var(--bad); }
+
 </style>
 <div id="app">
     <header id="topbar"></header>
@@ -1275,7 +1301,41 @@ RCM.I18N = (function () {
     'Development project finished: {0} is now level {1} (+{2} research points).': 'Entwicklungsprojekt fertig: {0} ist jetzt Stufe {1} (+{2} Forschungspunkte).',
     'Development projects cancelled for the new car. Refund: {0}.': 'Entwicklungsprojekte für das neue Auto abgebrochen. Erstattung: {0}.',
     'Projects (races left): {0}': 'Projekte (Rennen übrig): {0}', 'No development project running': 'Kein Entwicklungsprojekt aktiv',
-    'Project finished: {0} +1 level': 'Projekt fertig: {0} +1 Stufe'
+    'Project finished: {0} +1 level': 'Projekt fertig: {0} +1 Stufe',
+    // Driver traits
+    'Rain Master': 'Regenkünstler', 'More grip and fewer mistakes in the wet.': 'Mehr Grip und weniger Fehler im Nassen.',
+    'Hothead': 'Hitzkopf', 'Attacks harder, but more mistakes and contact.': 'Greift härter an, macht aber mehr Fehler und Kontakt.',
+    'Tyre Whisperer': 'Reifenflüsterer', 'Tyres wear about 8% slower.': 'Reifen verschleißen etwa 8 % langsamer.',
+    'Late Braker': 'Spätbremser', 'Better at overtaking into corners.': 'Überholt besser beim Anbremsen der Kurven.',
+    'Rocket Start': 'Raketenstart', 'Quicker reactions and launch at the start.': 'Schnellere Reaktion und besserer Antritt beim Start.',
+    'Qualifying Ace': 'Qualifying-Ass', 'Finds extra time on a single flying lap.': 'Holt auf einer einzelnen schnellen Runde extra Zeit raus.',
+    'Cool Head': 'Kühler Kopf', 'Fewer mistakes on the last lap and under attack.': 'Weniger Fehler in der letzten Runde und unter Druck.',
+    'Smooth Operator': 'Sanfter Gleiter', 'Very even laps, but a polite overtaker.': 'Sehr gleichmäßige Runden, überholt aber zu höflich.',
+    'Crash Kid': 'Bruchpilot', 'Crashes more often. At least the salary is lower.': 'Baut öfter Unfälle. Dafür ist das Gehalt niedriger.',
+    'Fan Favourite': 'Publikumsliebling', 'Extra reputation after points finishes.': 'Extra Ruf nach Punkteplatzierungen.',
+    'Team Player': 'Teamplayer', 'Shrugs off bad races and obeys team orders at once.': 'Steckt schlechte Rennen weg und befolgt Stallorder sofort.',
+    'Diva': 'Diva', 'Mood swings twice as hard, slow to obey team orders.': 'Doppelt so starke Launen, befolgt Stallorder nur zögerlich.',
+    'Night Owl': 'Nachteule', 'More grip and fewer mistakes in night races.': 'Mehr Grip und weniger Fehler bei Nachtrennen.',
+    'Rain expected: an edge in the wet.': 'Regen erwartet: ein Vorteil im Nassen.', 'Night race: sharper in the dark.': 'Nachtrennen: im Dunkeln besonders stark.',
+    'Extra pace on the qualifying lap.': 'Extra Tempo auf der Qualifying-Runde.', 'Strong launch off the grid.': 'Starker Antritt vom Startplatz.',
+    'Tyres last longer: a longer stint is possible.': 'Reifen halten länger: ein längerer Stint ist drin.',
+    // Nemesis
+    'Meet {0}, our new arch-rivals. Their boss laughed at our car in the paddock. This means war!': 'Darf ich vorstellen: {0}, unsere neuen Erzrivalen. Ihr Chef hat im Fahrerlager über unser Auto gelacht. Das bedeutet Krieg!',
+    'We finished ahead of {0} today. Their boss is suddenly very busy on the phone.': 'Heute waren wir vor {0}. Ihr Chef telefoniert plötzlich sehr beschäftigt.',
+    '{0} only saw our rear wing today. Their mechanics pretend not to look.': '{0} haben heute nur unseren Heckflügel gesehen. Ihre Mechaniker tun so, als würden sie nicht hinschauen.',
+    'Beaten fair and square: {0} congratulate us through gritted teeth.': 'Fair geschlagen: {0} gratulieren uns mit zusammengebissenen Zähnen.',
+    '{0} beat us today, and their boss sends a winking smiley. Grrr.': '{0} haben uns heute geschlagen, und ihr Chef schickt einen zwinkernden Smiley. Grrr.',
+    '{0} were ahead today. Their fans brought a banner: "Better luck next time!"': '{0} waren heute vorn. Ihre Fans hatten ein Plakat dabei: „Viel Glück beim nächsten Mal!“',
+    '{0} finished in front of us and are already selling T-shirts about it.': '{0} sind vor uns ins Ziel gekommen und verkaufen schon T-Shirts dazu.',
+    'Bet won! {0} pay up: {1}.': 'Wette gewonnen! {0} zahlen: {1}.',
+    'Bet lost. {0} pocket our {1} and frame the receipt.': 'Wette verloren. {0} kassieren unsere {1} und rahmen die Quittung ein.',
+    'Season duel won: we beat {0} ({1} to {2} pts)! The board pays a bonus of {3}.': 'Saisonduell gewonnen: Wir haben {0} geschlagen ({1} zu {2} Punkte)! Die Vereinsführung zahlt eine Prämie von {3}.',
+    'Season duel lost: {0} beat us ({1} to {2} pts). They have already printed the T-shirts.': 'Saisonduell verloren: {0} haben uns geschlagen ({1} zu {2} Punkte). Die T-Shirts sind schon gedruckt.',
+    '{0} have been promoted too. Of course they have.': '{0} sind auch aufgestiegen. Natürlich.',
+    'NEMESIS': 'ERZRIVALE', 'This season': 'Diese Saison', 'us : them': 'wir : die',
+    'Seasons won/lost: {0}/{1}': 'Saisons gewonnen/verloren: {0}/{1}', 'Races ahead/behind: {0}/{1}': 'Rennen vorn/hinten: {0}/{1}',
+    'Bet running: {0}': 'Laufende Wette: {0}', 'beaten! ({0} vs {1})': 'geschlagen! ({0} gegen {1})', 'ahead of us ({0} vs {1})': 'vor uns ({0} gegen {1})',
+    'bet won: +{0}': 'Wette gewonnen: +{0}', 'bet lost': 'Wette verloren', 'vs. {0}': 'gegen {0}', 'Board bonus +{0}': 'Prämie +{0}', 'Lost': 'Verloren'
   };
 
   // Race commentary in German (same keys as RCM.Sim LINES).
@@ -1309,7 +1369,12 @@ RCM.I18N = (function () {
     swap: ['Stallorder! {a} lässt {b} vorbei.', '{a} winkt Teamkollege {b} vorbei.'],
     fastest: ['Schnellste Runde für {a}!', 'Lila Sektor! Schnellste Runde: {a}.'],
     elim: ['{a} ist AUSGESCHIEDEN!', 'Letzter an der Linie: {a} ist raus!', 'Das Beil trifft {a}.'],
-    win: ['{a} GEWINNT!', 'Zielflagge! {a} holt den Sieg!']
+    win: ['{a} GEWINNT!', 'Zielflagge! {a} holt den Sieg!'],
+    nemPass: ['{a} geht an {b} vorbei! Nimm DAS, {t}!', '{a} fliegt an {b} vorbei. Am Kommandostand von {t} kocht es.', 'Süße Rache: {a} schnappt sich {b} von {t}!',
+      '{a} überholt {b}. Irgendwo wirft ein Ingenieur von {t} sein Headset weg.'],
+    nemLost: ['Erzrivale {a} von {t} drückt sich an {b} vorbei und winkt. Frech!', 'Autsch! {a} ist an {b} vorbei. {t} werden uns das ewig vorhalten.',
+      '{a} überholt {b}. In der Box von {t} wird gelacht.'],
+    nemContact: ['{a} und {b} rasseln aneinander. Diese Rivalität wird persönlich!', 'Berührung zwischen den Rivalen {a} und {b}! Das Fahrerlager hält den Atem an.']
   };
 
   function t(str) {
@@ -1591,13 +1656,32 @@ RCM.D = (function () {
     { id: 'allstar', name: 'All-Star Shootout', desc: 'The rivals bring their best drivers. Beat the stars!', prize: 3, icon: '&#11088;' }
   ];
 
+  // Driver personalities: every driver has one or two. Effects are small and
+  // live in RCM.Sim (race), RCM.Game (salary, morale, reputation). sal = salary
+  // and transfer value change; no = traits that never come together.
+  var TRAITS = [
+    { id: 'rain', name: 'Rain Master', desc: 'More grip and fewer mistakes in the wet.', icon: '&#127783;&#65039;', sal: 0.04 },
+    { id: 'hothead', name: 'Hothead', desc: 'Attacks harder, but more mistakes and contact.', icon: '&#128293;', sal: 0, no: ['smooth', 'cool'] },
+    { id: 'tyres', name: 'Tyre Whisperer', desc: 'Tyres wear about 8% slower.', icon: '&#127811;', sal: 0.04 },
+    { id: 'braker', name: 'Late Braker', desc: 'Better at overtaking into corners.', icon: '&#128721;', sal: 0.03 },
+    { id: 'rocket', name: 'Rocket Start', desc: 'Quicker reactions and launch at the start.', icon: '&#128640;', sal: 0.03 },
+    { id: 'quali', name: 'Qualifying Ace', desc: 'Finds extra time on a single flying lap.', icon: '&#9201;&#65039;', sal: 0.03 },
+    { id: 'cool', name: 'Cool Head', desc: 'Fewer mistakes on the last lap and under attack.', icon: '&#129482;', sal: 0.03, no: ['hothead', 'diva'] },
+    { id: 'smooth', name: 'Smooth Operator', desc: 'Very even laps, but a polite overtaker.', icon: '&#129528;', sal: 0.02, no: ['hothead', 'crash'] },
+    { id: 'crash', name: 'Crash Kid', desc: 'Crashes more often. At least the salary is lower.', icon: '&#128165;', sal: -0.15, neg: true, no: ['smooth'] },
+    { id: 'fan', name: 'Fan Favourite', desc: 'Extra reputation after points finishes.', icon: '&#128227;', sal: 0.05 },
+    { id: 'team', name: 'Team Player', desc: 'Shrugs off bad races and obeys team orders at once.', icon: '&#129309;', sal: 0, no: ['diva'] },
+    { id: 'diva', name: 'Diva', desc: 'Mood swings twice as hard, slow to obey team orders.', icon: '&#128133;', sal: -0.05, neg: true, no: ['team', 'cool'] },
+    { id: 'night', name: 'Night Owl', desc: 'More grip and fewer mistakes in night races.', icon: '&#129417;', sal: 0.02 }
+  ];
+
   var POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   var TEAM_COLORS = ['#e8443a', '#3f8de0', '#f2c94c', '#3fbf6a', '#b04fe0', '#ff8c2a', '#2ad4d4', '#ff5fa2', '#9aa4b0', '#7a4f2a', '#f0f0f0', '#4a4ae0'];
 
   return {
     CLASSES: CLASSES, TRACK_NAMES: TRACK_NAMES, FIRST: FIRST, LAST: LAST, TEAM_PARTS: TEAM_PARTS,
     SPONSOR_NAMES: SPONSOR_NAMES, TYRES: TYRES, PARTS: PARTS, FACILITIES: FACILITIES, FACILITY_MAX: FACILITY_MAX,
-    STAFF_ROLES: STAFF_ROLES, SPECIALS: SPECIALS, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS
+    STAFF_ROLES: STAFF_ROLES, SPECIALS: SPECIALS, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS, TRAITS: TRAITS
   };
 })();
 
@@ -1858,7 +1942,30 @@ RCM.Sim = (function () {
     swap: ['Team orders! {a} lets {b} through.', '{a} waves teammate {b} past.'],
     fastest: ['Fastest lap for {a}!', 'Purple sector! Fastest lap: {a}.'],
     elim: ['{a} is ELIMINATED!', 'Last place at the line: {a} is out!', 'The axe falls on {a}.'],
-    win: ['{a} WINS!', 'Chequered flag! {a} takes victory!']
+    win: ['{a} WINS!', 'Chequered flag! {a} takes victory!'],
+    // Duels with the nemesis team ({t} = their team name).
+    nemPass: ['{a} passes {b}! Take THAT, {t}!', '{a} breezes past {b}. The {t} pit wall is fuming.', 'Sweet revenge: {a} gets one over on {b} of {t}!',
+      '{a} overtakes {b}. Somewhere a {t} engineer throws a headset.'],
+    nemLost: ['Arch-rival {a} of {t} barges past {b} and waves. Cheeky!', 'Ouch! {a} gets by {b}. {t} will never let us forget this.',
+      '{a} passes {b}. The {t} garage is laughing.'],
+    nemContact: ['{a} and {b} bang wheels. This rivalry is getting personal!', 'Contact between the rivals {a} and {b}! The paddock gasps.']
+  };
+
+  // Driver traits (RCM.D.TRAITS) as a lookup map for the sim.
+  function traitMap(list) {
+    var m = {};
+    (list || []).forEach(function (id) { m[id] = 1; });
+    return m;
+  }
+  // Small, fixed trait effects (see RCM.D.TRAITS for the wording).
+  var TR = {
+    rainGrip: 0.03, rainMist: 0.4,        // grip x(1+0.03*wetness), mistakes x(1-0.4*wetness)
+    hotP: 0.05, hotAdv: 1.1, hotMist: 1.2, hotContact: 1.5,
+    tyreWear: 0.92, brakeP: 0.07, brakeBrk: 1.02,
+    rocketT: 0.05, rocketMul: 0.05, quali: 0.02,
+    coolLast: 0.6, coolPress: 0.5, smoothNoise: 0.75, smoothP: 0.03,
+    crashP: 1.8, crashMist: 1.1, nightGrip: 1.015, nightMist: 0.7,
+    teamLet: 0.88, divaLet: 0.97
   };
 
   function line(r, key, a, b, extra) {
@@ -1962,6 +2069,10 @@ RCM.Sim = (function () {
     var inside = ((cx - track.x[0]) * nx0 + (cy - track.y[0]) * ny0) > 0 ? 1 : -1;
 
     var weather = cfg.weather || { type: 'dry' };
+    // Night race (the event flag; older callers fall back to the class rule).
+    var NIGHT = cfg.night != null ? !!cfg.night : !!rules.night;
+    // Own rng for nemesis commentary, so the race rng stream is unaffected.
+    var rl = U.rng((cfg.seed || 1) + 4242);
     var wet = weather.type === 'wet' || weather.type === 'drying' ? 1 : 0;
     // Fuel matters in the classes with pit stops and tyres: a full tank lasts
     // the race even on PUSH; a light one is faster but needs a refuel stop.
@@ -1971,8 +2082,11 @@ RCM.Sim = (function () {
     var wetAvg = { wet: 1, drying: 0.5, rain: 0.4 }[weather.type] || 0;
     var cars = cfg.entries.map(function (e, idx) {
       var f = factors(e, track, cls, wetAvg);
+      var tr = traitMap(e.traits);
+      if (tr.braker) f.brk *= TR.brakeBrk;
+      if (tr.night && NIGHT) f.grip *= TR.nightGrip;
       return {
-        id: e.id, e: e, idx: idx, f: f, sx: specFx(e.spec, track, cls, wetAvg),
+        id: e.id, e: e, idx: idx, f: f, tr: tr, sx: specFx(e.spec, track, cls, wetAvg),
         d: -(idx * CAR_GAP * 1.15) - 8, v: 0, lat: (idx % 2 ? 0.45 : -0.45), latT: 0,
         status: 'run', lap: -1, lapStart: 0, lapTimes: [], best: Infinity,
         tyre: e.tyre || 'M', wear: 0, energy: rules.energy === 'battery' ? 100 : rules.energy === 'boost' ? 40 : 0,
@@ -2001,6 +2115,7 @@ RCM.Sim = (function () {
       c.launchT = 0.04 + r.next() * 0.2 + (100 - dr.consistency) * 0.0012;
       if (r.chance(0.05 + (100 - dr.consistency) * 0.0007)) c.launchT += 0.25 + r.next() * 0.35;
       c.launchMul = U.clamp(1 + r.gauss() * (0.08 + 0.04 * lowK) + (dr.racecraft - cls.tier) * 0.003, 0.72, 1.28);
+      if (c.tr.rocket) { c.launchT = Math.max(0.02, c.launchT - TR.rocketT); c.launchMul = Math.min(1.33, c.launchMul + TR.rocketMul); }
       if (SOLO) { c.launchT = 0; c.launchMul = 1; c.d = -L * 0.3; c.lat = c.gridLat = 0; c.plan = null; }
     });
 
@@ -2034,6 +2149,7 @@ RCM.Sim = (function () {
       } else if (rules.shield && car.shield < 30) g = 0.97;
       g *= 1 - 0.12 * state.wetness * (rules.tires ? 0 : 1);
       if (track.gravel) g *= 0.86;
+      if (car.tr && car.tr.rain) g *= 1 + TR.rainGrip * state.wetness;
       return g;
     }
 
@@ -2211,7 +2327,7 @@ RCM.Sim = (function () {
         for (var mq = 0; mq < cars.length; mq++) if (cars[mq] !== car && cars[mq].e.teamId === car.e.teamId) mate = cars[mq];
         if (!mate || mate.status !== 'run' || car.status !== 'run') return false;
         var front = car.d >= mate.d ? car : mate, back = front === car ? mate : car;
-        if (arg === 'swap') { front.letBy = back; front.letT = 7; front.holdT = 0; back.holdT = 0; log(line(r, 'swap', front.e.name, back.e.name), 'info', front); }
+        if (arg === 'swap') { front.yielded = true; front.letBy = back; front.letT = 7; front.holdT = 0; back.holdT = 0; log(line(r, 'swap', front.e.name, back.e.name), 'info', front); }
         else if (arg === 'hold') { back.holdT = 15; front.holdT = 15; front.letBy = null; front.letT = 0; }
         return true;
       }
@@ -2300,7 +2416,10 @@ RCM.Sim = (function () {
             if (pb.status !== 'run' || !pb.wasRun || pa.rk < pb.rk) continue;
             pa.overtakes++;
             var involves = pa.e.isPlayer || pb.e.isPlayer;
-            if (pb.spinT <= 0 && r.chance(involves ? 0.95 : 0.35)) log(line(r, 'overtake', pa.e.name, pb.e.name), 'pass', involves ? (pa.e.isPlayer ? pa : pb) : null);
+            if (pb.spinT <= 0 && r.chance(involves ? 0.95 : 0.35)) {
+              var nk = pa.e.isPlayer && pb.e.nemesis ? 'nemPass' : pa.e.nemesis && pb.e.isPlayer ? 'nemLost' : null;
+              log(nk ? line(rl, nk, pa.e.name, pb.e.name, { t: (pa.e.nemesis ? pa : pb).e.teamName }) : line(r, 'overtake', pa.e.name, pb.e.name), 'pass', involves ? (pa.e.isPlayer ? pa : pb) : null);
+            }
           }
         }
       }
@@ -2338,13 +2457,13 @@ RCM.Sim = (function () {
         if (car.noiseT <= 0) {
           car.noiseT = 0.8;
           var sig = 0.003 + (100 - car.e.driver.consistency) * 0.00012;
-          car.noise = r.gauss() * sig;
+          car.noise = r.gauss() * sig * (car.tr.smooth ? TR.smoothNoise : 1);
         }
         // Slower rhythm swings: a driver finds or loses a few tenths for a while.
         car.formT -= dt;
         if (car.formT <= 0) {
           car.formT = 5 + r.next() * 5;
-          car.form = r.gauss() * (0.015 + (100 - car.e.driver.consistency) * 0.00018);
+          car.form = r.gauss() * (0.015 + (100 - car.e.driver.consistency) * 0.00018) * (car.tr.smooth ? TR.smoothNoise : 1);
         }
 
         // Traffic: nearest car ahead on track (blocker when close, tow when further).
@@ -2433,14 +2552,14 @@ RCM.Sim = (function () {
         var target = allowed(fx, K, car.d, car.v, gm);
         var manual = car.e.manual && car.status === 'run';
         if (manual) car.adv = target; // what a good driver would do here (brake advice)
-        if (car.pressT > 0) { car.pressT -= dt; target *= 1 - car.pressK; }
+        if (car.pressT > 0) { car.pressT -= dt; target *= 1 - car.pressK * (car.tr.cool ? TR.coolPress : 1); }
         // Team orders: the car ahead lifts to let its teammate through.
         if (car.holdT > 0) car.holdT -= dt;
         if (car.letBy) {
           car.letT -= dt;
           var lb = car.letBy, relB = (((car.d - lb.d) % L) + L) % L;
           if (car.letT <= 0 || lb.status !== 'run' || car.status !== 'run' || relB > L / 2) { car.letBy = null; car.letT = 0; }
-          else if (relB < CAR_GAP * 4) target *= 0.93;
+          else if (relB < CAR_GAP * 4) target *= car.tr.team ? TR.teamLet : car.tr.diva ? TR.divaLet : 0.93;
         }
         if (t < car.launchT) target = 0;
 
@@ -2498,6 +2617,9 @@ RCM.Sim = (function () {
             if (car.boostT > 0) p += 0.35;
             if (car.turboT > 0) p += 0.12;
             if (car.mode === 2) p += 0.05;
+            if (car.tr.hothead) p += TR.hotP;
+            if (car.tr.braker && curvAbs >= 0.004) p += TR.brakeP;
+            if (car.tr.smooth) p -= TR.smoothP;
             if (startPhase) p += 0.25;
             if (easy) p = 0.95;
             p = U.clamp(p, 0.03, 0.95);
@@ -2506,13 +2628,16 @@ RCM.Sim = (function () {
               // Commit: pull out and go side by side. Counted only if it sticks.
               var qual = easy ? 1 : U.clamp(0.5 + rcD * 0.012 + r.gauss() * 0.28, 0, 1);
               car.overTarget = blocker; car.overT = OVER_T; car.attempts++;
-              car.overAdv = easy ? 0.1 : ADV_K * (0.25 + 0.75 * qual) + (car.boostT > 0 ? 0.02 : 0) + (car.turboT > 0 ? 0.01 : 0);
+              car.overAdv = easy ? 0.1 : ADV_K * (0.25 + 0.75 * qual) * (car.tr.hothead ? TR.hotAdv : 1) + (car.boostT > 0 ? 0.02 : 0) + (car.turboT > 0 ? 0.01 : 0);
               car.overPress = easy ? 0 : 0.055 * qual;
               car.latT = blocker.lat > 0 ? -0.75 : 0.75;
-            } else if (!holding && cls.contact && r.chance(0.12)) {
+            } else if (!holding && cls.contact && r.chance(0.12 * (car.tr.hothead ? TR.hotContact : 1))) {
               car.v *= 0.86; blocker.v *= 0.9; car.sparks = 0.5; blocker.sparks = 0.5;
               if (rules.shield) { car.shield -= 8; blocker.shield -= 10; }
-              if (car.e.isPlayer || blocker.e.isPlayer || r.chance(0.3)) log(line(r, 'contact', car.e.name, blocker.e.name), 'contact', car.e.isPlayer ? car : blocker);
+              if (car.e.isPlayer || blocker.e.isPlayer || r.chance(0.3)) {
+                var nemC = (car.e.isPlayer && blocker.e.nemesis) || (car.e.nemesis && blocker.e.isPlayer);
+                log(nemC ? line(rl, 'nemContact', car.e.name, blocker.e.name) : line(r, 'contact', car.e.name, blocker.e.name), 'contact', car.e.isPlayer ? car : blocker);
+              }
             }
           }
           if (car.overTarget !== blocker && !holding && state.sc <= 0 && !startPhase) {
@@ -2598,7 +2723,7 @@ RCM.Sim = (function () {
             var wr = ty.wear * 0.78;
             if (car.tyre === 'W') wr = state.wetness > 0.5 ? ty.wear * 0.45 : ty.wear * 1.1;
             else if (state.wetness > 0.5) wr *= 0.7;
-            var drv = 1.2 - car.e.driver.tyres / 100 * 0.4;
+            var drv = (1.2 - car.e.driver.tyres / 100 * 0.4) * (car.tr.tyres ? TR.tyreWear : 1);
             var modeW = car.mode === 0 ? 0.6 : car.mode === 2 ? 1.5 : 1;
             var relW = 1.08 - car.e.car.reliability * 0.012;
             car.wear += dd * wr * drv * modeW * relW * car.sx.wear * (car.turboT > 0 ? 1.8 : 1);
@@ -2643,9 +2768,16 @@ RCM.Sim = (function () {
           rate *= 1 + 0.6 * car.susMis; // wrong suspension: nervous over kerbs and bumps
           rate *= car.sx.mist;
           if (state.cls.rules.night) rate *= 1.2;
+          // Personalities.
+          var ct = car.tr;
+          if (ct.rain) rate *= 1 - TR.rainMist * state.wetness;
+          if (ct.hothead) rate *= TR.hotMist;
+          if (ct.crash) rate *= TR.crashMist;
+          if (ct.cool && car.lap >= state.laps - 1) rate *= TR.coolLast;
+          if (ct.night && NIGHT) rate *= TR.nightMist;
           if (r.chance(rate * dt)) {
             var roll = r.next();
-            var crashP = 0.035 * cls.risk * (rules.bike ? 1.6 : 1);
+            var crashP = 0.035 * cls.risk * (rules.bike ? 1.6 : 1) * (ct.crash ? TR.crashP : 1);
             car.mistakes++;
             if (roll < crashP) {
               if (rules.shield) {
@@ -2781,7 +2913,7 @@ RCM.Sim = (function () {
           id: c.id, pos: k + 1, name: c.e.name, teamId: c.e.teamId, isPlayer: !!c.e.isPlayer,
           dnf: c.status === 'dnf' ? c.dnf : null, time: c.finishT, gap: c.status === 'fin' ? c.finishT - winT : null,
           best: c.best, pits: c.pits, grid: c.grid, mistakes: c.mistakes, overtakes: c.overtakes, lapped: !!c.lapped,
-          fastest: state.fastest.id === c.id,
+          fastest: state.fastest.id === c.id, yielded: !!c.yielded,
           // Debrief data (shown for the player's cars).
           setupDev: setupDev(c.e, track), pitLaps: c.pitLaps.slice(), fuelOut: c.fuelOut, qmode: c.e.qmode || null,
           stints: c.stints.map(function (s, k) { return { tyre: s.tyre, from: s.from, to: s.to || Math.max(s.from, Math.min(state.laps, c.lap + (c.status === 'dnf' ? 1 : 0))), wear: s.wear, cliff: s.cliff }; })
@@ -2803,13 +2935,14 @@ RCM.Sim = (function () {
   // a faster lap on average, but a mistake can drop the driver well down.
   // The push rolls use their own rng so 'safe' grids stay as before.
   var PUSH_GAIN = 0.024, PUSH_LOSS = 0.075;
+  function qualiTrait(e) { return e.traits && e.traits.indexOf('quali') >= 0 ? TR.quali : 0; }
   function pushRisk(d) { return U.clamp(0.14 + (100 - d.consistency) * 0.0022, 0.12, 0.36); }
   function gridOrder(entries, track, classIdx, seed) {
     var cls = D.CLASSES[classIdx];
     var r = U.rng(seed), rp = U.rng(seed + 911);
     return entries.map(function (e) {
       var f = factors(e, track, cls);
-      var score = f.top * 0.45 + f.grip * 0.55 + r.gauss() * (0.06 + (100 - e.driver.consistency) * 0.0004);
+      var score = f.top * 0.45 + f.grip * 0.55 + r.gauss() * (0.06 + (100 - e.driver.consistency) * 0.0004) + qualiTrait(e);
       var roll = rp.next();
       e.qMistake = false;
       if (e.qmode === 'push') {
@@ -2887,7 +3020,7 @@ RCM.Sim = (function () {
     var r = U.rng(seed), rp = U.rng(seed + 911), extra = {};
     // Re-draw the same rolls gridOrder used, in entry order, for the score extras.
     entries.forEach(function (e) {
-      var x = r.gauss() * (0.06 + (100 - e.driver.consistency) * 0.0004), roll = rp.next();
+      var x = r.gauss() * (0.06 + (100 - e.driver.consistency) * 0.0004) + qualiTrait(e), roll = rp.next();
       if (e.qmode === 'push') x += roll < pushRisk(e.driver) ? -PUSH_LOSS : PUSH_GAIN;
       extra[e.id] = x;
     });
@@ -2923,7 +3056,7 @@ RCM.Sim = (function () {
   }
 
   return { create: create, gridOrder: gridOrder, factors: factors, specFx: specFx, specGain: specGain, trackTw: trackTw, normSetup: normSetup, setupDev: setupDev, practiceLap: practiceLap,
-    pushRisk: pushRisk, practiceK: practiceK, qualiGrid: qualiGrid, refSoloLap: refSoloLap, DISPLAY_FACTOR: DISPLAY_FACTOR, CAR_GAP: CAR_GAP };
+    pushRisk: pushRisk, TRAIT_FX: TR, practiceK: practiceK, qualiGrid: qualiGrid, refSoloLap: refSoloLap, DISPLAY_FACTOR: DISPLAY_FACTOR, CAR_GAP: CAR_GAP };
 })();
 
 </script>
@@ -2957,20 +3090,53 @@ RCM.Game = (function () {
     };
     var youth = U.clamp((27 - age) / 10, 0, 1);
     d.potential = Math.round(U.clamp(rating(d) + youth * r.range(4, 22) + r.range(0, 4), 10, 99));
+    d.traits = traitsFor(d.id);
     return d;
   }
+
+  // ---------- driver traits ----------
+  // One or two personality traits, derived from a hash of the driver id: the
+  // same driver always has the same traits (also for old saves, on load), and
+  // no draws from the game rng are used.
+  function traitDef(id) { return D.TRAITS.filter(function (x) { return x.id === id; })[0] || null; }
+  function traitsFor(id) {
+    var r = U.rng(U.hashStr('trait:' + id));
+    var all = D.TRAITS;
+    var first = all[Math.floor(r.next() * all.length)];
+    var out = [first.id];
+    if (r.next() < 0.35) {
+      var ok = all.filter(function (x) { return x.id !== first.id && (first.no || []).indexOf(x.id) < 0 && (x.no || []).indexOf(first.id) < 0; });
+      out.push(ok[Math.floor(r.next() * ok.length)].id);
+    }
+    return out;
+  }
+  function hasTrait(d, id) { return !!(d && d.traits && d.traits.indexOf(id) >= 0); }
+  function ensureTraits(d) { if (d && !Array.isArray(d.traits)) d.traits = traitsFor(d.id || (d.first + d.last)); }
+  // Salary/value factor from the traits (a few % up, Crash Kid and Diva cheaper).
+  function traitPay(d) {
+    var m = 1;
+    (d.traits || []).forEach(function (id) { var x = traitDef(id); if (x) m += x.sal || 0; });
+    return m;
+  }
+  // Mood reactions: a Team Player takes bad news half as hard, a Diva doubles every swing.
+  function moraleDelta(d, v) {
+    if (hasTrait(d, 'team') && v < 0) v *= 0.5;
+    if (hasTrait(d, 'diva')) v *= 2;
+    return v;
+  }
+  function addMorale(d, v) { if (d) d.morale = U.clamp(d.morale + moraleDelta(d, v), 5, 100); }
 
   function rating(d) { return Math.round(d.pace * 0.45 + d.consistency * 0.2 + d.racecraft * 0.2 + d.tyres * 0.15); }
 
   function driverSalary(d, ci) {
     var c = D.CLASSES[ci == null ? S.classIdx : ci];
-    return Math.round(c.econ * 14 * Math.pow(1.08, rating(d) - c.tier) * (d.titles ? 1.15 : 1));
+    return Math.round(c.econ * 14 * Math.pow(1.08, rating(d) - c.tier) * (d.titles ? 1.15 : 1) * traitPay(d));
   }
   // Transfer value: rises much faster with quality than the wage does, so a
   // clearly-better driver is a real investment compared to car parts.
   function driverValue(d, ci) {
     var c = D.CLASSES[ci == null ? S.classIdx : ci];
-    return Math.round(c.econ * 150 * Math.pow(1.15, rating(d) - c.tier) * (d.titles ? 1.15 : 1));
+    return Math.round(c.econ * 150 * Math.pow(1.15, rating(d) - c.tier) * (d.titles ? 1.15 : 1) * traitPay(d));
   }
 
   function genStaff(r, role, rt) {
@@ -2991,7 +3157,9 @@ RCM.Game = (function () {
   function genAITeams(ci, r) {
     var c = D.CLASSES[ci];
     var used = {}; used[S.team.name] = 1;
-    var colors = D.TEAM_COLORS.filter(function (x) { return x !== S.team.c1; });
+    var nem = S.nemesis || null;
+    if (nem) used[nem.name] = 1;
+    var colors = D.TEAM_COLORS.filter(function (x) { return x !== S.team.c1 && (!nem || x !== nem.c1); });
     r.shuffle(colors);
     var teams = [];
     S.ai = teams;
@@ -3009,6 +3177,12 @@ RCM.Game = (function () {
         id: 'ai' + i + '_' + U.uid().slice(0, 4), name: teamName(r, ci, used), c1: colors[i], c2: U.shade(colors[i], -60),
         strength: s, car: {}, drivers: []
       };
+      // The nemesis follows the player into every class: same name, colours
+      // and id, with an upper-midfield car so it stays a real opponent.
+      if (nem && i === NEM_SLOT) {
+        t.id = nem.id; t.name = nem.name; t.c1 = nem.c1; t.c2 = nem.c2; t.nemesis = true;
+        t.strength = s = U.clamp(s, NEM_STR[0], NEM_STR[1]);
+      }
       D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(base + AI_CAR_SPREAD * (s - 0.5) + aiEdge(ci) + r.range(-0.6, 0.6)), 0, 10); });
       t.spec = genAISpec(r, s);
       for (var k = 0; k < 2; k++) {
@@ -3024,6 +3198,73 @@ RCM.Game = (function () {
   // Rival research spec: a random branch per area (some areas left open),
   // stronger teams research a bit deeper. Re-rolled every season, so each
   // year different tracks suit different rivals.
+  // ---------- nemesis ----------
+  // S.nemesis = { id, name, c1, c2, since, seasonsWon, seasonsLost, racesWon,
+  //   racesLost, bet: stake in money or null }. The matching AI team carries
+  //   the same id and nemesis: true.
+  var NEM_SLOT = 1, NEM_STR = [0.62, 0.8];
+  function nemesisTeam() {
+    if (!S || !S.nemesis) return null;
+    for (var i = 0; i < (S.ai || []).length; i++) if (S.ai[i].id === S.nemesis.id) return S.ai[i];
+    return null;
+  }
+  // Pick a rival from the current grid (upper midfield) and introduce it.
+  function assignNemesis(quiet) {
+    if (!S.ai || !S.ai.length) return null;
+    var pick = S.ai.slice().sort(function (a, b) { return Math.abs(a.strength - 0.72) - Math.abs(b.strength - 0.72); })[0];
+    pick.nemesis = true;
+    pick.strength = U.clamp(pick.strength, NEM_STR[0], NEM_STR[1]);
+    S.nemesis = { id: pick.id, name: pick.name, c1: pick.c1, c2: pick.c2, since: S.year, seasonsWon: 0, seasonsLost: 0, racesWon: 0, racesLost: 0, bet: null };
+    if (!quiet) news(t('Meet {0}, our new arch-rivals. Their boss laughed at our car in the paddock. This means war!', pick.name));
+    return S.nemesis;
+  }
+  // Points this season: { me, them }.
+  function nemesisH2H() {
+    if (!S.nemesis) return null;
+    var st = S.standings.teams;
+    return { me: (st.player || { pts: 0 }).pts, them: (st[S.nemesis.id] || { pts: 0 }).pts };
+  }
+  // Best classified finish per team in a result list (99 = nobody classified).
+  function bestOf(res, teamId) {
+    var b = 99;
+    res.forEach(function (x) { if (x.teamId === teamId && (!x.dnf || x.dnf === 'Eliminated') && x.pos < b) b = x.pos; });
+    return b;
+  }
+  var NEM_WIN = [
+    'We finished ahead of {0} today. Their boss is suddenly very busy on the phone.',
+    '{0} only saw our rear wing today. Their mechanics pretend not to look.',
+    'Beaten fair and square: {0} congratulate us through gritted teeth.'
+  ];
+  var NEM_LOSE = [
+    '{0} beat us today, and their boss sends a winking smiley. Grrr.',
+    '{0} were ahead today. Their fans brought a banner: "Better luck next time!"',
+    '{0} finished in front of us and are already selling T-shirts about it.'
+  ];
+  function nemesisRace(res, report) {
+    var nt = nemesisTeam();
+    if (!nt) return;
+    var N = S.nemesis, mine = bestOf(res, 'player'), theirs = bestOf(res, nt.id);
+    if (mine === 99 && theirs === 99) return;
+    var won = mine < theirs;
+    report.nemesis = { name: N.name, me: mine, them: theirs, won: won };
+    if (won) {
+      N.racesWon++; S.rep = U.clamp(S.rep + 0.5, 0, 100); report.repDelta = Math.round((report.repDelta + 0.5) * 10) / 10;
+      S.drivers.forEach(function (d) { addMorale(d, 2); });
+      news(t(U.R.pick(NEM_WIN), N.name));
+    } else {
+      N.racesLost++; S.rep = U.clamp(S.rep - 0.3, 0, 100); report.repDelta = Math.round((report.repDelta - 0.3) * 10) / 10;
+      S.drivers.forEach(function (d) { addMorale(d, -2); });
+      news(t(U.R.pick(NEM_LOSE), N.name));
+    }
+    if (N.bet) {
+      report.nemesis.bet = N.bet;
+      if (won) { S.money += N.bet * 2; news(t('Bet won! {0} pay up: {1}.', N.name, U.money(N.bet * 2))); }
+      else news(t('Bet lost. {0} pocket our {1} and frame the receipt.', N.name, U.money(N.bet)));
+      N.bet = null;
+    }
+  }
+  function nemesisBonus() { return Math.round(econ() * 300); }
+
   function genAISpec(r, strength) {
     var spec = {};
     D.RESEARCH.forEach(function (a) {
@@ -3197,7 +3438,7 @@ RCM.Game = (function () {
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
       legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0,
-      tt: {}
+      tt: {}, nemesis: null
     };
     var hf = perks.facility || 0;
     for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf * 4);
@@ -3211,6 +3452,7 @@ RCM.Game = (function () {
     S.drivers.forEach(function (d) { d.contract = 2; d.potential = Math.max(d.potential, rating(d) + 25); });
     setupClass(r, true);
     news(t('Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.', S.team.name, c.name));
+    assignNemesis();
     save();
     return S;
   }
@@ -3369,7 +3611,8 @@ RCM.Game = (function () {
         if (!d) return;
         var e = {
           id: d.id, name: d.name, teamId: t.id, teamName: t.name, color: t.lc1 || t.c1, color2: t.lc2 || t.c2, helmet: t.helmetOv || d.helmet,
-          isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, spec: t.isPlayer ? specLevels() : (t.spec || null), teamSlot: slot, carNo: k
+          isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, spec: t.isPlayer ? specLevels() : (t.spec || null), teamSlot: slot, carNo: k,
+          traits: (d.traits || []).slice(), nemesis: !!t.nemesis
         };
         e.ideal = ideal;
         if (t.isPlayer) {
@@ -3722,7 +3965,10 @@ RCM.Game = (function () {
           d.starts++;
           if (rr.pos === 1 && !rr.dnf) d.wins++;
           var exp = 6.5;
-          d.morale = U.clamp(d.morale + (rr.dnf ? -8 : (exp - rr.pos) * 2), 5, 100);
+          addMorale(d, rr.dnf ? -8 : (exp - rr.pos) * 2);
+          // Team orders: a Diva hates being waved past, a Team Player does not mind.
+          if (rr.yielded) addMorale(d, hasTrait(d, 'diva') ? -4 : hasTrait(d, 'team') ? 2 : -1);
+          if (hasTrait(d, 'fan') && classified && pts > 0) report.fanRep = (report.fanRep || 0) + (rr.pos <= 3 ? 1 : 0.5);
         }
         if (!rr.dnf && rr.pos === 1) S.stats.wins++;
         if (!rr.dnf && rr.pos <= 3) S.stats.podiums++;
@@ -3749,6 +3995,7 @@ RCM.Game = (function () {
     // Reputation.
     var rd = report.points / 6 + (best === 1 ? 2 : 0) - (best > 10 ? 0.5 : 0);
     if (spc) rd = best === 1 ? 4 : best <= 3 ? 2.5 : best <= 6 ? 1 : 0;
+    rd += report.fanRep || 0;
     report.repDelta = Math.round(rd * 10) / 10;
     S.rep = U.clamp(S.rep + rd, 0, 100);
 
@@ -3771,6 +4018,7 @@ RCM.Game = (function () {
     var bestTxt = best === 99 ? t('a double DNF') : RCM.I18N.ordinal(best);
     if (spc) news(t('{0} at {1}: best finish {2}.', t(spc.name), trk.name, bestTxt) + (best === 1 ? ' ' + t('Trophy won!') : ''));
     else news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points));
+    nemesisRace(res, report);
 
     // Refresh some offers.
     var r = U.rng();
@@ -3849,7 +4097,14 @@ RCM.Game = (function () {
     var canPromote = !final && pos <= 3;
     var nextEntry = canPromote ? entryFee(S.classIdx + 1) : 0;
     var legend = final && pos === 1;
+    var nem = null, nt = nemesisTeam();
+    if (nt) {
+      var h = nemesisH2H(), myI = 0, thI = 0;
+      teams.forEach(function (x, i) { if (x.isPlayer) myI = i; if (x.id === nt.id) thI = i; });
+      nem = { name: nt.name, c1: nt.c1, me: h.me, them: h.them, won: myI < thI, bonus: myI < thI ? nemesisBonus() : 0 };
+    }
     return {
+      nemesis: nem,
       teamPos: pos, teams: teams, drivers: drivers, driverChamp: driverChamp, champName: champ ? champ.name : '-',
       bonus: bonus, canPromote: canPromote, nextEntry: nextEntry, nextClass: canPromote ? D.CLASSES[S.classIdx + 1] : null,
       legend: legend, final: final, legacyPoints: legend ? legacyPointsFor() : 0
@@ -3883,6 +4138,19 @@ RCM.Game = (function () {
       pts: (S.standings.teams.player || { pts: 0 }).pts
     });
     news(t('{0} {1}: {2} in the team championship.', S.year, cls().name, RCM.I18N.ordinal(sum.teamPos)) + (sum.teamPos === 1 ? t(' CHAMPIONS!') : ''));
+    // Season duel with the nemesis: a board bonus and bragging rights, or a sulk.
+    if (sum.nemesis && S.nemesis) {
+      var nm = sum.nemesis;
+      if (nm.won) {
+        S.nemesis.seasonsWon++; S.money += nm.bonus; S.rep = Math.min(100, S.rep + 2);
+        S.drivers.forEach(function (d) { addMorale(d, 5); });
+        news(t('Season duel won: we beat {0} ({1} to {2} pts)! The board pays a bonus of {3}.', nm.name, nm.me, nm.them, U.money(nm.bonus)));
+      } else {
+        S.nemesis.seasonsLost++; S.rep = Math.max(0, S.rep - 1);
+        S.drivers.forEach(function (d) { addMorale(d, -3); });
+        news(t('Season duel lost: {0} beat us ({1} to {2} pts). They have already printed the T-shirts.', nm.name, nm.them, nm.me));
+      }
+    }
 
     // Ageing, retirement, contracts.
     var expired = [];
@@ -3928,10 +4196,12 @@ RCM.Game = (function () {
     S.seasonNo++;
     if (promoted) {
       setupClass(r, false);
+      if (nemesisTeam()) news(t('{0} have been promoted too. Of course they have.', S.nemesis.name));
     } else {
       // AI teams evolve.
       S.ai.forEach(function (t) {
         t.strength = U.clamp(t.strength + r.range(-0.12, 0.14), 0.15, 1);
+        if (t.nemesis) t.strength = U.clamp(t.strength, NEM_STR[0], NEM_STR[1]);
         D.PARTS.forEach(function (p) {
           if (S.classBase == null) { var sb = 0, nb = 0; for (var bk in S.car) { sb += S.car[bk]; nb++; } S.classBase = nb ? sb / nb : 1; }
           var cb = S.classBase;
@@ -4029,6 +4299,16 @@ RCM.Game = (function () {
       // Time trial records (new): best lap + ghost per class/track.
       if (!S.tt || typeof S.tt !== 'object' || Array.isArray(S.tt)) S.tt = {};
       (S.ai || []).forEach(function (tm) { if (!tm.spec) tm.spec = genAISpec(U.rng(U.hashStr(String(tm.id))), tm.strength || 0.5); });
+      // Driver traits (new): derived from the driver id, so they never change.
+      (S.drivers || []).forEach(ensureTraits);
+      (S.market || []).forEach(ensureTraits);
+      (S.ai || []).forEach(function (tm) { (tm.drivers || []).forEach(ensureTraits); });
+      // Nemesis (new): pick one from the current grid; keep the flag in sync.
+      if (S.nemesis && typeof S.nemesis === 'object' && S.ai) {
+        var nmT = nemesisTeam();
+        if (nmT) nmT.nemesis = true; else S.nemesis = null;
+      }
+      if (!S.nemesis && S.ai && S.ai.length && S.team) assignNemesis();
       // Older saves: guarantee fee-free drivers so empty seats can always be filled.
       if (S.market) ensureFreeAgents(U.rng());
       return S;
@@ -4138,6 +4418,8 @@ RCM.Game = (function () {
     entryFee: entryFee, loadLegacy: loadLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
     exportSave: exportSave, importSave: importSave, specialOf: specialOf, evCls: evCls, raceLaps: raceLaps, raceSeconds: raceSeconds,
     news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver,
+    traitsFor: traitsFor, traitDef: traitDef, hasTrait: hasTrait, traitPay: traitPay, moraleDelta: moraleDelta, addMorale: addMorale,
+    nemesisTeam: nemesisTeam, nemesisH2H: nemesisH2H, assignNemesis: assignNemesis, nemesisBonus: nemesisBonus,
     specLevels: specLevels, researchCost: researchCost, buyResearch: buyResearch, respecCost: respecCost, respec: respec,
     rpBase: rpBase, rpGain: rpGain, projectSlots: projectSlots, projectRaces: projectRaces, projectCost: projectCost,
     projectOf: projectOf, startProject: startProject, rushProject: rushProject, trackSuit: trackSuit, genAISpec: genAISpec,
@@ -4158,7 +4440,10 @@ RCM.Events = (function () {
   function L(o) { return (RCM.I18N.lang === 'de' && o.de) ? o.de : o.en; }
 
   function drivers() { return S().drivers.filter(function (d) { return d; }); }
-  function addMorale(d, v) { if (d) d.morale = U.clamp(d.morale + v, 5, 100); }
+  function addMorale(d, v) { if (d) d.morale = U.clamp(d.morale + G().moraleDelta(d, v), 5, 100); }
+  // Nemesis events: only while the rival team is on the grid. {r} = their name.
+  function rival() { return G().nemesisTeam(); }
+  function nemSetup(c) { c.r = rival().name; }
   function addRep(v) { S().rep = U.clamp(S().rep + v, 0, 100); }
   function addMoney(v) { S().money += Math.round(v); }
   function addRP(v) { var s = S(); if (!s.rd) s.rd = { rp: 0, tree: {}, projects: [] }; s.rd.rp = Math.round((s.rd.rp + v) * 10) / 10; }
@@ -4324,6 +4609,52 @@ RCM.Events = (function () {
       choices: [
         { l: { en: 'Laugh along', de: 'Mitlachen' }, a: function (c) { addMorale(c.d, 8); addMorale(c.d2, -5); return { en: 'Team spirit! Mostly.', de: 'Teamgeist! Größtenteils.' }; } },
         { l: { en: 'Strict talk', de: 'Ernstes Gespräch' }, a: function (c) { addMorale(c.d, -6); addMorale(c.d2, 6); return { en: 'Order is restored. {d} rolls their eyes.', de: 'Die Ordnung ist wiederhergestellt. {d} verdreht die Augen.' }; } }
+      ]
+    },
+    {
+      id: 'nemProtest', title: { en: 'Rival protest', de: 'Protest der Rivalen' }, when: function () { return !!rival(); },
+      setup: function (c) { nemSetup(c); c.m = eco(70); },
+      text: { en: '{r} have filed a protest: they claim your car is "suspiciously fast". The stewards want to take it apart.', de: '{r} haben Protest eingelegt: Dein Auto sei „verdächtig schnell“. Die Rennkommissare wollen es zerlegen.' },
+      choices: [
+        { l: { en: 'Let them inspect', de: 'Prüfen lassen' }, a: function () {
+          if (U.R.chance(0.75)) { addRep(3); return { en: 'All legal! {r} look silly in front of the press. Reputation +3.', de: 'Alles legal! {r} blamieren sich vor der Presse. Ruf +3.' }; }
+          addMoney(-eco(40)); return { en: 'A sticker was 2 mm too big. A small fine, and {r} are grinning.', de: 'Ein Aufkleber war 2 mm zu groß. Eine kleine Strafe, und {r} grinsen.' };
+        } },
+        { l: { en: 'Hire a lawyer ({m})', de: 'Anwalt nehmen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRep(1); return { en: 'The protest is thrown out in five minutes. Reputation +1.', de: 'Der Protest fliegt nach fünf Minuten raus. Ruf +1.' }; } }
+      ]
+    },
+    {
+      id: 'nemPoach', title: { en: 'Rival poaching', de: 'Die Rivalen werben ab' }, when: function () { return !!rival() && S().staff.crew && S().staff.crew.rating >= 2; },
+      setup: function (c) { nemSetup(c); c.e = S().staff.crew.name; c.m = eco(110); },
+      text: { en: '{r} want your pit crew chief {e} and wave with a fat contract.', de: '{r} wollen {e}, den Kopf deiner Boxencrew, und wedeln mit einem dicken Vertrag.' },
+      choices: [
+        { l: { en: 'Counter-offer ({m})', de: 'Gegenangebot ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); drivers().forEach(function (d) { addMorale(d, 3); }); return { en: '{e} stays. The garage cheers, {r} sulk.', de: '{e} bleibt. Die Box jubelt, {r} schmollen.' }; } },
+        { l: { en: 'Hide in the parts store', de: 'Im Teilelager verstecken' }, a: function () {
+          if (U.R.chance(0.5)) return { en: 'It works! {r} cannot find {e} and give up.', de: 'Klappt! {r} finden {e} nicht und geben auf.' };
+          var st = S().staff.crew; st.rating = Math.max(1, st.rating - 1); return { en: '{r} found {e} behind the tyres. Off they go (crew rating -1).', de: '{r} haben {e} hinter den Reifen gefunden. {e} ist weg (Crew-Wertung -1).' };
+        } },
+        { l: { en: 'Let them go', de: 'Gehen lassen' }, a: function () { var st = S().staff.crew; st.rating = Math.max(1, st.rating - 1); addRP(1); return { en: '{e} leaves for {r} (crew rating -1), but we kept the notebook: +1 research point.', de: '{e} wechselt zu {r} (Crew-Wertung -1), aber das Notizbuch bleibt hier: +1 Forschungspunkt.' }; } }
+      ]
+    },
+    {
+      id: 'nemBet', title: { en: 'A public bet', de: 'Eine öffentliche Wette' }, when: function () { var s = S(); return !!rival() && !s.nemesis.bet && s.raceIdx < s.calendar.length; },
+      setup: function (c) { nemSetup(c); c.m = eco(120); },
+      text: { en: 'On live TV, the boss of {r} bets {m} that they finish ahead of you in the next race. Double or nothing.', de: 'Live im Fernsehen wettet der Chef von {r} um {m}, dass sie im nächsten Rennen vor dir landen. Doppelt oder nichts.' },
+      choices: [
+        { l: { en: 'Accept the bet ({m})', de: 'Wette annehmen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); S().nemesis.bet = c.mv; addRep(1); return { en: 'Bet on! {m} on the table. Beat {r} in the next race to get double back.', de: 'Die Wette gilt! {m} liegen auf dem Tisch. Schlag {r} im nächsten Rennen und du kriegst das Doppelte.' }; } },
+        { l: { en: 'Laugh it off', de: 'Weglachen' }, a: function () { addRep(-1); return { en: '{r} call us chickens on TV. Reputation -1.', de: '{r} nennen uns im Fernsehen Angsthasen. Ruf -1.' }; } }
+      ]
+    },
+    {
+      id: 'nemPrank', title: { en: 'Midnight paint job', de: 'Nächtliche Lackierung' }, when: function () { return !!rival(); },
+      setup: function (c) { nemSetup(c); },
+      text: { en: 'Someone from {r} sneaked into the paddock at night and painted a moustache on your car.', de: 'Jemand von {r} hat sich nachts ins Fahrerlager geschlichen und deinem Auto einen Schnurrbart gemalt.' },
+      choices: [
+        { l: { en: 'Prank them back', de: 'Zurückschlagen' }, a: function () {
+          if (U.R.chance(0.6)) { addRep(3); drivers().forEach(function (d) { addMorale(d, 5); }); return { en: 'Their transporter is now full of rubber ducks. The fans love it! Reputation +3.', de: 'Ihr Transporter ist jetzt voller Quietscheentchen. Die Fans lieben es! Ruf +3.' }; }
+          addRep(-2); return { en: 'Caught red-handed by the marshals. Reputation -2.', de: 'Von den Streckenposten erwischt. Ruf -2.' };
+        } },
+        { l: { en: 'Keep the moustache', de: 'Schnurrbart behalten' }, a: function () { addRep(2); return { en: 'The moustache car becomes a fan hit. {r} are annoyed. Reputation +2.', de: 'Das Schnurrbart-Auto wird zum Fanliebling. {r} ärgern sich. Ruf +2.' }; } }
       ]
     }
   ];
@@ -8444,6 +8775,53 @@ RCM.UI = (function () {
     return `<span class="face">${portrait(d.id || d.first + d.last, size, d.age)}<span class="helmet sm" style="background:${d.helmet}"></span></span>`;
   }
   function potStars(d) { return stars(Math.round(U.clamp((d.potential - G.cls().tier + 20) / 8, 1, 5)), 5); }
+  // Personality chips. hot: trait ids that matter right now (highlighted).
+  function traitChips(d, hot) {
+    const ids = d.traits || [];
+    if (!ids.length) return '';
+    return `<span class="traits">${ids.map((id) => {
+      const x = G.traitDef(id);
+      return x ? `<span class="trait ${x.neg ? 'neg' : ''} ${hot && hot.indexOf(id) >= 0 ? 'hot' : ''}" title="${esc(T(x.desc))}">${x.icon} ${T(x.name)}</span>` : '';
+    }).join('')}</span>`;
+  }
+  // Chips with their one-line explanation (driver cards, market details).
+  function traitList(d) {
+    const ids = d.traits || [];
+    if (!ids.length) return '';
+    return `<div class="trait-list">${ids.map((id) => {
+      const x = G.traitDef(id);
+      return x ? `<div class="trait-row"><span class="trait ${x.neg ? 'neg' : ''}">${x.icon} ${T(x.name)}</span><span class="muted xs">${T(x.desc)}</span></div>` : '';
+    }).join('')}</div>`;
+  }
+  // Which traits matter for this race weekend (stage: 'prep' | 'quali' | 'race').
+  function hotTraits(stage) {
+    const s = S(), c = G.cls(), ev = s.calendar[s.raceIdx];
+    const w = weekend && weekend.weather;
+    const rain = c.rules.weather && (w ? w.type !== 'dry' : ev.weather.chance >= 40);
+    const hot = [];
+    if (rain) hot.push('rain');
+    if (ev.night) hot.push('night');
+    if (stage === 'quali' || stage === 'prep') hot.push('quali');
+    if (stage === 'race') { hot.push('rocket'); if (c.rules.tires) hot.push('tyres'); }
+    return hot;
+  }
+  // One line explaining the highlighted traits of a driver.
+  function traitHint(d, hot) {
+    const tips = { rain: 'Rain expected: an edge in the wet.', night: 'Night race: sharper in the dark.', quali: 'Extra pace on the qualifying lap.', rocket: 'Strong launch off the grid.', tyres: 'Tyres last longer: a longer stint is possible.' };
+    const ids = (d.traits || []).filter((id) => hot.indexOf(id) >= 0 && tips[id]);
+    return ids.length ? `<div class="xs trait-hint">${ids.map((id) => G.traitDef(id).icon + ' ' + T(tips[id])).join(' ')}</div>` : '';
+  }
+  // Rival card: this season's head-to-head and the all-time record.
+  function rivalCard() {
+    const s = S(), nt = G.nemesisTeam();
+    if (!nt) return '';
+    const h = G.nemesisH2H(), N = s.nemesis;
+    const lead = h.me > h.them ? 'pos' : h.me < h.them ? 'neg' : '';
+    return `<div class="card rival-card" role="button" data-act="goSub" data-tab="season" data-k="standings">
+      <div class="rv-head"><span class="stripe" style="background:${nt.c1}"></span><span class="xs muted">&#9876;&#65039; ${T('NEMESIS')}</span><b class="grow rv-name">${esc(nt.name)}</b></div>
+      <div class="rv-body"><div class="rv-score"><span class="xs muted">${T('This season')}</span><b class="${lead}">${h.me} : ${h.them}</b><span class="xs muted">${T('us : them')}</span></div>
+        <div class="rv-rec xs"><div>${T('Seasons won/lost: {0}/{1}', N.seasonsWon, N.seasonsLost)}</div><div>${T('Races ahead/behind: {0}/{1}', N.racesWon, N.racesLost)}</div>${N.bet ? `<div class="sp-tag">${T('Bet running: {0}', money(N.bet))}</div>` : ''}</div></div></div>`;
+  }
   function statGrid(d) {
     const t = G.cls().tier;
     return `<div class="stats2">${statBar('Pace', d.pace, t)}${statBar('Consist.', d.consistency, t)}${statBar('Racecraft', d.racecraft, t)}${statBar('Tyres', d.tyres, t)}</div>`;
@@ -8488,6 +8866,7 @@ RCM.UI = (function () {
         <span class="grow">${pj ? T('Projects (races left): {0}', pj) : `<span class="muted">${T('No development project running')}</span>`}</span>
         <span class="rs-chip">${Math.floor(s.rd.rp)} RP</span></div>`;
     }
+    html += rivalCard();
     const teams = G.sortedTeams();
     const myPos = teams.findIndex((t) => t.isPlayer) + 1;
     const myPts = (s.standings.teams.player || { pts: 0 }).pts;
@@ -8523,6 +8902,7 @@ RCM.UI = (function () {
             <div class="dr-rating">${G.rating(d)}</div>
           </div>
           ${statGrid(d)}
+          ${traitList(d)}
           <div class="dr-tags"><span>${T('Potential')} ${potStars(d)}</span><span>${T('Mood')} ${driverFace(d.morale)}</span><span>${T('{0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
           <div class="btn-row">
             <button class="btn small" data-act="extend" data-seat="${seat}">${T('EXTEND +2 ({0})', money(Math.round(G.driverSalary(d) * 4)))}</button>
@@ -8549,11 +8929,11 @@ RCM.UI = (function () {
         const open = openMarket === d.id;
         return `<div class="mk ${open ? 'open' : ''}">
           <div class="mk-row" role="button" aria-expanded="${open}" data-act="mkToggle" data-id="${d.id}">${face(d, 36)}
-            <span class="mk-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('Pot')} ${potStars(d)}</span></span>
+            <span class="mk-name"><b>${esc(d.first)} ${esc(d.last)}</b><span class="muted xs">${T('Age {0}', d.age)} &middot; ${T('Pot')} ${potStars(d)}</span>${traitChips(d)}</span>
             <span class="mk-fee">${d.free ? '<b class="free-tag">' + (d.formerTeam ? T('EX-TEAM') : T('FREE')) + '</b>' : money(G.signingFee(d))}<span class="muted xs">${T('{0}/race', money(G.driverSalary(d)))}</span></span>
             <span class="dr-rating sm">${G.rating(d)}</span><span class="chev">${open ? '&#9650;' : '&#9660;'}</span>
           </div>
-          ${open ? `<div class="mk-detail">${statGrid(d)}
+          ${open ? `<div class="mk-detail">${statGrid(d)}${traitList(d)}
             <div class="dr-tags"><span>${d.free ? T('No transfer fee') : T('Fee {0}', money(G.signingFee(d)))}</span><span>${T('Salary {0}/race', money(G.driverSalary(d)))}</span><span>${plural(d.contract, 'Contract: {0} season', 'Contract: {0} seasons')}</span></div>
             <div class="btn-row">
               <button class="btn small" data-act="hire" data-id="${d.id}" data-seat="0">${T('HIRE → SEAT 1')}</button>
@@ -8844,7 +9224,9 @@ RCM.UI = (function () {
           return `<div class="tr ${d.teamId === 'player' ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(d.name)}<span class="muted xs"> ${esc(t.name)}</span></span><span class="w">${d.wins ? d.wins + 'W' : ''}</span><span class="pts">${d.pts}</span></div>`;
         }).join('') + '</div>';
       } else {
-        html += '<div class="card table">' + G.sortedTeams().map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''} ${i < 3 ? 'promo' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(t.name)}</span><span class="w">${t.wins ? t.wins + 'W' : ''}</span><span class="pts">${t.pts}</span></div>`).join('') +
+        const nemId = s.nemesis && s.nemesis.id;
+        html += rivalCard();
+        html += '<div class="card table">' + G.sortedTeams().map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''} ${i < 3 ? 'promo' : ''} ${t.id === nemId ? 'nem' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(t.name)}${t.id === nemId ? ' <span class="nem-tag">&#9876;&#65039;</span>' : ''}</span><span class="w">${t.wins ? t.wins + 'W' : ''}</span><span class="pts">${t.pts}</span></div>`).join('') +
           `<div class="muted xs tbl-note">${T('Top 3 teams receive a promotion offer.')}</div></div>`;
       }
     } else if (tab === 'ladder') {
@@ -8928,7 +9310,8 @@ RCM.UI = (function () {
       const d = s.drivers[k];
       const p = ps.prep[k], pr = ps.prac[k];
       html += `<div class="card prep">
-        <div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span><span class="muted xs">${T('Best')}</span><b class="lapv">${lapTxt(pr.best)}</b></div>`;
+        <div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span><span class="muted xs">${T('Best')}</span><b class="lapv">${lapTxt(pr.best)}</b></div>
+        <div class="prep-traits">${traitChips(d, hotTraits('prep'))}</div>${traitHint(d, hotTraits('prep').filter((x) => x !== 'quali'))}`;
       DIMS.forEach((dim) => {
         const h = hint[dim], v = p.setup[dim];
         const band = `background:linear-gradient(90deg,#45456a ${h.lo}%,#3fbf6a ${h.lo}%,#3fbf6a ${h.hi}%,#45456a ${h.hi}%)`;
@@ -8955,8 +9338,10 @@ RCM.UI = (function () {
       rain: '&#127782;&#65039; ' + T('Dry start, but rain is coming...'), drying: '&#127780;&#65039; ' + T('Wet start, track will dry out.')
     }[w.type];
   }
-  function driverHead(d, extra) {
-    return `<div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span>${extra || ''}</div>`;
+  function driverHead(d, extra, stage) {
+    const hot = stage ? hotTraits(stage) : [];
+    return `<div class="prep-head"><span class="helmet sm" style="background:${d.helmet}"></span><b>${esc(d.name)}</b><span class="grow"></span>${extra || ''}</div>` +
+      (stage ? `<div class="prep-traits">${traitChips(d, hot)}</div>${traitHint(d, hot)}` : '');
   }
   const gridPos = (id) => weekend.grid.findIndex((e) => e.id === id) + 1;
 
@@ -9010,7 +9395,7 @@ RCM.UI = (function () {
       const d = s.drivers[k], p = weekend.prep[k];
       const risk = Math.round(RCM.Sim.pushRisk(d) * 100);
       const canDrive = weekend.drive === k, driving = canDrive && p.qmode === 'drive';
-      html += `<div class="card prep">${driverHead(d)}
+      html += `<div class="card prep">${driverHead(d, '', 'quali')}
         <div class="seg">${[['safe', 'SAFE LAP'], ['push', 'PUSH LAP']].map(([v, l]) => `<button class="${p.qmode === v || (v === 'safe' && p.qmode === 'drive' && !canDrive) ? 'on' : ''}" data-act="qmode" data-k="${k}" data-v="${v}">${T(l)}</button>`).join('')}</div>
         ${canDrive ? `<button class="btn small q-drive ${driving ? 'on' : 'alt'}" data-act="qmode" data-k="${k}" data-v="drive">&#127918; ${T('DRIVE THE LAP')}</button>` : ''}
         <div class="xs muted">${driving ? T('You drive one flying lap alone. Your time decides your grid slot.') : T('Mistake risk on a push lap: ~{0}%', risk)}</div></div>`;
@@ -9025,7 +9410,7 @@ RCM.UI = (function () {
       <div class="muted xs">${T('Auto settings are fine. Tweak them to gain an edge.')}</div></div>`;
     [0, 1].forEach((k) => {
       const d = s.drivers[k], p = weekend.prep[k], pl = p.plan;
-      html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`)}`;
+      html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`, 'race')}`;
       if (r.tires) {
         const comps = ['S', 'M', 'H'].concat(r.weather ? ['W'] : []);
         const life = G.tyreLife(d);
@@ -9118,12 +9503,16 @@ RCM.UI = (function () {
     let html = `<div class="card"><h3>${icon('flag', 'h')}${T('RACE RESULT')}</h3><div class="grid-list">${res.map((r) => {
       const t = G.teamById(r.teamId);
       const gap = r.dnf ? '<span class="neg">' + T(r.dnf) + '</span>' : r.pos === 1 ? U.time(r.time * RCM.Sim.DISPLAY_FACTOR) : r.lapped ? T('+{0} LAP', 1) : U.gap(r.gap * RCM.Sim.DISPLAY_FACTOR);
-      return `<div class="tr ${r.isPlayer ? 'me' : ''}"><span class="p">${r.dnf ? '-' : r.pos}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(r.name)}${r.fastest ? ' <b class="purple">&#9201;</b>' : ''}</span><span class="g">${gap}</span><span class="pts">${r.points ? '+' + r.points : ''}</span></div>`;
+      return `<div class="tr ${r.isPlayer ? 'me' : ''}"><span class="p">${r.dnf ? '-' : r.pos}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(r.name)}${t.nemesis ? ' <span class="nem-tag">&#9876;&#65039;</span>' : ''}${r.fastest ? ' <b class="purple">&#9201;</b>' : ''}</span><span class="g">${gap}</span><span class="pts">${r.points ? '+' + r.points : ''}</span></div>`;
     }).join('')}</div></div>`;
     if (rep.special) {
       const sp = D.SPECIALS.find((x) => x.id === rep.special);
       html = `<div class="special-banner big">${rep.trophy ? `<span class="trophy t${rep.trophy}">&#127942;</span>` : `<span class="sp-ico">${sp.icon}</span>`}<div><b>${T(sp.name)}</b>
         <div class="xs">${rep.trophy ? T('Trophy won: {0} place!', ord(rep.trophy)) : T('No trophy this time. Prize money x{0} all the same.', sp.prize)}</div></div></div>` + html;
+    }
+    if (rep.nemesis) {
+      const nm = rep.nemesis, pos = (p) => p === 99 ? T('DNF') : 'P' + p;
+      html += `<div class="card rival-res ${nm.won ? 'won' : 'lost'}">&#9876;&#65039; <b>${esc(nm.name)}</b>: ${nm.won ? T('beaten! ({0} vs {1})', pos(nm.me), pos(nm.them)) : T('ahead of us ({0} vs {1})', pos(nm.them), pos(nm.me))}${nm.bet ? ' &middot; ' + (nm.won ? T('bet won: +{0}', money(nm.bet * 2)) : T('bet lost')) : ''}</div>`;
     }
     html += debriefCard();
     html += `<div class="card"><h3>${icon('money', 'h')}${T('PAYDAY')}</h3>
@@ -9170,6 +9559,10 @@ RCM.UI = (function () {
       <div class="table mt">${sum.teams.map((t, i) => `<div class="tr ${t.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><span class="stripe" style="background:${t.c1}"></span><span class="n">${esc(t.name)}</span><span class="pts">${t.pts}</span></div>`).join('')}</div>
       <div class="fin mt"><span>${T('Driver champion')}</span><span>${esc(sum.champName)}${sum.driverChamp ? ' &#11088;' : ''}</span></div>
       <div class="fin"><span>${T('Championship prize')}</span><span class="pos">+${money(sum.bonus)}</span></div>`;
+    if (sum.nemesis) {
+      const nm = sum.nemesis;
+      html += `<div class="fin"><span>&#9876;&#65039; ${T('vs. {0}', esc(nm.name))} (${nm.me} : ${nm.them})</span>${nm.won ? `<span class="pos">${T('Board bonus +{0}', money(nm.bonus))}</span>` : `<span class="neg">${T('Lost')}</span>`}</div>`;
+    }
     if (sum.legend) {
       html += `<div class="legend-box">&#127942; ${T('ULTIMATE CHAMPIONS!')} &#127942;<br>${T('You took a soapbox team all the way to the top of the galaxy.')}</div>
         <p class="center">${T('Become a <b>Legend</b> to restart with <b>{0} legacy points</b> for permanent bonuses, or keep defending your crown.', sum.legacyPoints)}</p>
@@ -9502,7 +9895,7 @@ RCM.UI = (function () {
         }
       });
       s.lastPrep = weekend.prep.map((p) => ({ tyre: p.tyre }));
-      const race = RCM.Sim.create({ classIdx: s.classIdx, track: weekend.track, laps: G.raceLaps(ev), raceSeconds: G.raceSeconds(ev), elimination: ev.special === 'elimination', entries: weekend.grid, seed: weekend.seed, weather: weekend.weather });
+      const race = RCM.Sim.create({ classIdx: s.classIdx, track: weekend.track, laps: G.raceLaps(ev), raceSeconds: G.raceSeconds(ev), elimination: ev.special === 'elimination', entries: weekend.grid, seed: weekend.seed, weather: weekend.weather, night: !!ev.night });
       let driveId = null;
       if (weekend.drive != null && weekend.drive >= 0 && s.drivers[weekend.drive]) {
         driveId = s.drivers[weekend.drive].id;

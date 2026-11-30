@@ -253,12 +253,31 @@ RCM.D = (function () {
     { id: 'allstar', name: 'All-Star Shootout', desc: 'The rivals bring their best drivers. Beat the stars!', prize: 3, icon: '&#11088;' }
   ];
 
+  // Driver personalities: every driver has one or two. Effects are small and
+  // live in RCM.Sim (race), RCM.Game (salary, morale, reputation). sal = salary
+  // and transfer value change; no = traits that never come together.
+  var TRAITS = [
+    { id: 'rain', name: 'Rain Master', desc: 'More grip and fewer mistakes in the wet.', icon: '&#127783;&#65039;', sal: 0.04 },
+    { id: 'hothead', name: 'Hothead', desc: 'Attacks harder, but more mistakes and contact.', icon: '&#128293;', sal: 0, no: ['smooth', 'cool'] },
+    { id: 'tyres', name: 'Tyre Whisperer', desc: 'Tyres wear about 8% slower.', icon: '&#127811;', sal: 0.04 },
+    { id: 'braker', name: 'Late Braker', desc: 'Better at overtaking into corners.', icon: '&#128721;', sal: 0.03 },
+    { id: 'rocket', name: 'Rocket Start', desc: 'Quicker reactions and launch at the start.', icon: '&#128640;', sal: 0.03 },
+    { id: 'quali', name: 'Qualifying Ace', desc: 'Finds extra time on a single flying lap.', icon: '&#9201;&#65039;', sal: 0.03 },
+    { id: 'cool', name: 'Cool Head', desc: 'Fewer mistakes on the last lap and under attack.', icon: '&#129482;', sal: 0.03, no: ['hothead', 'diva'] },
+    { id: 'smooth', name: 'Smooth Operator', desc: 'Very even laps, but a polite overtaker.', icon: '&#129528;', sal: 0.02, no: ['hothead', 'crash'] },
+    { id: 'crash', name: 'Crash Kid', desc: 'Crashes more often. At least the salary is lower.', icon: '&#128165;', sal: -0.15, neg: true, no: ['smooth'] },
+    { id: 'fan', name: 'Fan Favourite', desc: 'Extra reputation after points finishes.', icon: '&#128227;', sal: 0.05 },
+    { id: 'team', name: 'Team Player', desc: 'Shrugs off bad races and obeys team orders at once.', icon: '&#129309;', sal: 0, no: ['diva'] },
+    { id: 'diva', name: 'Diva', desc: 'Mood swings twice as hard, slow to obey team orders.', icon: '&#128133;', sal: -0.05, neg: true, no: ['team', 'cool'] },
+    { id: 'night', name: 'Night Owl', desc: 'More grip and fewer mistakes in night races.', icon: '&#129417;', sal: 0.02 }
+  ];
+
   var POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   var TEAM_COLORS = ['#e8443a', '#3f8de0', '#f2c94c', '#3fbf6a', '#b04fe0', '#ff8c2a', '#2ad4d4', '#ff5fa2', '#9aa4b0', '#7a4f2a', '#f0f0f0', '#4a4ae0'];
 
   return {
     CLASSES: CLASSES, TRACK_NAMES: TRACK_NAMES, FIRST: FIRST, LAST: LAST, TEAM_PARTS: TEAM_PARTS,
     SPONSOR_NAMES: SPONSOR_NAMES, TYRES: TYRES, PARTS: PARTS, FACILITIES: FACILITIES, FACILITY_MAX: FACILITY_MAX,
-    STAFF_ROLES: STAFF_ROLES, SPECIALS: SPECIALS, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS
+    STAFF_ROLES: STAFF_ROLES, SPECIALS: SPECIALS, PERKS: PERKS, RESEARCH: RESEARCH, RES_MAX: RES_MAX, RES_COST: RES_COST, POINTS: POINTS, TEAM_COLORS: TEAM_COLORS, TRAITS: TRAITS
   };
 })();

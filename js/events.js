@@ -8,7 +8,10 @@ RCM.Events = (function () {
   function L(o) { return (RCM.I18N.lang === 'de' && o.de) ? o.de : o.en; }
 
   function drivers() { return S().drivers.filter(function (d) { return d; }); }
-  function addMorale(d, v) { if (d) d.morale = U.clamp(d.morale + v, 5, 100); }
+  function addMorale(d, v) { if (d) d.morale = U.clamp(d.morale + G().moraleDelta(d, v), 5, 100); }
+  // Nemesis events: only while the rival team is on the grid. {r} = their name.
+  function rival() { return G().nemesisTeam(); }
+  function nemSetup(c) { c.r = rival().name; }
   function addRep(v) { S().rep = U.clamp(S().rep + v, 0, 100); }
   function addMoney(v) { S().money += Math.round(v); }
   function addRP(v) { var s = S(); if (!s.rd) s.rd = { rp: 0, tree: {}, projects: [] }; s.rd.rp = Math.round((s.rd.rp + v) * 10) / 10; }
@@ -174,6 +177,52 @@ RCM.Events = (function () {
       choices: [
         { l: { en: 'Laugh along', de: 'Mitlachen' }, a: function (c) { addMorale(c.d, 8); addMorale(c.d2, -5); return { en: 'Team spirit! Mostly.', de: 'Teamgeist! Größtenteils.' }; } },
         { l: { en: 'Strict talk', de: 'Ernstes Gespräch' }, a: function (c) { addMorale(c.d, -6); addMorale(c.d2, 6); return { en: 'Order is restored. {d} rolls their eyes.', de: 'Die Ordnung ist wiederhergestellt. {d} verdreht die Augen.' }; } }
+      ]
+    },
+    {
+      id: 'nemProtest', title: { en: 'Rival protest', de: 'Protest der Rivalen' }, when: function () { return !!rival(); },
+      setup: function (c) { nemSetup(c); c.m = eco(70); },
+      text: { en: '{r} have filed a protest: they claim your car is "suspiciously fast". The stewards want to take it apart.', de: '{r} haben Protest eingelegt: Dein Auto sei „verdächtig schnell“. Die Rennkommissare wollen es zerlegen.' },
+      choices: [
+        { l: { en: 'Let them inspect', de: 'Prüfen lassen' }, a: function () {
+          if (U.R.chance(0.75)) { addRep(3); return { en: 'All legal! {r} look silly in front of the press. Reputation +3.', de: 'Alles legal! {r} blamieren sich vor der Presse. Ruf +3.' }; }
+          addMoney(-eco(40)); return { en: 'A sticker was 2 mm too big. A small fine, and {r} are grinning.', de: 'Ein Aufkleber war 2 mm zu groß. Eine kleine Strafe, und {r} grinsen.' };
+        } },
+        { l: { en: 'Hire a lawyer ({m})', de: 'Anwalt nehmen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); addRep(1); return { en: 'The protest is thrown out in five minutes. Reputation +1.', de: 'Der Protest fliegt nach fünf Minuten raus. Ruf +1.' }; } }
+      ]
+    },
+    {
+      id: 'nemPoach', title: { en: 'Rival poaching', de: 'Die Rivalen werben ab' }, when: function () { return !!rival() && S().staff.crew && S().staff.crew.rating >= 2; },
+      setup: function (c) { nemSetup(c); c.e = S().staff.crew.name; c.m = eco(110); },
+      text: { en: '{r} want your pit crew chief {e} and wave with a fat contract.', de: '{r} wollen {e}, den Kopf deiner Boxencrew, und wedeln mit einem dicken Vertrag.' },
+      choices: [
+        { l: { en: 'Counter-offer ({m})', de: 'Gegenangebot ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); drivers().forEach(function (d) { addMorale(d, 3); }); return { en: '{e} stays. The garage cheers, {r} sulk.', de: '{e} bleibt. Die Box jubelt, {r} schmollen.' }; } },
+        { l: { en: 'Hide in the parts store', de: 'Im Teilelager verstecken' }, a: function () {
+          if (U.R.chance(0.5)) return { en: 'It works! {r} cannot find {e} and give up.', de: 'Klappt! {r} finden {e} nicht und geben auf.' };
+          var st = S().staff.crew; st.rating = Math.max(1, st.rating - 1); return { en: '{r} found {e} behind the tyres. Off they go (crew rating -1).', de: '{r} haben {e} hinter den Reifen gefunden. {e} ist weg (Crew-Wertung -1).' };
+        } },
+        { l: { en: 'Let them go', de: 'Gehen lassen' }, a: function () { var st = S().staff.crew; st.rating = Math.max(1, st.rating - 1); addRP(1); return { en: '{e} leaves for {r} (crew rating -1), but we kept the notebook: +1 research point.', de: '{e} wechselt zu {r} (Crew-Wertung -1), aber das Notizbuch bleibt hier: +1 Forschungspunkt.' }; } }
+      ]
+    },
+    {
+      id: 'nemBet', title: { en: 'A public bet', de: 'Eine öffentliche Wette' }, when: function () { var s = S(); return !!rival() && !s.nemesis.bet && s.raceIdx < s.calendar.length; },
+      setup: function (c) { nemSetup(c); c.m = eco(120); },
+      text: { en: 'On live TV, the boss of {r} bets {m} that they finish ahead of you in the next race. Double or nothing.', de: 'Live im Fernsehen wettet der Chef von {r} um {m}, dass sie im nächsten Rennen vor dir landen. Doppelt oder nichts.' },
+      choices: [
+        { l: { en: 'Accept the bet ({m})', de: 'Wette annehmen ({m})' }, cost: true, a: function (c) { addMoney(-c.mv); S().nemesis.bet = c.mv; addRep(1); return { en: 'Bet on! {m} on the table. Beat {r} in the next race to get double back.', de: 'Die Wette gilt! {m} liegen auf dem Tisch. Schlag {r} im nächsten Rennen und du kriegst das Doppelte.' }; } },
+        { l: { en: 'Laugh it off', de: 'Weglachen' }, a: function () { addRep(-1); return { en: '{r} call us chickens on TV. Reputation -1.', de: '{r} nennen uns im Fernsehen Angsthasen. Ruf -1.' }; } }
+      ]
+    },
+    {
+      id: 'nemPrank', title: { en: 'Midnight paint job', de: 'Nächtliche Lackierung' }, when: function () { return !!rival(); },
+      setup: function (c) { nemSetup(c); },
+      text: { en: 'Someone from {r} sneaked into the paddock at night and painted a moustache on your car.', de: 'Jemand von {r} hat sich nachts ins Fahrerlager geschlichen und deinem Auto einen Schnurrbart gemalt.' },
+      choices: [
+        { l: { en: 'Prank them back', de: 'Zurückschlagen' }, a: function () {
+          if (U.R.chance(0.6)) { addRep(3); drivers().forEach(function (d) { addMorale(d, 5); }); return { en: 'Their transporter is now full of rubber ducks. The fans love it! Reputation +3.', de: 'Ihr Transporter ist jetzt voller Quietscheentchen. Die Fans lieben es! Ruf +3.' }; }
+          addRep(-2); return { en: 'Caught red-handed by the marshals. Reputation -2.', de: 'Von den Streckenposten erwischt. Ruf -2.' };
+        } },
+        { l: { en: 'Keep the moustache', de: 'Schnurrbart behalten' }, a: function () { addRep(2); return { en: 'The moustache car becomes a fan hit. {r} are annoyed. Reputation +2.', de: 'Das Schnurrbart-Auto wird zum Fanliebling. {r} ärgern sich. Ruf +2.' }; } }
       ]
     }
   ];

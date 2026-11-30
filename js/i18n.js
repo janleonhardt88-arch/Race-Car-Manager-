@@ -553,7 +553,41 @@ RCM.I18N = (function () {
     'Development project finished: {0} is now level {1} (+{2} research points).': 'Entwicklungsprojekt fertig: {0} ist jetzt Stufe {1} (+{2} Forschungspunkte).',
     'Development projects cancelled for the new car. Refund: {0}.': 'Entwicklungsprojekte für das neue Auto abgebrochen. Erstattung: {0}.',
     'Projects (races left): {0}': 'Projekte (Rennen übrig): {0}', 'No development project running': 'Kein Entwicklungsprojekt aktiv',
-    'Project finished: {0} +1 level': 'Projekt fertig: {0} +1 Stufe'
+    'Project finished: {0} +1 level': 'Projekt fertig: {0} +1 Stufe',
+    // Driver traits
+    'Rain Master': 'Regenkünstler', 'More grip and fewer mistakes in the wet.': 'Mehr Grip und weniger Fehler im Nassen.',
+    'Hothead': 'Hitzkopf', 'Attacks harder, but more mistakes and contact.': 'Greift härter an, macht aber mehr Fehler und Kontakt.',
+    'Tyre Whisperer': 'Reifenflüsterer', 'Tyres wear about 8% slower.': 'Reifen verschleißen etwa 8 % langsamer.',
+    'Late Braker': 'Spätbremser', 'Better at overtaking into corners.': 'Überholt besser beim Anbremsen der Kurven.',
+    'Rocket Start': 'Raketenstart', 'Quicker reactions and launch at the start.': 'Schnellere Reaktion und besserer Antritt beim Start.',
+    'Qualifying Ace': 'Qualifying-Ass', 'Finds extra time on a single flying lap.': 'Holt auf einer einzelnen schnellen Runde extra Zeit raus.',
+    'Cool Head': 'Kühler Kopf', 'Fewer mistakes on the last lap and under attack.': 'Weniger Fehler in der letzten Runde und unter Druck.',
+    'Smooth Operator': 'Sanfter Gleiter', 'Very even laps, but a polite overtaker.': 'Sehr gleichmäßige Runden, überholt aber zu höflich.',
+    'Crash Kid': 'Bruchpilot', 'Crashes more often. At least the salary is lower.': 'Baut öfter Unfälle. Dafür ist das Gehalt niedriger.',
+    'Fan Favourite': 'Publikumsliebling', 'Extra reputation after points finishes.': 'Extra Ruf nach Punkteplatzierungen.',
+    'Team Player': 'Teamplayer', 'Shrugs off bad races and obeys team orders at once.': 'Steckt schlechte Rennen weg und befolgt Stallorder sofort.',
+    'Diva': 'Diva', 'Mood swings twice as hard, slow to obey team orders.': 'Doppelt so starke Launen, befolgt Stallorder nur zögerlich.',
+    'Night Owl': 'Nachteule', 'More grip and fewer mistakes in night races.': 'Mehr Grip und weniger Fehler bei Nachtrennen.',
+    'Rain expected: an edge in the wet.': 'Regen erwartet: ein Vorteil im Nassen.', 'Night race: sharper in the dark.': 'Nachtrennen: im Dunkeln besonders stark.',
+    'Extra pace on the qualifying lap.': 'Extra Tempo auf der Qualifying-Runde.', 'Strong launch off the grid.': 'Starker Antritt vom Startplatz.',
+    'Tyres last longer: a longer stint is possible.': 'Reifen halten länger: ein längerer Stint ist drin.',
+    // Nemesis
+    'Meet {0}, our new arch-rivals. Their boss laughed at our car in the paddock. This means war!': 'Darf ich vorstellen: {0}, unsere neuen Erzrivalen. Ihr Chef hat im Fahrerlager über unser Auto gelacht. Das bedeutet Krieg!',
+    'We finished ahead of {0} today. Their boss is suddenly very busy on the phone.': 'Heute waren wir vor {0}. Ihr Chef telefoniert plötzlich sehr beschäftigt.',
+    '{0} only saw our rear wing today. Their mechanics pretend not to look.': '{0} haben heute nur unseren Heckflügel gesehen. Ihre Mechaniker tun so, als würden sie nicht hinschauen.',
+    'Beaten fair and square: {0} congratulate us through gritted teeth.': 'Fair geschlagen: {0} gratulieren uns mit zusammengebissenen Zähnen.',
+    '{0} beat us today, and their boss sends a winking smiley. Grrr.': '{0} haben uns heute geschlagen, und ihr Chef schickt einen zwinkernden Smiley. Grrr.',
+    '{0} were ahead today. Their fans brought a banner: "Better luck next time!"': '{0} waren heute vorn. Ihre Fans hatten ein Plakat dabei: „Viel Glück beim nächsten Mal!“',
+    '{0} finished in front of us and are already selling T-shirts about it.': '{0} sind vor uns ins Ziel gekommen und verkaufen schon T-Shirts dazu.',
+    'Bet won! {0} pay up: {1}.': 'Wette gewonnen! {0} zahlen: {1}.',
+    'Bet lost. {0} pocket our {1} and frame the receipt.': 'Wette verloren. {0} kassieren unsere {1} und rahmen die Quittung ein.',
+    'Season duel won: we beat {0} ({1} to {2} pts)! The board pays a bonus of {3}.': 'Saisonduell gewonnen: Wir haben {0} geschlagen ({1} zu {2} Punkte)! Die Vereinsführung zahlt eine Prämie von {3}.',
+    'Season duel lost: {0} beat us ({1} to {2} pts). They have already printed the T-shirts.': 'Saisonduell verloren: {0} haben uns geschlagen ({1} zu {2} Punkte). Die T-Shirts sind schon gedruckt.',
+    '{0} have been promoted too. Of course they have.': '{0} sind auch aufgestiegen. Natürlich.',
+    'NEMESIS': 'ERZRIVALE', 'This season': 'Diese Saison', 'us : them': 'wir : die',
+    'Seasons won/lost: {0}/{1}': 'Saisons gewonnen/verloren: {0}/{1}', 'Races ahead/behind: {0}/{1}': 'Rennen vorn/hinten: {0}/{1}',
+    'Bet running: {0}': 'Laufende Wette: {0}', 'beaten! ({0} vs {1})': 'geschlagen! ({0} gegen {1})', 'ahead of us ({0} vs {1})': 'vor uns ({0} gegen {1})',
+    'bet won: +{0}': 'Wette gewonnen: +{0}', 'bet lost': 'Wette verloren', 'vs. {0}': 'gegen {0}', 'Board bonus +{0}': 'Prämie +{0}', 'Lost': 'Verloren'
   };
 
   // Race commentary in German (same keys as RCM.Sim LINES).
@@ -587,7 +621,12 @@ RCM.I18N = (function () {
     swap: ['Stallorder! {a} lässt {b} vorbei.', '{a} winkt Teamkollege {b} vorbei.'],
     fastest: ['Schnellste Runde für {a}!', 'Lila Sektor! Schnellste Runde: {a}.'],
     elim: ['{a} ist AUSGESCHIEDEN!', 'Letzter an der Linie: {a} ist raus!', 'Das Beil trifft {a}.'],
-    win: ['{a} GEWINNT!', 'Zielflagge! {a} holt den Sieg!']
+    win: ['{a} GEWINNT!', 'Zielflagge! {a} holt den Sieg!'],
+    nemPass: ['{a} geht an {b} vorbei! Nimm DAS, {t}!', '{a} fliegt an {b} vorbei. Am Kommandostand von {t} kocht es.', 'Süße Rache: {a} schnappt sich {b} von {t}!',
+      '{a} überholt {b}. Irgendwo wirft ein Ingenieur von {t} sein Headset weg.'],
+    nemLost: ['Erzrivale {a} von {t} drückt sich an {b} vorbei und winkt. Frech!', 'Autsch! {a} ist an {b} vorbei. {t} werden uns das ewig vorhalten.',
+      '{a} überholt {b}. In der Box von {t} wird gelacht.'],
+    nemContact: ['{a} und {b} rasseln aneinander. Diese Rivalität wird persönlich!', 'Berührung zwischen den Rivalen {a} und {b}! Das Fahrerlager hält den Atem an.']
   };
 
   function t(str) {

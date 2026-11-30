@@ -590,3 +590,29 @@ canvas.spr.hd { image-rendering: auto; }
 .pit-game[data-res="perfect"] .pg-t { color: #9ff0b8; }
 .pit-game[data-res="miss"] { border-color: #e8443a; }
 .pit-game[data-res="miss"] .pg-t { color: #ffb0a8; }
+
+/* ---------- driver traits & nemesis ---------- */
+.traits { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.trait { font: 600 11px/1.25 var(--ui); background: var(--card2); border: 1px solid var(--line); border-radius: 9px; padding: 2px 7px; color: var(--text); white-space: nowrap; }
+.trait.neg { background: #3d2230; border-color: #6a3346; color: #ffc9cf; }
+.trait.hot { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; color: #fff; }
+.trait-list { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 2px; }
+.trait-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.trait-row .trait { flex: none; }
+.trait-row .muted { min-width: 0; line-height: 1.25; }
+.prep-traits { margin: -2px 0 4px; }
+.trait-hint { color: var(--accent); margin: 0 0 6px; line-height: 1.3; }
+.rival-card { cursor: pointer; padding: 8px 12px; border-left: 3px solid var(--bad); }
+.rv-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.rv-head .stripe { width: 6px; height: 18px; border-radius: 2px; flex: none; }
+.rv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-body { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.rv-score { display: flex; flex-direction: column; align-items: center; min-width: 92px; }
+.rv-score b { font: 700 22px/1.1 var(--ui); }
+.rv-score b.pos { color: var(--good); } .rv-score b.neg { color: var(--bad); }
+.rv-rec { flex: 1; min-width: 0; color: var(--muted); line-height: 1.45; }
+.tr.nem .n { color: #ffb3b3; }
+.nem-tag { font-size: 12px; }
+.rival-res { font: 13px/1.35 var(--ui); padding: 8px 12px; }
+.rival-res.won { border-left: 3px solid var(--good); }
+.rival-res.lost { border-left: 3px solid var(--bad); }

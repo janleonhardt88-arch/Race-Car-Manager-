@@ -27,20 +27,53 @@ RCM.Game = (function () {
     };
     var youth = U.clamp((27 - age) / 10, 0, 1);
     d.potential = Math.round(U.clamp(rating(d) + youth * r.range(4, 22) + r.range(0, 4), 10, 99));
+    d.traits = traitsFor(d.id);
     return d;
   }
+
+  // ---------- driver traits ----------
+  // One or two personality traits, derived from a hash of the driver id: the
+  // same driver always has the same traits (also for old saves, on load), and
+  // no draws from the game rng are used.
+  function traitDef(id) { return D.TRAITS.filter(function (x) { return x.id === id; })[0] || null; }
+  function traitsFor(id) {
+    var r = U.rng(U.hashStr('trait:' + id));
+    var all = D.TRAITS;
+    var first = all[Math.floor(r.next() * all.length)];
+    var out = [first.id];
+    if (r.next() < 0.35) {
+      var ok = all.filter(function (x) { return x.id !== first.id && (first.no || []).indexOf(x.id) < 0 && (x.no || []).indexOf(first.id) < 0; });
+      out.push(ok[Math.floor(r.next() * ok.length)].id);
+    }
+    return out;
+  }
+  function hasTrait(d, id) { return !!(d && d.traits && d.traits.indexOf(id) >= 0); }
+  function ensureTraits(d) { if (d && !Array.isArray(d.traits)) d.traits = traitsFor(d.id || (d.first + d.last)); }
+  // Salary/value factor from the traits (a few % up, Crash Kid and Diva cheaper).
+  function traitPay(d) {
+    var m = 1;
+    (d.traits || []).forEach(function (id) { var x = traitDef(id); if (x) m += x.sal || 0; });
+    return m;
+  }
+  // Mood reactions: a Team Player takes bad news half as hard, a Diva doubles every swing.
+  function moraleDelta(d, v) {
+    if (hasTrait(d, 'team') && v < 0) v *= 0.5;
+    if (hasTrait(d, 'diva')) v *= 2;
+    return v;
+  }
+  function addMorale(d, v) { if (d) d.morale = U.clamp(d.morale + moraleDelta(d, v), 5, 100); }
 
   function rating(d) { return Math.round(d.pace * 0.45 + d.consistency * 0.2 + d.racecraft * 0.2 + d.tyres * 0.15); }
 
   function driverSalary(d, ci) {
     var c = D.CLASSES[ci == null ? S.classIdx : ci];
-    return Math.round(c.econ * 14 * Math.pow(1.08, rating(d) - c.tier) * (d.titles ? 1.15 : 1));
+    return Math.round(c.econ * 14 * Math.pow(1.08, rating(d) - c.tier) * (d.titles ? 1.15 : 1) * traitPay(d));
   }
   // Transfer value: rises much faster with quality than the wage does, so a
   // clearly-better driver is a real investment compared to car parts.
   function driverValue(d, ci) {
     var c = D.CLASSES[ci == null ? S.classIdx : ci];
-    return Math.round(c.econ * 150 * Math.pow(1.15, rating(d) - c.tier) * (d.titles ? 1.15 : 1));
+    return Math.round(c.econ * 150 * Math.pow(1.15, rating(d) - c.tier) * (d.titles ? 1.15 : 1) * traitPay(d));
   }
 
   function genStaff(r, role, rt) {
@@ -61,7 +94,9 @@ RCM.Game = (function () {
   function genAITeams(ci, r) {
     var c = D.CLASSES[ci];
     var used = {}; used[S.team.name] = 1;
-    var colors = D.TEAM_COLORS.filter(function (x) { return x !== S.team.c1; });
+    var nem = S.nemesis || null;
+    if (nem) used[nem.name] = 1;
+    var colors = D.TEAM_COLORS.filter(function (x) { return x !== S.team.c1 && (!nem || x !== nem.c1); });
     r.shuffle(colors);
     var teams = [];
     S.ai = teams;
@@ -79,6 +114,12 @@ RCM.Game = (function () {
         id: 'ai' + i + '_' + U.uid().slice(0, 4), name: teamName(r, ci, used), c1: colors[i], c2: U.shade(colors[i], -60),
         strength: s, car: {}, drivers: []
       };
+      // The nemesis follows the player into every class: same name, colours
+      // and id, with an upper-midfield car so it stays a real opponent.
+      if (nem && i === NEM_SLOT) {
+        t.id = nem.id; t.name = nem.name; t.c1 = nem.c1; t.c2 = nem.c2; t.nemesis = true;
+        t.strength = s = U.clamp(s, NEM_STR[0], NEM_STR[1]);
+      }
       D.PARTS.forEach(function (p) { t.car[p.id] = U.clamp(Math.round(base + AI_CAR_SPREAD * (s - 0.5) + aiEdge(ci) + r.range(-0.6, 0.6)), 0, 10); });
       t.spec = genAISpec(r, s);
       for (var k = 0; k < 2; k++) {
@@ -94,6 +135,73 @@ RCM.Game = (function () {
   // Rival research spec: a random branch per area (some areas left open),
   // stronger teams research a bit deeper. Re-rolled every season, so each
   // year different tracks suit different rivals.
+  // ---------- nemesis ----------
+  // S.nemesis = { id, name, c1, c2, since, seasonsWon, seasonsLost, racesWon,
+  //   racesLost, bet: stake in money or null }. The matching AI team carries
+  //   the same id and nemesis: true.
+  var NEM_SLOT = 1, NEM_STR = [0.62, 0.8];
+  function nemesisTeam() {
+    if (!S || !S.nemesis) return null;
+    for (var i = 0; i < (S.ai || []).length; i++) if (S.ai[i].id === S.nemesis.id) return S.ai[i];
+    return null;
+  }
+  // Pick a rival from the current grid (upper midfield) and introduce it.
+  function assignNemesis(quiet) {
+    if (!S.ai || !S.ai.length) return null;
+    var pick = S.ai.slice().sort(function (a, b) { return Math.abs(a.strength - 0.72) - Math.abs(b.strength - 0.72); })[0];
+    pick.nemesis = true;
+    pick.strength = U.clamp(pick.strength, NEM_STR[0], NEM_STR[1]);
+    S.nemesis = { id: pick.id, name: pick.name, c1: pick.c1, c2: pick.c2, since: S.year, seasonsWon: 0, seasonsLost: 0, racesWon: 0, racesLost: 0, bet: null };
+    if (!quiet) news(t('Meet {0}, our new arch-rivals. Their boss laughed at our car in the paddock. This means war!', pick.name));
+    return S.nemesis;
+  }
+  // Points this season: { me, them }.
+  function nemesisH2H() {
+    if (!S.nemesis) return null;
+    var st = S.standings.teams;
+    return { me: (st.player || { pts: 0 }).pts, them: (st[S.nemesis.id] || { pts: 0 }).pts };
+  }
+  // Best classified finish per team in a result list (99 = nobody classified).
+  function bestOf(res, teamId) {
+    var b = 99;
+    res.forEach(function (x) { if (x.teamId === teamId && (!x.dnf || x.dnf === 'Eliminated') && x.pos < b) b = x.pos; });
+    return b;
+  }
+  var NEM_WIN = [
+    'We finished ahead of {0} today. Their boss is suddenly very busy on the phone.',
+    '{0} only saw our rear wing today. Their mechanics pretend not to look.',
+    'Beaten fair and square: {0} congratulate us through gritted teeth.'
+  ];
+  var NEM_LOSE = [
+    '{0} beat us today, and their boss sends a winking smiley. Grrr.',
+    '{0} were ahead today. Their fans brought a banner: "Better luck next time!"',
+    '{0} finished in front of us and are already selling T-shirts about it.'
+  ];
+  function nemesisRace(res, report) {
+    var nt = nemesisTeam();
+    if (!nt) return;
+    var N = S.nemesis, mine = bestOf(res, 'player'), theirs = bestOf(res, nt.id);
+    if (mine === 99 && theirs === 99) return;
+    var won = mine < theirs;
+    report.nemesis = { name: N.name, me: mine, them: theirs, won: won };
+    if (won) {
+      N.racesWon++; S.rep = U.clamp(S.rep + 0.5, 0, 100); report.repDelta = Math.round((report.repDelta + 0.5) * 10) / 10;
+      S.drivers.forEach(function (d) { addMorale(d, 2); });
+      news(t(U.R.pick(NEM_WIN), N.name));
+    } else {
+      N.racesLost++; S.rep = U.clamp(S.rep - 0.3, 0, 100); report.repDelta = Math.round((report.repDelta - 0.3) * 10) / 10;
+      S.drivers.forEach(function (d) { addMorale(d, -2); });
+      news(t(U.R.pick(NEM_LOSE), N.name));
+    }
+    if (N.bet) {
+      report.nemesis.bet = N.bet;
+      if (won) { S.money += N.bet * 2; news(t('Bet won! {0} pay up: {1}.', N.name, U.money(N.bet * 2))); }
+      else news(t('Bet lost. {0} pocket our {1} and frame the receipt.', N.name, U.money(N.bet)));
+      N.bet = null;
+    }
+  }
+  function nemesisBonus() { return Math.round(econ() * 300); }
+
   function genAISpec(r, strength) {
     var spec = {};
     D.RESEARCH.forEach(function (a) {
@@ -267,7 +375,7 @@ RCM.Game = (function () {
       calendar: [], ai: [], standings: { drivers: {}, teams: {} }, news: [], history: [],
       stats: { races: 0, wins: 0, podiums: 0, titles: 0, promotions: 0 },
       legacy: legacy, settings: { sound: true, music: true }, pending: null, lastResult: null, tutorial: 0,
-      tt: {}
+      tt: {}, nemesis: null
     };
     var hf = perks.facility || 0;
     for (var k in S.fac) S.fac[k] = Math.min(D.FACILITY_MAX, 1 + hf * 4);
@@ -281,6 +389,7 @@ RCM.Game = (function () {
     S.drivers.forEach(function (d) { d.contract = 2; d.potential = Math.max(d.potential, rating(d) + 25); });
     setupClass(r, true);
     news(t('Welcome to {0}! First stop: the {1}. Mum says we have to be home for dinner.', S.team.name, c.name));
+    assignNemesis();
     save();
     return S;
   }
@@ -439,7 +548,8 @@ RCM.Game = (function () {
         if (!d) return;
         var e = {
           id: d.id, name: d.name, teamId: t.id, teamName: t.name, color: t.lc1 || t.c1, color2: t.lc2 || t.c2, helmet: t.helmetOv || d.helmet,
-          isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, spec: t.isPlayer ? specLevels() : (t.spec || null), teamSlot: slot, carNo: k
+          isPlayer: !!t.isPlayer, driver: effDriver(d), car: t.car, spec: t.isPlayer ? specLevels() : (t.spec || null), teamSlot: slot, carNo: k,
+          traits: (d.traits || []).slice(), nemesis: !!t.nemesis
         };
         e.ideal = ideal;
         if (t.isPlayer) {
@@ -792,7 +902,10 @@ RCM.Game = (function () {
           d.starts++;
           if (rr.pos === 1 && !rr.dnf) d.wins++;
           var exp = 6.5;
-          d.morale = U.clamp(d.morale + (rr.dnf ? -8 : (exp - rr.pos) * 2), 5, 100);
+          addMorale(d, rr.dnf ? -8 : (exp - rr.pos) * 2);
+          // Team orders: a Diva hates being waved past, a Team Player does not mind.
+          if (rr.yielded) addMorale(d, hasTrait(d, 'diva') ? -4 : hasTrait(d, 'team') ? 2 : -1);
+          if (hasTrait(d, 'fan') && classified && pts > 0) report.fanRep = (report.fanRep || 0) + (rr.pos <= 3 ? 1 : 0.5);
         }
         if (!rr.dnf && rr.pos === 1) S.stats.wins++;
         if (!rr.dnf && rr.pos <= 3) S.stats.podiums++;
@@ -819,6 +932,7 @@ RCM.Game = (function () {
     // Reputation.
     var rd = report.points / 6 + (best === 1 ? 2 : 0) - (best > 10 ? 0.5 : 0);
     if (spc) rd = best === 1 ? 4 : best <= 3 ? 2.5 : best <= 6 ? 1 : 0;
+    rd += report.fanRep || 0;
     report.repDelta = Math.round(rd * 10) / 10;
     S.rep = U.clamp(S.rep + rd, 0, 100);
 
@@ -841,6 +955,7 @@ RCM.Game = (function () {
     var bestTxt = best === 99 ? t('a double DNF') : RCM.I18N.ordinal(best);
     if (spc) news(t('{0} at {1}: best finish {2}.', t(spc.name), trk.name, bestTxt) + (best === 1 ? ' ' + t('Trophy won!') : ''));
     else news(t('Race {0} at {1}: best finish {2}, {3} pts.', S.raceIdx + 1, trk.name, bestTxt, report.points));
+    nemesisRace(res, report);
 
     // Refresh some offers.
     var r = U.rng();
@@ -919,7 +1034,14 @@ RCM.Game = (function () {
     var canPromote = !final && pos <= 3;
     var nextEntry = canPromote ? entryFee(S.classIdx + 1) : 0;
     var legend = final && pos === 1;
+    var nem = null, nt = nemesisTeam();
+    if (nt) {
+      var h = nemesisH2H(), myI = 0, thI = 0;
+      teams.forEach(function (x, i) { if (x.isPlayer) myI = i; if (x.id === nt.id) thI = i; });
+      nem = { name: nt.name, c1: nt.c1, me: h.me, them: h.them, won: myI < thI, bonus: myI < thI ? nemesisBonus() : 0 };
+    }
     return {
+      nemesis: nem,
       teamPos: pos, teams: teams, drivers: drivers, driverChamp: driverChamp, champName: champ ? champ.name : '-',
       bonus: bonus, canPromote: canPromote, nextEntry: nextEntry, nextClass: canPromote ? D.CLASSES[S.classIdx + 1] : null,
       legend: legend, final: final, legacyPoints: legend ? legacyPointsFor() : 0
@@ -953,6 +1075,19 @@ RCM.Game = (function () {
       pts: (S.standings.teams.player || { pts: 0 }).pts
     });
     news(t('{0} {1}: {2} in the team championship.', S.year, cls().name, RCM.I18N.ordinal(sum.teamPos)) + (sum.teamPos === 1 ? t(' CHAMPIONS!') : ''));
+    // Season duel with the nemesis: a board bonus and bragging rights, or a sulk.
+    if (sum.nemesis && S.nemesis) {
+      var nm = sum.nemesis;
+      if (nm.won) {
+        S.nemesis.seasonsWon++; S.money += nm.bonus; S.rep = Math.min(100, S.rep + 2);
+        S.drivers.forEach(function (d) { addMorale(d, 5); });
+        news(t('Season duel won: we beat {0} ({1} to {2} pts)! The board pays a bonus of {3}.', nm.name, nm.me, nm.them, U.money(nm.bonus)));
+      } else {
+        S.nemesis.seasonsLost++; S.rep = Math.max(0, S.rep - 1);
+        S.drivers.forEach(function (d) { addMorale(d, -3); });
+        news(t('Season duel lost: {0} beat us ({1} to {2} pts). They have already printed the T-shirts.', nm.name, nm.them, nm.me));
+      }
+    }
 
     // Ageing, retirement, contracts.
     var expired = [];
@@ -998,10 +1133,12 @@ RCM.Game = (function () {
     S.seasonNo++;
     if (promoted) {
       setupClass(r, false);
+      if (nemesisTeam()) news(t('{0} have been promoted too. Of course they have.', S.nemesis.name));
     } else {
       // AI teams evolve.
       S.ai.forEach(function (t) {
         t.strength = U.clamp(t.strength + r.range(-0.12, 0.14), 0.15, 1);
+        if (t.nemesis) t.strength = U.clamp(t.strength, NEM_STR[0], NEM_STR[1]);
         D.PARTS.forEach(function (p) {
           if (S.classBase == null) { var sb = 0, nb = 0; for (var bk in S.car) { sb += S.car[bk]; nb++; } S.classBase = nb ? sb / nb : 1; }
           var cb = S.classBase;
@@ -1099,6 +1236,16 @@ RCM.Game = (function () {
       // Time trial records (new): best lap + ghost per class/track.
       if (!S.tt || typeof S.tt !== 'object' || Array.isArray(S.tt)) S.tt = {};
       (S.ai || []).forEach(function (tm) { if (!tm.spec) tm.spec = genAISpec(U.rng(U.hashStr(String(tm.id))), tm.strength || 0.5); });
+      // Driver traits (new): derived from the driver id, so they never change.
+      (S.drivers || []).forEach(ensureTraits);
+      (S.market || []).forEach(ensureTraits);
+      (S.ai || []).forEach(function (tm) { (tm.drivers || []).forEach(ensureTraits); });
+      // Nemesis (new): pick one from the current grid; keep the flag in sync.
+      if (S.nemesis && typeof S.nemesis === 'object' && S.ai) {
+        var nmT = nemesisTeam();
+        if (nmT) nmT.nemesis = true; else S.nemesis = null;
+      }
+      if (!S.nemesis && S.ai && S.ai.length && S.team) assignNemesis();
       // Older saves: guarantee fee-free drivers so empty seats can always be filled.
       if (S.market) ensureFreeAgents(U.rng());
       return S;
@@ -1208,6 +1355,8 @@ RCM.Game = (function () {
     entryFee: entryFee, loadLegacy: loadLegacy, becomeLegend: becomeLegend, buyPerk: buyPerk, perkCost: perkCost,
     exportSave: exportSave, importSave: importSave, specialOf: specialOf, evCls: evCls, raceLaps: raceLaps, raceSeconds: raceSeconds,
     news: news, seatsFilled: seatsFilled, debugJump: debugJump, genDriver: genDriver,
+    traitsFor: traitsFor, traitDef: traitDef, hasTrait: hasTrait, traitPay: traitPay, moraleDelta: moraleDelta, addMorale: addMorale,
+    nemesisTeam: nemesisTeam, nemesisH2H: nemesisH2H, assignNemesis: assignNemesis, nemesisBonus: nemesisBonus,
     specLevels: specLevels, researchCost: researchCost, buyResearch: buyResearch, respecCost: respecCost, respec: respec,
     rpBase: rpBase, rpGain: rpGain, projectSlots: projectSlots, projectRaces: projectRaces, projectCost: projectCost,
     projectOf: projectOf, startProject: startProject, rushProject: rushProject, trackSuit: trackSuit, genAISpec: genAISpec,

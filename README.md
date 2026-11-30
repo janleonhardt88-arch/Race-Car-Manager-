@@ -64,3 +64,11 @@ Vor dem Start (Qualifying- oder Strategiebildschirm) unter **WER FÄHRT?** einen
 
 Test: `node tools/drivetest.js out`.
 
+
+## Neu: Fahrercharaktere und Erzrivale
+
+- **Charakterzüge:** Jeder Fahrer (eigene, Markt, Konkurrenz) hat ein oder zwei von 13 Eigenschaften, z. B. Regenkünstler (mehr Grip, weniger Fehler im Nassen), Hitzkopf (greift härter an, macht mehr Fehler), Reifenflüsterer (etwa 8 % weniger Reifenverschleiß), Spätbremser, Raketenstart, Qualifying-Ass, Kühler Kopf, Sanfter Gleiter, Bruchpilot (öfter Unfälle, dafür billiger), Publikumsliebling (extra Ruf), Teamplayer, Diva und Nachteule (Nachtrennen). Die Wirkung ist klein (wenige Prozent), Gehalt und Ablöse ändern sich leicht. Zu sehen als Abzeichen auf den Fahrerkarten, im Markt und vor dem Rennen (passende Eigenschaften leuchten, z. B. Regenkünstler bei Regen).
+- **Erzrivale:** In der ersten Saison wird ein Team aus dem oberen Mittelfeld zum Erzrivalen (Karte im HQ und in der Wertung: Punkte dieser Saison, gewonnene/verlorene Saisons und Rennen). Er steigt mit auf, behält Namen und Farben und bleibt ein echter Gegner. Vor ihm zu landen bringt etwas Ruf und Laune, am Saisonende eine Prämie; dazu Sticheleien in den Nachrichten und im Rennkommentar sowie vier eigene Ereignisse (Protest, Abwerbeversuch, öffentliche Wette, nächtliche Lackierung).
+- Alte Spielstände bekommen beim Laden Charakterzüge (fest aus der Fahrer-ID abgeleitet) und einen Erzrivalen.
+
+Test: `node tools/rivaltest.js out`.
