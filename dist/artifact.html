@@ -337,15 +337,24 @@ canvas.spr { image-rendering: pixelated; }
 
 /* ---------- Race ---------- */
 .race { display: flex; flex-direction: column; width: 100%; height: 100%; padding-top: var(--safe-top); padding-bottom: var(--safe-bot); background: #0e0e17; }
-.race-top { display: flex; align-items: center; gap: 6px; padding: 5px 6px; background: #000; }
+.race-top { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 8px; background: #000; flex: none; }
 .race-lap { font-family: var(--pixel); font-size: 10px; color: var(--accent); white-space: nowrap; }
 .race-info { flex: 1; font-size: 17px; white-space: nowrap; overflow: hidden; }
 .race-info .sc { background: var(--accent); color: #000; padding: 0 4px; margin-left: 4px; animation: blink 0.6s infinite; }
-.race-speed { display: flex; gap: 3px; }
-.race-speed .btn-mini { padding: 6px 5px; }
-.race-canvas-wrap { position: relative; width: 100%; flex: none; }
+.race-speed { display: flex; gap: 2px; }
+.race-speed .btn-mini { min-width: 44px; min-height: 44px; padding: 0 4px; font-size: 9px; }
+.race-canvas-wrap { position: relative; width: 100%; flex: 1 1 0; min-height: 150px; }
 .race-canvas { display: block; width: 100%; aspect-ratio: 224 / 164; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
-.race-view-btn { position: absolute; left: 4px; top: 4px; opacity: 0.9; }
+/* overlay buttons on the track view: 54 x 44 touch targets stacked on the left edge */
+.race-view-btn, .race-cam-btn, .race-photo-btn { position: absolute; left: 4px; width: 54px; min-width: 54px; min-height: 44px; padding: 0 !important; display: flex; align-items: center; justify-content: center; flex-direction: column; font-size: 7px !important; line-height: 1.2; opacity: 0.88; z-index: 3; background: rgba(30,30,50,0.78); }
+.race-view-btn { top: 4px; }
+.race-cam-btn { top: 52px !important; }
+.race-cam-btn svg { margin: 0 0 3px 0 !important; }
+.race-photo-btn { top: 100px !important; font-size: 18px !important; }
+.race-tickrow { display: flex; align-items: stretch; flex: none; background: #1a1a28; border-top: 2px solid #000; border-bottom: 2px solid #000; }
+.race-tickrow .race-ticker { flex: 1; min-width: 0; border: none; min-height: 40px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.05; padding: 4px 8px; align-content: center; }
+.race-board-btn { flex: none; width: 48px; min-height: 44px; border: none; border-left: 2px solid #000; background: var(--card2); color: var(--text); font-size: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; }
+.race-board-btn .bb-i { font-size: 16px; line-height: 1; font-family: var(--ui); }
 .race-focus { position: absolute; left: 4px; bottom: 4px; background: rgba(0,0,0,0.65); padding: 2px 6px; font-size: 17px; }
 .race-lights { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: #111; padding: 8px; border: 3px solid #000; }
 .race-lights .light { width: 22px; height: 22px; border-radius: 50%; background: #3a1010; border: 2px solid #000; }
@@ -359,7 +368,8 @@ canvas.spr { image-rendering: pixelated; }
 .race-ticker.t-bad { color: #ff7a6a; }
 .race-ticker.t-radio { color: #8fd4ff; }
 .race-ticker.t-win { color: var(--good); }
-.race-board { position: relative; flex: 1; overflow-y: auto; display: flex; flex-direction: column; min-height: 60px; }
+.race-board { position: relative; flex: none; overflow-y: auto; display: flex; flex-direction: column; }
+.race-board.full { max-height: 190px; }
 .row { display: flex; align-items: center; gap: 5px; padding: 2px 6px; font-size: 17px; border-bottom: 1px solid #1f1f30; cursor: pointer; }
 .row .pos { width: 20px; text-align: right; font-family: var(--pixel); font-size: 8px; }
 .row .nm { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -369,15 +379,15 @@ canvas.spr { image-rendering: pixelated; }
 .row.mine .nm { color: var(--accent); }
 .row.focus { outline: 1px solid #fff; outline-offset: -1px; }
 .row.dnf { opacity: 0.45; }
-.race-controls { display: flex; flex-direction: column; gap: 4px; padding: 4px; background: #000; flex: none; }
-.ctrl { background: var(--card); border-left: 5px solid; padding: 3px 6px; position: relative; }
+.race-controls { display: flex; flex-direction: column; gap: 3px; padding: 3px 4px; background: #000; flex: none; }
+.ctrl { background: var(--card); border-left: 5px solid; padding: 2px 6px 3px; position: relative; }
 .ctrl.out { opacity: 0.5; }
-.ctrl-head { display: flex; gap: 8px; align-items: center; font-size: 18px; }
-.ctrl-name { flex: 1; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ctrl-pos { font-family: var(--pixel); font-size: 10px; }
+.ctrl-head { display: flex; gap: 6px; align-items: center; font-size: 17px; min-height: 18px; }
+.ctrl-name { flex: none; max-width: 92px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctrl-pos { font-family: var(--pixel); font-size: 9px; min-width: 26px; }
 .ctrl-stat { color: var(--muted); font-size: 16px; }
-.ctrl-btns { display: flex; gap: 4px; margin: 3px 0; }
-.ctrl-btns button { flex: 1; font-size: 8px; padding: 8px 2px; background: var(--card2); border: 2px solid var(--line); }
+.ctrl-btns { display: flex; gap: 4px; margin: 2px 0 0; }
+.ctrl-btns button { flex: 1; min-height: 44px; font-size: 8px; padding: 4px 2px; background: var(--card2); border: 2px solid var(--line); }
 .btn-mode.on { background: var(--blue); border-color: #8fc4ff; }
 .btn-mode.on:nth-child(1) { background: #2f7a4a; border-color: #6fdf9a; }
 .btn-mode.on:nth-child(3) { background: #a0302a; border-color: #ff8a7a; }
@@ -392,13 +402,14 @@ canvas.spr { image-rendering: pixelated; }
 .btn-turbo:disabled { opacity: 0.45; }
 .pit-menu { display: none; position: absolute; bottom: 100%; left: 0; right: 0; background: #000; padding: 6px; gap: 4px; z-index: 5; border: 2px solid var(--accent); }
 .pit-menu.open { display: flex; }
-.ctrl-bars { display: flex; gap: 10px; }
-.bar { flex: 1; display: flex; align-items: center; gap: 4px; font-size: 15px; min-width: 0; }
+.ctrl-bars { flex: 1; min-width: 0; display: flex; gap: 8px; }
+.ctrl-stat:empty { display: none; }
+.bar { flex: 1; display: flex; align-items: center; gap: 3px; font-size: 14px; min-width: 0; overflow: hidden; }
 .bar .bl { color: var(--muted); display: flex; align-items: center; gap: 3px; white-space: nowrap; }
 .bar .bt { flex: 1; height: 7px; background: #111; }
 .bar .bt span { display: block; height: 100%; }
-.bar .bv { width: 32px; text-align: right; }
-.ctrl-head { line-height: 1; }
+.bar .bv { width: 28px; text-align: right; }
+
 .race-results-btn { margin: 4px 0; }
 
 @keyframes blink { 50% { opacity: 0.45; } }
@@ -528,14 +539,15 @@ canvas.spr { image-rendering: pixelated; }
 canvas.spr.hd { image-rendering: auto; }
 
 /* ---------- Drive mode ---------- */
-.race.drive .race-board, .race.drive .race-controls { display: none; }
+.race.drive .race-board, .race.drive .race-controls, .race.drive .race-tickrow { display: none; }
 .race.drive.drive-done .race-controls { display: flex; position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: rgba(0,0,0,0.6); }
 .race.drive .race-speed .btn-mini[data-s="2"], .race.drive .race-speed .btn-mini[data-s="4"], .race.drive .race-speed .btn-mini:last-child { display: none; }
 .race.drive.drive-done .race-speed .btn-mini { display: inline-block; }
 .race.drive.drive-done .drive-pad { display: none; }
 .race.drive .race-canvas-wrap { flex: 1 1 auto; touch-action: none; }
-.drive-ticker { position: absolute; left: 8px; right: 76px; top: 6px; z-index: 4; border-radius: 8px; background: rgba(10,10,20,0.6) !important; border: none !important; font-size: 15px; pointer-events: none; }
-.drive-hud { position: absolute; left: 8px; top: 46px; z-index: 4; display: flex; flex-direction: column; gap: 2px; pointer-events: none; text-shadow: 0 2px 4px #000; }
+.drive-ticker { position: absolute; left: 8px; right: 78px; top: 6px; min-height: 0 !important; max-height: 32px; display: block !important; white-space: nowrap !important; line-height: 1.5 !important; padding: 2px 8px !important; z-index: 4; border-radius: 8px; background: rgba(10,10,20,0.6) !important; border: none !important; font-size: 15px; pointer-events: none; }
+.drive-minimap { position: absolute; right: 4px; top: 4px; width: 64px; height: 64px; pointer-events: none; z-index: 1; }
+.drive-hud { position: absolute; left: 8px; top: 44px; z-index: 4; display: flex; flex-direction: column; gap: 2px; pointer-events: none; text-shadow: 0 2px 4px #000; }
 .dh-pos { font-family: var(--pixel); font-size: 26px; color: #fff; }
 .dh-pos small { font-size: 12px; color: var(--muted); }
 .dh-lap { font-family: var(--pixel); font-size: 11px; color: var(--accent); }
@@ -733,14 +745,16 @@ canvas.spr.hd { image-rendering: auto; }
 .hl-cap .hl-txt b { color: var(--accent); font-family: var(--pixel); font-size: 9px; margin-right: 4px; }
 .race.replay .race-focus, .race.replay .race-photo-btn ~ .race-banner { display: none; }
 .race-photo-btn { position: absolute; left: 4px; top: 68px; z-index: 3; opacity: 0.9; font-size: 14px !important; padding: 4px 8px !important; }
-.race.drive .race-photo-btn { left: auto; right: 6px; top: 78px; z-index: 5; }
+.race.drive .race-photo-btn { left: auto; right: 4px; top: 76px !important; z-index: 5; }
 .photo-bar { display: none; flex-direction: column; gap: 6px; padding: 6px; background: #000; flex: none; }
 .photo-bar .pb-row { display: flex; gap: 6px; }
-.photo-bar .pb-row .btn-mini { flex: 1; min-height: 44px; font-size: 9px; }
-.photo-bar .pb-row .btn { flex: 1; margin: 0; }
+.photo-bar .pb-row .btn-mini { flex: 1 1 0; min-width: 0; min-height: 44px; font-size: 8px; padding: 0 4px; white-space: nowrap; }
+.photo-bar .pb-row .pb-zout, .photo-bar .pb-row .pb-zin { flex: 0 0 44px; font-size: 14px; }
+.photo-bar .pb-row .pb-filter { flex: 2 1 0; }
+.photo-bar .pb-row .btn { flex: 1; margin: 0; font-size: 10px; white-space: nowrap; padding: 12px 4px; }
 .photo-bar .pb-hint { text-align: center; }
 .race.photo-mode .photo-bar { display: flex; }
-.race.photo-mode .race-top, .race.photo-mode .race-radar, .race.photo-mode .race-ticker, .race.photo-mode .race-board, .race.photo-mode .race-controls,
+.race.photo-mode .race-tickrow, .race.photo-mode .race-top, .race.photo-mode .race-radar, .race.photo-mode .race-ticker, .race.photo-mode .race-board, .race.photo-mode .race-controls,
 .race.photo-mode .race-canvas-wrap > :not(canvas), .race.photo-mode .drive-pad { display: none !important; }
 .race.photo-mode .race-canvas-wrap { touch-action: none; cursor: grab; }
 .race.photo-mode.drive .race-canvas-wrap { flex: 1 1 auto; }
@@ -751,7 +765,8 @@ canvas.spr.hd { image-rendering: auto; }
 .photo-result .pr-hint { font-size: 17px; text-align: center; color: var(--accent); }
 .photo-result .pr-btns { display: flex; gap: 6px; }
 .photo-result .pr-btns .btn { flex: 1; margin: 0; }
-.btn-sc { display: block; width: 100%; min-height: 30px; margin: 0 0 3px; font-size: 8px; background: var(--card2); border: 2px dashed #8a7254; color: var(--text); }
+.ctrl-btns .btn-sc { flex: 0.9; font-size: 7px; line-height: 1.3; margin: 0; border-style: dashed; }
+.btn-sc { display: block; width: 100%; min-height: 44px; margin: 0 0 3px; font-size: 8px; background: var(--card2); border: 2px dashed #8a7254; color: var(--text); }
 .btn-sc.on { background: #8a6a2a; border: 2px solid #ffcc22; color: #fff; }
 .drive-sc { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); z-index: 4; font-family: var(--pixel); font-size: 11px; color: #141414; background: rgba(255,204,34,0.92); padding: 6px 10px; border-radius: 6px; display: none; pointer-events: none; white-space: nowrap; }
 .drive-sc.show { display: block; }
@@ -809,14 +824,14 @@ canvas.spr.hd { image-rendering: auto; }
 .hof-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* slim radio banner (team orders): thin strip on the top edge of the track view */
-.radio-prompt.slim { top: 4px; bottom: auto; padding: 3px 6px 5px; left: 56px; right: 4px; }
+.radio-prompt.slim { top: 4px; bottom: auto; padding: 3px 6px 5px; left: 62px; right: 4px; }
 .radio-prompt.slim.show { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .radio-prompt.slim .rp-text { font-size: 12px; margin: 0; flex: 1 1 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .radio-prompt.slim .rp-btns { flex: 1 1 100%; }
 .radio-prompt.slim .rp-btns button { padding: 4px 3px; min-height: 34px; font-size: 7px; }
 .radio-prompt.slim .rp-bar { flex: 1 1 100%; margin-top: 2px; }
 /* compact leaderboard so all rows (both own cars) fit on a phone */
-.race-board .row { padding: 1px 6px; font-size: 15px; line-height: 1.1; min-height: 22px; }
+.race-board .row { padding: 1px 6px; font-size: 15px; line-height: 1.1; min-height: 24px; }
 .race-board .row .gap, .race-board .row .tyre { font-size: 14px; }
 .sticky-go { position: sticky; bottom: 0; z-index: 5; background: linear-gradient(180deg, rgba(14,14,23,0), var(--bg, #0e0e17) 14px); padding-top: 14px; }
 .sticky-go .btn { margin-bottom: 4px; }
@@ -1611,7 +1626,7 @@ RCM.I18N = (function () {
     'LAP {0}/{1}': 'RUNDE {0}/{1}',
     'FINISH': 'ZIEL',
     'MAP': 'KARTE', 'CAM': 'KAMERA', 'CAM 3D': 'KAM 3D', 'CAM 2D': 'KAM 2D',
-    'SKIP?': 'SPRUNG?',
+    'SKIP?': 'SPRUNG?', 'YOU': 'DU', 'S-CUT': 'ABK.', 'ALL': 'ALLE', 'TOP': 'TOP', 'Leaderboard': 'Rangliste',
     'Tap SKIP? again to jump to the finish. Your drivers keep their current orders.': 'Tippe nochmal auf SPRUNG?, um zum Ziel zu springen. Deine Fahrer behalten ihre Befehle.',
     'Drivers, start your engines!': 'Fahrer, startet eure Motoren!',
     'LIGHTS OUT AND AWAY WE GO!': 'LICHTER AUS UND LOS GEHT\'S!',
@@ -9589,10 +9604,28 @@ RCM.RaceView = (function () {
     cwrap.appendChild(promptEl);
 
     var ticker = el('div', 'race-ticker', t('Drivers, start your engines!'));
+    var tickRow = el('div', 'race-tickrow');
+    tickRow.appendChild(ticker);
     var board = el('div', 'race-board');
     var controls = el('div', 'race-controls');
+    // Leaderboard view: 0 = short (top 3 + own cars with the car ahead), 1 = all, 2 = hidden (focus view).
+    var boardMode = 0;
+    try { boardMode = Math.max(0, Math.min(2, +localStorage.getItem('rcm_board') || 0)); } catch (e) { /* ignore */ }
+    var boardBtn = el('button', 'race-board-btn', '');
+    boardBtn.setAttribute('aria-label', t('Leaderboard'));
+    function boardLabel() {
+      boardBtn.innerHTML = '<span class="bb-i">&#9776;</span><span>' + (boardMode === 0 ? t('TOP') : boardMode === 1 ? t('ALL') : t('OFF')) + '</span>';
+      board.style.display = boardMode === 2 ? 'none' : '';
+      board.classList.toggle('full', boardMode === 1);
+    }
+    boardBtn.onclick = function () {
+      A.sfx('click'); boardMode = (boardMode + 1) % 3;
+      try { localStorage.setItem('rcm_board', String(boardMode)); } catch (e) { /* ignore */ }
+      boardLabel(); updateBoard();
+    };
+    tickRow.appendChild(boardBtn);
 
-    wrap.appendChild(top); if (radarEl) wrap.appendChild(radarEl); wrap.appendChild(cwrap); wrap.appendChild(ticker); wrap.appendChild(board); wrap.appendChild(controls);
+    wrap.appendChild(top); if (radarEl) wrap.appendChild(radarEl); wrap.appendChild(cwrap); wrap.appendChild(tickRow); wrap.appendChild(board); wrap.appendChild(controls);
     root.appendChild(wrap);
 
     // ---------- drive mode controls ----------
@@ -9600,7 +9633,8 @@ RCM.RaceView = (function () {
     function driveRunning() { return drive && (drive.status === 'run' || drive.status === 'pit'); }
     if (drive) {
       wrap.classList.add('drive');
-      cwrap.appendChild(ticker); ticker.classList.add('drive-ticker');
+      cwrap.appendChild(ticker); ticker.classList.add('drive-ticker'); tickRow.style.display = 'none';
+      cwrap.appendChild(el('div', 'drive-minimap', ''));
       viewBtn.style.display = 'none'; camBtn.style.display = 'none';
       dHud = el('div', 'drive-hud', '<div class="dh-pos"></div><div class="dh-lap"></div><div class="dh-spd"></div><div class="dh-draft"><span class="dd-l"></span><span class="dd-bar"><i></i></span></div>');
       var dSling = el('div', 'drive-sling', t('SLINGSHOT!')); cwrap.appendChild(dSling);
@@ -9915,6 +9949,8 @@ RCM.RaceView = (function () {
       p.style.borderColor = c.e.color;
       var head = el('div', 'ctrl-head');
       head.innerHTML = '<span class="ctrl-name">' + c.e.name + '</span><span class="ctrl-pos"></span><span class="ctrl-stat"></span>';
+      var bars = el('div', 'ctrl-bars');
+      head.appendChild(bars);
       head.onclick = function () { focus = c; };
       p.appendChild(head);
       var btnRow = el('div', 'ctrl-btns');
@@ -9969,10 +10005,8 @@ RCM.RaceView = (function () {
         // Live toggle: take the rough shortcut on the next laps (or not).
         scBtn = el('button', 'btn-sc', '');
         scBtn.onclick = function () { A.sfx('click'); race.command(c.id, 'shortcut', !c.scWant); syncPanel(); };
-        p.appendChild(scBtn);
+        btnRow.appendChild(scBtn);
       }
-      var bars = el('div', 'ctrl-bars');
-      p.appendChild(bars);
       controls.appendChild(p);
       return { car: c, el: p, modes: modes, pitBtn: pitBtn, scBtn: scBtn, boostBtn: boostBtn, turboBtn: turboBtn, pitWas: false, head: head, bars: bars };
     });
@@ -9989,7 +10023,7 @@ RCM.RaceView = (function () {
         }
         if (pn.scBtn) {
           pn.scBtn.classList.toggle('on', !!c.scWant);
-          pn.scBtn.textContent = c.scWant ? t('SHORTCUT: ON') : t('SHORTCUT: OFF');
+          pn.scBtn.innerHTML = t('S-CUT') + '<br>' + (c.scWant ? t('ON') : t('OFF'));
         }
         if (pn.turboBtn) {
           var dots = '';
@@ -10049,7 +10083,7 @@ RCM.RaceView = (function () {
         var ev = race.events[evSeen++];
         if (silent) continue;
         ticker.textContent = ev.text;
-        ticker.className = 'race-ticker t-' + ev.type + (ev.mine ? ' mine' : '');
+        ticker.className = 'race-ticker' + (drive ? ' drive-ticker' : '') + ' t-' + ev.type + (ev.mine ? ' mine' : '');
         if (ev.type === 'bad') bump(ev.mine ? 10 : 4);
         else if (ev.type === 'contact') bump(ev.mine ? 5 : 2);
         else if (ev.type === 'mistake' && ev.mine) bump(3);
@@ -10211,6 +10245,7 @@ RCM.RaceView = (function () {
     var lowFx = false;
     var cssW = 375, cssH = 274, dpr = 1, rdpr = 1, cw = 1, ch = 1, zoom = 4, tiltNow = false, anchorX = 0, anchorY = 0;
     var VIEW_UNITS = 98;          // world units across the view in top-down mode
+    var DRIVE_UNITS = 62;         // drive mode: closer camera, the own car stays a decent size
     var TILT_DEG = 52;
     var proj = null, camM = null, cars3d = null, nightA = 0;
     // Body height of each vehicle as a share of its width (for the 3D view).
@@ -10279,17 +10314,17 @@ RCM.RaceView = (function () {
     }
     var lightCv = SP.makeCanvas(2, 2), lg = lightCv.getContext('2d');
     var vignette = null;
-    var mini = null, miniSize = 0;
+    var mini = null, miniSize = 0, ovBg = null;
 
+    var lastCssW = 0, lastCssH = 0;
     function layout() {
+      // The track view takes whatever height the other bars leave (flex), never less than a minimum.
       cssW = cwrap.clientWidth || 375;
-      cssH = drive ? Math.max(260, (wrap.clientHeight || window.innerHeight) - top.offsetHeight - (radarEl ? radarEl.offsetHeight : 0) - photoBar.offsetHeight) : Math.round(cssW * 164 / 224);
-      // Photo mode: the picture gets the whole screen above the photo toolbar.
-      if (photo && !drive) cssH = Math.max(cssH, (wrap.clientHeight || window.innerHeight) - photoBar.offsetHeight - 4);
-      cwrap.style.height = cssH + 'px';
+      cssH = cwrap.clientHeight || Math.round(cssW * 164 / 224);
+      lastCssW = cssW; lastCssH = cssH;
       dpr = Math.min(3, window.devicePixelRatio || 1);
       tiltNow = (tiltOn || !!drive) && !overview;
-      zoom = Math.max(2.5, Math.min(7, cssW / VIEW_UNITS));
+      zoom = Math.max(2.5, Math.min(drive ? 9 : 7, cssW / (drive ? DRIVE_UNITS : VIEW_UNITS)));
       var st = canvas.style;
       if (!tiltNow) {
         rdpr = lowFx ? Math.min(dpr, 2) : dpr;
@@ -10311,7 +10346,7 @@ RCM.RaceView = (function () {
         st.transformOrigin = '50% 100%';
         st.transform = 'perspective(' + P + 'px) rotateX(' + TILT_DEG + 'deg)';
         proj = { left: (cssW - Wc) / 2, top: cssH - Hc, cw: Wc, ch: Hc, P: P, cs: cs, sn: sn };
-        anchorX = cw / 2; anchorY = ch - Hc * (drive ? 0.4 : 0.3);
+        anchorX = cw / 2; anchorY = ch - Hc * (drive ? 0.36 : 0.3);
         zoom *= 1.08;
       }
       canvas.width = Math.max(1, Math.round(cw * rdpr)); canvas.height = Math.max(1, Math.round(ch * rdpr));
@@ -10599,6 +10634,14 @@ RCM.RaceView = (function () {
           g.globalAlpha = c === focus ? 0.65 : 0.35;
           var gl2 = glowSprite('#ffffff'), rad = spr.len * 0.85;
           g.drawImage(gl2, c._p.x - rad, c._p.y - rad, rad * 2, rad * 2);
+        }
+        if (c === drive) {
+          // Driven car: pulsing ring and glow in the team colour on the ground.
+          var pu = 0.5 + Math.sin(race.time * 5) * 0.5, gl3 = glowSprite(c.e.color), rr = spr.len * (0.8 + pu * 0.06);
+          g.globalAlpha = 0.75; g.drawImage(gl3, c._p.x - rr * 1.5, c._p.y - rr * 1.5, rr * 3, rr * 3);
+          g.globalAlpha = 0.6 + pu * 0.3; g.strokeStyle = c.e.color; g.lineWidth = 0.7;
+          g.beginPath(); g.arc(c._p.x, c._p.y, rr, 0, Math.PI * 2); g.stroke();
+          g.strokeStyle = '#ffffff'; g.lineWidth = 0.22; g.beginPath(); g.arc(c._p.x, c._p.y, rr * 1.02, 0, Math.PI * 2); g.stroke();
         }
       });
       g.globalAlpha = 1;
@@ -10911,21 +10954,11 @@ RCM.RaceView = (function () {
         hg.globalCompositeOperation = 'source-over';
       }
       hg.drawImage(vignette, 0, 0);
-      // Drive mode: wind rushing past while in a slipstream or slingshot.
-      if (drive && (drive.status === 'run') && ((drive.draft || 0) > 0.2 || drive.slingT > 0)) {
-        var wa = drive.slingT > 0 ? 0.55 : Math.min(0.45, (drive.draft - 0.2) * 0.6);
-        var wn = drive.slingT > 0 ? 26 : 16, wt = performance.now() / 1000;
-        hg.strokeStyle = drive.slingT > 0 ? 'rgba(255,220,140,' + wa + ')' : 'rgba(200,230,255,' + wa + ')';
-        hg.lineWidth = 2 * d; hg.lineCap = 'round';
-        hg.beginPath();
-        for (var wi = 0; wi < wn; wi++) {
-          var side = wi % 2 ? 1 : -1, fr = ((wi * 0.37 + wt * (1.6 + (wi % 5) * 0.25)) % 1);
-          var wx = hw2 / 2 + side * hw2 * (0.2 + 0.3 * ((wi * 0.618) % 1)) * (0.6 + fr * 0.8);
-          var wy = hh * (0.2 + fr * 0.75), wl = hh * (0.05 + fr * 0.09);
-          hg.moveTo(wx, wy); hg.lineTo(wx + side * wl * 0.12, wy + wl);
-        }
-        hg.stroke();
-      }
+      // Drive mode: own-car marker (arrow + name tag) above the car.
+      if (drive && drive.status !== 'dnf' && drive._p && proj && camM && tiltNow) drawMarker(d);
+      // Drive mode: speed lines at the screen edge. None at low speed, subtle when fast for the class,
+      // stronger with a slipstream, strong only for slingshot / turbo / boost.
+      if (drive && drive.status === 'run') drawSpeedLines(hw2, hh, d);
       // Rain.
       var raining = wet > 0.05 || (race.weather && race.weather.type === 'rain' && race.time > race.weather.at * race.seconds);
       if (raining) {
@@ -10970,11 +11003,74 @@ RCM.RaceView = (function () {
       hg.globalAlpha = 1;
     }
 
+    function drawMarker(d) {
+      var c = drive, spr = sprite(c), pp = c._p, ang = c._ang || 0;
+      project(pp.x, pp.y, pA);
+      project(pp.x + Math.cos(ang) * spr.len, pp.y + Math.sin(ang) * spr.len, pB);
+      var sz = Math.sqrt((pB.x - pA.x) * (pB.x - pA.x) + (pB.y - pA.y) * (pB.y - pA.y));
+      var up = Math.max(18, Math.min(56, sz * 0.6 + 8)) + (c._h || 0) * sz;
+      var bob = Math.sin(race.time * 6) * 2.5;
+      var x = U.clamp(pA.x, 26, cssW - 26), y = pA.y - up + bob;
+      var label = t('YOU');
+      hg.save();
+      hg.setTransform(d, 0, 0, d, 0, 0);
+      hg.font = 'bold 12px system-ui, -apple-system, Roboto, Arial, sans-serif';
+      var tw = hg.measureText(label).width + 14, th2 = 18;
+      // Arrow pointing down at the car.
+      hg.fillStyle = c.e.color; hg.strokeStyle = '#ffffff'; hg.lineWidth = 2; hg.lineJoin = 'round';
+      hg.beginPath(); hg.moveTo(x, y); hg.lineTo(x - 8, y - 10); hg.lineTo(x + 8, y - 10); hg.closePath(); hg.stroke(); hg.fill();
+      // Name tag.
+      hg.beginPath();
+      if (hg.roundRect) hg.roundRect(x - tw / 2, y - 10 - th2, tw, th2, 6); else hg.rect(x - tw / 2, y - 10 - th2, tw, th2);
+      hg.fill(); hg.stroke();
+      hg.fillStyle = '#ffffff'; hg.textAlign = 'center'; hg.textBaseline = 'middle';
+      hg.shadowColor = 'rgba(0,0,0,0.85)'; hg.shadowBlur = 3;
+      hg.fillText(label, x, y - 10 - th2 / 2 + 1);
+      hg.restore();
+    }
+    function drawSpeedLines(hw2, hh, d) {
+      var vr = U.clamp(drive.v / race.K, 0, 1.3);
+      var ki = Math.max(0, D.CLASSES.indexOf(cls));
+      var top = cls.kmh ? cls.kmh[1] : 100;
+      var clsF = 0.3 + 0.7 * Math.min(1, top / 260);          // slow classes (soapbox ...) get hardly any
+      var base = U.clamp((vr - 0.72) / 0.35, 0, 1) * clsF * 0.3;
+      var dr = Math.max(0, (drive.draft || 0) - 0.25);
+      var strong = drive.slingT > 0 || drive.turboT > 0 || drive.boostT > 0;
+      var a = strong ? 0.5 : base + dr * 0.35;
+      if (a < 0.04) return;
+      var n = strong ? 22 : Math.round(6 + a * 20), wt = performance.now() / 1000;
+      var cx = hw2 / 2, cy = hh * 0.42, rx = hw2 * 0.62, ry = hh * 0.55;
+      hg.save();
+      hg.strokeStyle = drive.slingT > 0 ? 'rgba(255,220,140,' + a + ')' : dr > 0 && !strong ? 'rgba(170,215,255,' + a + ')' : 'rgba(255,255,255,' + a + ')';
+      hg.lineWidth = (strong ? 2 : 1.4) * d; hg.lineCap = 'round';
+      hg.beginPath();
+      for (var wi = 0; wi < n; wi++) {
+        // Radial streaks around the screen edge (keep the centre and the car clear).
+        var side = wi % 2 ? 1 : -1, ang = side > 0 ? -0.9 + ((wi * 0.618) % 1) * 1.8 : Math.PI - 0.9 + ((wi * 0.618) % 1) * 1.8;
+        var fr = (wi * 0.37 + wt * (1.1 + (wi % 5) * 0.2)) % 1;
+        var r0 = 0.62 + fr * 0.5, r1 = r0 + 0.05 + a * 0.14;
+        hg.moveTo((cx + Math.cos(ang) * rx * r0) * d, (cy + Math.sin(ang) * ry * r0) * d);
+        hg.lineTo((cx + Math.cos(ang) * rx * r1) * d, (cy + Math.sin(ang) * ry * r1) * d);
+      }
+      hg.stroke();
+      hg.restore();
+      void ki;
+    }
+
     function renderOverview(W, Hh) {
-      var ov = world.overview();
       var sc = Math.min(W / track.w, Hh / track.h) * 0.96;
       var ox = (W - track.w * sc) / 2, oy = (Hh - track.h * sc) / 2;
-      g.drawImage(ov, ox, oy, track.w * sc, track.h * sc);
+      // Background: the world itself, drawn over the whole canvas, so there are no empty bands around the map.
+      var okey = W + 'x' + Hh + ':' + sc.toFixed(3) + ':' + world.version();
+      if (!ovBg || ovBg.key !== okey) {
+        ovBg = SP.makeCanvas(W, Hh); ovBg.key = okey;
+        world.draw(ovBg.getContext('2d'), sc, -ox / sc, -oy / sc, W, Hh);
+        var vg2 = ovBg.getContext('2d'); vg2.setTransform(1, 0, 0, 1, 0, 0);
+        var og = vg2.createRadialGradient(W / 2, Hh / 2, Math.min(W, Hh) * 0.35, W / 2, Hh / 2, Math.max(W, Hh) * 0.75);
+        og.addColorStop(0, 'rgba(0,0,0,0)'); og.addColorStop(1, 'rgba(0,0,0,0.4)');
+        vg2.fillStyle = og; vg2.fillRect(0, 0, W, Hh);
+      }
+      g.drawImage(ovBg, 0, 0);
       var order = race.cars.slice().sort(function (a, b) { return (a.status === 'dnf' ? 0 : 1) - (b.status === 'dnf' ? 0 : 1); });
       order.forEach(function (c) {
         var p = carPos(c, c._p || (c._p = {}));
@@ -10989,9 +11085,18 @@ RCM.RaceView = (function () {
     function updateBoard() {
       var leader = race.order[0];
       var lapT = race.seconds / race.laps;
+      // Short board: the top 3 plus every own car with the car directly ahead of it.
+      var shown = null;
+      if (boardMode === 0) {
+        shown = {};
+        race.order.forEach(function (c, i) {
+          if (i < 3 || c.e.isPlayer || (race.order[i + 1] && race.order[i + 1].e.isPlayer)) shown[c.id] = true;
+        });
+      }
       race.order.forEach(function (c, i) {
         var r = rows[c.id];
         r.el.style.order = i;
+        r.el.style.display = shown && !shown[c.id] ? 'none' : '';
         r.pos.textContent = c.status === 'dnf' ? '--' : (i + 1);
         var gap = '';
         if (c.status === 'dnf') gap = t('DNF');
@@ -11318,8 +11423,15 @@ RCM.RaceView = (function () {
     var resizeT = 0;
     function onResize() { clearTimeout(resizeT); resizeT = setTimeout(function () { if (alive) layout(); }, 120); }
     window.addEventListener('resize', onResize);
-    camLabel();
+    camLabel(); boardLabel();
     layout();
+    if (window.ResizeObserver) {
+      var roT = 0;
+      new ResizeObserver(function () {
+        if (!alive || (cwrap.clientWidth === lastCssW && cwrap.clientHeight === lastCssH)) return;
+        cancelAnimationFrame(roT); roT = requestAnimationFrame(function () { if (alive) layout(); });
+      }).observe(cwrap);
+    }
     updateBoard();
     raf = requestAnimationFrame(frame);
     // Profiling helper: render n frames synchronously (advancing the race) and

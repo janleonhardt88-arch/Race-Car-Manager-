@@ -659,7 +659,7 @@ RCM.I18N = (function () {
     'LAP {0}/{1}': 'RUNDE {0}/{1}',
     'FINISH': 'ZIEL',
     'MAP': 'KARTE', 'CAM': 'KAMERA', 'CAM 3D': 'KAM 3D', 'CAM 2D': 'KAM 2D',
-    'SKIP?': 'SPRUNG?',
+    'SKIP?': 'SPRUNG?', 'YOU': 'DU', 'S-CUT': 'ABK.', 'ALL': 'ALLE', 'TOP': 'TOP', 'Leaderboard': 'Rangliste',
     'Tap SKIP? again to jump to the finish. Your drivers keep their current orders.': 'Tippe nochmal auf SPRUNG?, um zum Ziel zu springen. Deine Fahrer behalten ihre Befehle.',
     'Drivers, start your engines!': 'Fahrer, startet eure Motoren!',
     'LIGHTS OUT AND AWAY WE GO!': 'LICHTER AUS UND LOS GEHT\'S!',

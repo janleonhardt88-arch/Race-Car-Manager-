@@ -131,10 +131,28 @@ RCM.RaceView = (function () {
     cwrap.appendChild(promptEl);
 
     var ticker = el('div', 'race-ticker', t('Drivers, start your engines!'));
+    var tickRow = el('div', 'race-tickrow');
+    tickRow.appendChild(ticker);
     var board = el('div', 'race-board');
     var controls = el('div', 'race-controls');
+    // Leaderboard view: 0 = short (top 3 + own cars with the car ahead), 1 = all, 2 = hidden (focus view).
+    var boardMode = 0;
+    try { boardMode = Math.max(0, Math.min(2, +localStorage.getItem('rcm_board') || 0)); } catch (e) { /* ignore */ }
+    var boardBtn = el('button', 'race-board-btn', '');
+    boardBtn.setAttribute('aria-label', t('Leaderboard'));
+    function boardLabel() {
+      boardBtn.innerHTML = '<span class="bb-i">&#9776;</span><span>' + (boardMode === 0 ? t('TOP') : boardMode === 1 ? t('ALL') : t('OFF')) + '</span>';
+      board.style.display = boardMode === 2 ? 'none' : '';
+      board.classList.toggle('full', boardMode === 1);
+    }
+    boardBtn.onclick = function () {
+      A.sfx('click'); boardMode = (boardMode + 1) % 3;
+      try { localStorage.setItem('rcm_board', String(boardMode)); } catch (e) { /* ignore */ }
+      boardLabel(); updateBoard();
+    };
+    tickRow.appendChild(boardBtn);
 
-    wrap.appendChild(top); if (radarEl) wrap.appendChild(radarEl); wrap.appendChild(cwrap); wrap.appendChild(ticker); wrap.appendChild(board); wrap.appendChild(controls);
+    wrap.appendChild(top); if (radarEl) wrap.appendChild(radarEl); wrap.appendChild(cwrap); wrap.appendChild(tickRow); wrap.appendChild(board); wrap.appendChild(controls);
     root.appendChild(wrap);
 
     // ---------- drive mode controls ----------
@@ -142,7 +160,8 @@ RCM.RaceView = (function () {
     function driveRunning() { return drive && (drive.status === 'run' || drive.status === 'pit'); }
     if (drive) {
       wrap.classList.add('drive');
-      cwrap.appendChild(ticker); ticker.classList.add('drive-ticker');
+      cwrap.appendChild(ticker); ticker.classList.add('drive-ticker'); tickRow.style.display = 'none';
+      cwrap.appendChild(el('div', 'drive-minimap', ''));
       viewBtn.style.display = 'none'; camBtn.style.display = 'none';
       dHud = el('div', 'drive-hud', '<div class="dh-pos"></div><div class="dh-lap"></div><div class="dh-spd"></div><div class="dh-draft"><span class="dd-l"></span><span class="dd-bar"><i></i></span></div>');
       var dSling = el('div', 'drive-sling', t('SLINGSHOT!')); cwrap.appendChild(dSling);
@@ -457,6 +476,8 @@ RCM.RaceView = (function () {
       p.style.borderColor = c.e.color;
       var head = el('div', 'ctrl-head');
       head.innerHTML = '<span class="ctrl-name">' + c.e.name + '</span><span class="ctrl-pos"></span><span class="ctrl-stat"></span>';
+      var bars = el('div', 'ctrl-bars');
+      head.appendChild(bars);
       head.onclick = function () { focus = c; };
       p.appendChild(head);
       var btnRow = el('div', 'ctrl-btns');
@@ -511,10 +532,8 @@ RCM.RaceView = (function () {
         // Live toggle: take the rough shortcut on the next laps (or not).
         scBtn = el('button', 'btn-sc', '');
         scBtn.onclick = function () { A.sfx('click'); race.command(c.id, 'shortcut', !c.scWant); syncPanel(); };
-        p.appendChild(scBtn);
+        btnRow.appendChild(scBtn);
       }
-      var bars = el('div', 'ctrl-bars');
-      p.appendChild(bars);
       controls.appendChild(p);
       return { car: c, el: p, modes: modes, pitBtn: pitBtn, scBtn: scBtn, boostBtn: boostBtn, turboBtn: turboBtn, pitWas: false, head: head, bars: bars };
     });
@@ -531,7 +550,7 @@ RCM.RaceView = (function () {
         }
         if (pn.scBtn) {
           pn.scBtn.classList.toggle('on', !!c.scWant);
-          pn.scBtn.textContent = c.scWant ? t('SHORTCUT: ON') : t('SHORTCUT: OFF');
+          pn.scBtn.innerHTML = t('S-CUT') + '<br>' + (c.scWant ? t('ON') : t('OFF'));
         }
         if (pn.turboBtn) {
           var dots = '';
@@ -591,7 +610,7 @@ RCM.RaceView = (function () {
         var ev = race.events[evSeen++];
         if (silent) continue;
         ticker.textContent = ev.text;
-        ticker.className = 'race-ticker t-' + ev.type + (ev.mine ? ' mine' : '');
+        ticker.className = 'race-ticker' + (drive ? ' drive-ticker' : '') + ' t-' + ev.type + (ev.mine ? ' mine' : '');
         if (ev.type === 'bad') bump(ev.mine ? 10 : 4);
         else if (ev.type === 'contact') bump(ev.mine ? 5 : 2);
         else if (ev.type === 'mistake' && ev.mine) bump(3);
@@ -753,6 +772,7 @@ RCM.RaceView = (function () {
     var lowFx = false;
     var cssW = 375, cssH = 274, dpr = 1, rdpr = 1, cw = 1, ch = 1, zoom = 4, tiltNow = false, anchorX = 0, anchorY = 0;
     var VIEW_UNITS = 98;          // world units across the view in top-down mode
+    var DRIVE_UNITS = 62;         // drive mode: closer camera, the own car stays a decent size
     var TILT_DEG = 52;
     var proj = null, camM = null, cars3d = null, nightA = 0;
     // Body height of each vehicle as a share of its width (for the 3D view).
@@ -821,17 +841,17 @@ RCM.RaceView = (function () {
     }
     var lightCv = SP.makeCanvas(2, 2), lg = lightCv.getContext('2d');
     var vignette = null;
-    var mini = null, miniSize = 0;
+    var mini = null, miniSize = 0, ovBg = null;
 
+    var lastCssW = 0, lastCssH = 0;
     function layout() {
+      // The track view takes whatever height the other bars leave (flex), never less than a minimum.
       cssW = cwrap.clientWidth || 375;
-      cssH = drive ? Math.max(260, (wrap.clientHeight || window.innerHeight) - top.offsetHeight - (radarEl ? radarEl.offsetHeight : 0) - photoBar.offsetHeight) : Math.round(cssW * 164 / 224);
-      // Photo mode: the picture gets the whole screen above the photo toolbar.
-      if (photo && !drive) cssH = Math.max(cssH, (wrap.clientHeight || window.innerHeight) - photoBar.offsetHeight - 4);
-      cwrap.style.height = cssH + 'px';
+      cssH = cwrap.clientHeight || Math.round(cssW * 164 / 224);
+      lastCssW = cssW; lastCssH = cssH;
       dpr = Math.min(3, window.devicePixelRatio || 1);
       tiltNow = (tiltOn || !!drive) && !overview;
-      zoom = Math.max(2.5, Math.min(7, cssW / VIEW_UNITS));
+      zoom = Math.max(2.5, Math.min(drive ? 9 : 7, cssW / (drive ? DRIVE_UNITS : VIEW_UNITS)));
       var st = canvas.style;
       if (!tiltNow) {
         rdpr = lowFx ? Math.min(dpr, 2) : dpr;
@@ -853,7 +873,7 @@ RCM.RaceView = (function () {
         st.transformOrigin = '50% 100%';
         st.transform = 'perspective(' + P + 'px) rotateX(' + TILT_DEG + 'deg)';
         proj = { left: (cssW - Wc) / 2, top: cssH - Hc, cw: Wc, ch: Hc, P: P, cs: cs, sn: sn };
-        anchorX = cw / 2; anchorY = ch - Hc * (drive ? 0.4 : 0.3);
+        anchorX = cw / 2; anchorY = ch - Hc * (drive ? 0.36 : 0.3);
         zoom *= 1.08;
       }
       canvas.width = Math.max(1, Math.round(cw * rdpr)); canvas.height = Math.max(1, Math.round(ch * rdpr));
@@ -1141,6 +1161,14 @@ RCM.RaceView = (function () {
           g.globalAlpha = c === focus ? 0.65 : 0.35;
           var gl2 = glowSprite('#ffffff'), rad = spr.len * 0.85;
           g.drawImage(gl2, c._p.x - rad, c._p.y - rad, rad * 2, rad * 2);
+        }
+        if (c === drive) {
+          // Driven car: pulsing ring and glow in the team colour on the ground.
+          var pu = 0.5 + Math.sin(race.time * 5) * 0.5, gl3 = glowSprite(c.e.color), rr = spr.len * (0.8 + pu * 0.06);
+          g.globalAlpha = 0.75; g.drawImage(gl3, c._p.x - rr * 1.5, c._p.y - rr * 1.5, rr * 3, rr * 3);
+          g.globalAlpha = 0.6 + pu * 0.3; g.strokeStyle = c.e.color; g.lineWidth = 0.7;
+          g.beginPath(); g.arc(c._p.x, c._p.y, rr, 0, Math.PI * 2); g.stroke();
+          g.strokeStyle = '#ffffff'; g.lineWidth = 0.22; g.beginPath(); g.arc(c._p.x, c._p.y, rr * 1.02, 0, Math.PI * 2); g.stroke();
         }
       });
       g.globalAlpha = 1;
@@ -1453,21 +1481,11 @@ RCM.RaceView = (function () {
         hg.globalCompositeOperation = 'source-over';
       }
       hg.drawImage(vignette, 0, 0);
-      // Drive mode: wind rushing past while in a slipstream or slingshot.
-      if (drive && (drive.status === 'run') && ((drive.draft || 0) > 0.2 || drive.slingT > 0)) {
-        var wa = drive.slingT > 0 ? 0.55 : Math.min(0.45, (drive.draft - 0.2) * 0.6);
-        var wn = drive.slingT > 0 ? 26 : 16, wt = performance.now() / 1000;
-        hg.strokeStyle = drive.slingT > 0 ? 'rgba(255,220,140,' + wa + ')' : 'rgba(200,230,255,' + wa + ')';
-        hg.lineWidth = 2 * d; hg.lineCap = 'round';
-        hg.beginPath();
-        for (var wi = 0; wi < wn; wi++) {
-          var side = wi % 2 ? 1 : -1, fr = ((wi * 0.37 + wt * (1.6 + (wi % 5) * 0.25)) % 1);
-          var wx = hw2 / 2 + side * hw2 * (0.2 + 0.3 * ((wi * 0.618) % 1)) * (0.6 + fr * 0.8);
-          var wy = hh * (0.2 + fr * 0.75), wl = hh * (0.05 + fr * 0.09);
-          hg.moveTo(wx, wy); hg.lineTo(wx + side * wl * 0.12, wy + wl);
-        }
-        hg.stroke();
-      }
+      // Drive mode: own-car marker (arrow + name tag) above the car.
+      if (drive && drive.status !== 'dnf' && drive._p && proj && camM && tiltNow) drawMarker(d);
+      // Drive mode: speed lines at the screen edge. None at low speed, subtle when fast for the class,
+      // stronger with a slipstream, strong only for slingshot / turbo / boost.
+      if (drive && drive.status === 'run') drawSpeedLines(hw2, hh, d);
       // Rain.
       var raining = wet > 0.05 || (race.weather && race.weather.type === 'rain' && race.time > race.weather.at * race.seconds);
       if (raining) {
@@ -1512,11 +1530,74 @@ RCM.RaceView = (function () {
       hg.globalAlpha = 1;
     }
 
+    function drawMarker(d) {
+      var c = drive, spr = sprite(c), pp = c._p, ang = c._ang || 0;
+      project(pp.x, pp.y, pA);
+      project(pp.x + Math.cos(ang) * spr.len, pp.y + Math.sin(ang) * spr.len, pB);
+      var sz = Math.sqrt((pB.x - pA.x) * (pB.x - pA.x) + (pB.y - pA.y) * (pB.y - pA.y));
+      var up = Math.max(18, Math.min(56, sz * 0.6 + 8)) + (c._h || 0) * sz;
+      var bob = Math.sin(race.time * 6) * 2.5;
+      var x = U.clamp(pA.x, 26, cssW - 26), y = pA.y - up + bob;
+      var label = t('YOU');
+      hg.save();
+      hg.setTransform(d, 0, 0, d, 0, 0);
+      hg.font = 'bold 12px system-ui, -apple-system, Roboto, Arial, sans-serif';
+      var tw = hg.measureText(label).width + 14, th2 = 18;
+      // Arrow pointing down at the car.
+      hg.fillStyle = c.e.color; hg.strokeStyle = '#ffffff'; hg.lineWidth = 2; hg.lineJoin = 'round';
+      hg.beginPath(); hg.moveTo(x, y); hg.lineTo(x - 8, y - 10); hg.lineTo(x + 8, y - 10); hg.closePath(); hg.stroke(); hg.fill();
+      // Name tag.
+      hg.beginPath();
+      if (hg.roundRect) hg.roundRect(x - tw / 2, y - 10 - th2, tw, th2, 6); else hg.rect(x - tw / 2, y - 10 - th2, tw, th2);
+      hg.fill(); hg.stroke();
+      hg.fillStyle = '#ffffff'; hg.textAlign = 'center'; hg.textBaseline = 'middle';
+      hg.shadowColor = 'rgba(0,0,0,0.85)'; hg.shadowBlur = 3;
+      hg.fillText(label, x, y - 10 - th2 / 2 + 1);
+      hg.restore();
+    }
+    function drawSpeedLines(hw2, hh, d) {
+      var vr = U.clamp(drive.v / race.K, 0, 1.3);
+      var ki = Math.max(0, D.CLASSES.indexOf(cls));
+      var top = cls.kmh ? cls.kmh[1] : 100;
+      var clsF = 0.3 + 0.7 * Math.min(1, top / 260);          // slow classes (soapbox ...) get hardly any
+      var base = U.clamp((vr - 0.72) / 0.35, 0, 1) * clsF * 0.3;
+      var dr = Math.max(0, (drive.draft || 0) - 0.25);
+      var strong = drive.slingT > 0 || drive.turboT > 0 || drive.boostT > 0;
+      var a = strong ? 0.5 : base + dr * 0.35;
+      if (a < 0.04) return;
+      var n = strong ? 22 : Math.round(6 + a * 20), wt = performance.now() / 1000;
+      var cx = hw2 / 2, cy = hh * 0.42, rx = hw2 * 0.62, ry = hh * 0.55;
+      hg.save();
+      hg.strokeStyle = drive.slingT > 0 ? 'rgba(255,220,140,' + a + ')' : dr > 0 && !strong ? 'rgba(170,215,255,' + a + ')' : 'rgba(255,255,255,' + a + ')';
+      hg.lineWidth = (strong ? 2 : 1.4) * d; hg.lineCap = 'round';
+      hg.beginPath();
+      for (var wi = 0; wi < n; wi++) {
+        // Radial streaks around the screen edge (keep the centre and the car clear).
+        var side = wi % 2 ? 1 : -1, ang = side > 0 ? -0.9 + ((wi * 0.618) % 1) * 1.8 : Math.PI - 0.9 + ((wi * 0.618) % 1) * 1.8;
+        var fr = (wi * 0.37 + wt * (1.1 + (wi % 5) * 0.2)) % 1;
+        var r0 = 0.62 + fr * 0.5, r1 = r0 + 0.05 + a * 0.14;
+        hg.moveTo((cx + Math.cos(ang) * rx * r0) * d, (cy + Math.sin(ang) * ry * r0) * d);
+        hg.lineTo((cx + Math.cos(ang) * rx * r1) * d, (cy + Math.sin(ang) * ry * r1) * d);
+      }
+      hg.stroke();
+      hg.restore();
+      void ki;
+    }
+
     function renderOverview(W, Hh) {
-      var ov = world.overview();
       var sc = Math.min(W / track.w, Hh / track.h) * 0.96;
       var ox = (W - track.w * sc) / 2, oy = (Hh - track.h * sc) / 2;
-      g.drawImage(ov, ox, oy, track.w * sc, track.h * sc);
+      // Background: the world itself, drawn over the whole canvas, so there are no empty bands around the map.
+      var okey = W + 'x' + Hh + ':' + sc.toFixed(3) + ':' + world.version();
+      if (!ovBg || ovBg.key !== okey) {
+        ovBg = SP.makeCanvas(W, Hh); ovBg.key = okey;
+        world.draw(ovBg.getContext('2d'), sc, -ox / sc, -oy / sc, W, Hh);
+        var vg2 = ovBg.getContext('2d'); vg2.setTransform(1, 0, 0, 1, 0, 0);
+        var og = vg2.createRadialGradient(W / 2, Hh / 2, Math.min(W, Hh) * 0.35, W / 2, Hh / 2, Math.max(W, Hh) * 0.75);
+        og.addColorStop(0, 'rgba(0,0,0,0)'); og.addColorStop(1, 'rgba(0,0,0,0.4)');
+        vg2.fillStyle = og; vg2.fillRect(0, 0, W, Hh);
+      }
+      g.drawImage(ovBg, 0, 0);
       var order = race.cars.slice().sort(function (a, b) { return (a.status === 'dnf' ? 0 : 1) - (b.status === 'dnf' ? 0 : 1); });
       order.forEach(function (c) {
         var p = carPos(c, c._p || (c._p = {}));
@@ -1531,9 +1612,18 @@ RCM.RaceView = (function () {
     function updateBoard() {
       var leader = race.order[0];
       var lapT = race.seconds / race.laps;
+      // Short board: the top 3 plus every own car with the car directly ahead of it.
+      var shown = null;
+      if (boardMode === 0) {
+        shown = {};
+        race.order.forEach(function (c, i) {
+          if (i < 3 || c.e.isPlayer || (race.order[i + 1] && race.order[i + 1].e.isPlayer)) shown[c.id] = true;
+        });
+      }
       race.order.forEach(function (c, i) {
         var r = rows[c.id];
         r.el.style.order = i;
+        r.el.style.display = shown && !shown[c.id] ? 'none' : '';
         r.pos.textContent = c.status === 'dnf' ? '--' : (i + 1);
         var gap = '';
         if (c.status === 'dnf') gap = t('DNF');
@@ -1860,8 +1950,15 @@ RCM.RaceView = (function () {
     var resizeT = 0;
     function onResize() { clearTimeout(resizeT); resizeT = setTimeout(function () { if (alive) layout(); }, 120); }
     window.addEventListener('resize', onResize);
-    camLabel();
+    camLabel(); boardLabel();
     layout();
+    if (window.ResizeObserver) {
+      var roT = 0;
+      new ResizeObserver(function () {
+        if (!alive || (cwrap.clientWidth === lastCssW && cwrap.clientHeight === lastCssH)) return;
+        cancelAnimationFrame(roT); roT = requestAnimationFrame(function () { if (alive) layout(); });
+      }).observe(cwrap);
+    }
     updateBoard();
     raf = requestAnimationFrame(frame);
     // Profiling helper: render n frames synchronously (advancing the race) and
