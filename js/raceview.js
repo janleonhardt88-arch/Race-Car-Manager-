@@ -800,44 +800,332 @@ RCM.RaceView = (function () {
       return cv;
     }
     var pA = {}, pB = {}, pC = {};
-    // Cars as solid bodies on the HUD layer: stacked darker walls, painted roof on top.
-    function drawCars3D(list) {
-      if (!proj || !camM) return;
-      var d = dpr;
-      var items = list.map(function (c) { project(c._p.x, c._p.y, pA); return { c: c, x: pA.x, y: pA.y }; });
-      items.sort(function (a, b) { return a.y - b.y; });
-      var fogY = cssH * 0.3;
-      items.forEach(function (it) {
-        var c = it.c, spr = sprite(c), ang = c._ang;
-        var ca = Math.cos(ang), sa = Math.sin(ang);
-        project(c._p.x + ca, c._p.y + sa, pB); project(c._p.x - sa, c._p.y + ca, pC);
-        var fx = pB.x - it.x, fy = pB.y - it.y, sx = pC.x - it.x, sy = pC.y - it.y;
-        var k = Math.sqrt(Math.abs(fx * sy - fy * sx) / proj.cs);
-        var hpx = spr.wid * (BODY_H[cls.vehicle] || 0.4) * k * proj.sn;
-        var lift = hover ? (1.2 + Math.sin(race.time * 5 + c.idx) * 0.35) * k * proj.sn : 0;
-        if (c._h) lift += c._h * spr.wid * 2.4 * k * proj.sn;
-        var layers = c.ghost ? 0 : Math.max(2, Math.min(lowFx ? 14 : 30, Math.round(hpx * d / 0.6)));
-        var alpha = c.ghost ? 0.42 : c.status === 'dnf' ? 0.6 : 1;
-        if (it.y < fogY) alpha *= U.clamp(it.y / fogY, 0.15, 1);
-        hg.globalAlpha = alpha;
-        hg.imageSmoothingEnabled = true;
-        // Walls: darker at the bottom, lighter towards the roof edge.
+    // ---------- 3D scene (tilted camera) ----------
+    // Everything that stands up from the ground is drawn on the HUD layer through
+    // project(): upright scenery, tunnel walls/roofs/portals, jump ramps, rain spray
+    // and the cars, sorted far to near. The sky and the horizon fog go underneath.
+    var SCN = { sky: 0, bill: 0, cars: 0, marker: 0 };
+    race._scene = SCN; // test hook
+    var sceneCv = SP.makeCanvas(2, 2), sceneG = sceneCv.getContext('2d'), sg = sceneG;
+    function st(a, b, c, e, f, h) { var D = dpr; sg.setTransform(a * D, b * D, c * D, e * D, f * D, h * D); }
+    // Ground point -> screen (css px) plus the local scale (css px per world unit) and canvas row.
+    function gp(x, y, out) {
+      var m = camM, pr = proj;
+      var u = (m.cr * x - m.sr * y + m.e) / rdpr, v = (m.sr * x + m.cr * y + m.f) / rdpr;
+      var Y = v - pr.ch, kk = pr.P / (pr.P - Y * pr.sn);
+      out.x = pr.left + pr.cw / 2 + (u - pr.cw / 2) * kk; out.y = pr.top + pr.ch + Y * pr.cs * kk;
+      out.k = m.unit * kk; out.u = u; out.v = v;
+      return out;
+    }
+    function horizonY() { var pr = proj, kk = pr.P / (pr.P + pr.ch * pr.sn); return pr.top + pr.ch - pr.ch * pr.cs * kk; }
+    // Far objects fade in from the horizon fog.
+    function fogA(v) { return U.clamp(v / (proj.ch * 0.14), 0, 1); }
+    // Scenery right in front of the camera fades out instead of filling the view.
+    function nearA(sy) { return U.clamp((cssH * 1.0 - sy) / (cssH * 0.16), 0, 1); }
+    // Image standing on the ground line A -> B (world), height hW world units, in slices
+    // so the near end is taller than the far end.
+    var qA = {}, qB = {};
+    function drawPanel(img, ax, ay, bx, by, hW, slices) {
+      gp(ax, ay, qA); gp(bx, by, qB);
+      var iw = img.width, ih = img.height, n = slices || 1, sn = proj.sn;
+      for (var i = 0; i < n; i++) {
+        var t0 = i / n, t1 = (i + 1) / n;
+        var x0 = qA.x + (qB.x - qA.x) * t0, y0 = qA.y + (qB.y - qA.y) * t0, x1 = qA.x + (qB.x - qA.x) * t1, y1 = qA.y + (qB.y - qA.y) * t1;
+        var k = qA.k + (qB.k - qA.k) * (t0 + t1) / 2, h = hW * k * sn, sw = iw / n;
+        var ox = (x1 - x0) / sw, oy = (y1 - y0) / sw;
+        st(ox, oy, 0, h / ih, x0, y0 - h);
+        sg.drawImage(img, i * sw, 0, sw + (i < n - 1 ? 0.6 : 0), ih, 0, 0, sw + (i < n - 1 ? 0.6 : 0), ih);
+      }
+      st(1, 0, 0, 1, 0, 0);
+    }
+    // Flat quad in screen space from four lifted points.
+    function fillQuad(p0, p1, p2, p3) { sg.beginPath(); sg.moveTo(p0[0], p0[1]); sg.lineTo(p1[0], p1[1]); sg.lineTo(p2[0], p2[1]); sg.lineTo(p3[0], p3[1]); sg.closePath(); sg.fill(); }
+    function lifted(x, y, hW) { gp(x, y, pC); return [pC.x, pC.y - hW * pC.k * proj.sn, pC.k]; }
+    var tintCache = {};
+    function tinted(img, col, a, key) {
+      if (tintCache[key]) return tintCache[key];
+      var cv = SP.makeCanvas(img.width, img.height), cg = cv.getContext('2d');
+      cg.drawImage(img, 0, 0); cg.globalCompositeOperation = 'source-atop'; cg.fillStyle = SP.rgba(col, a); cg.fillRect(0, 0, cv.width, cv.height);
+      tintCache[key] = cv;
+      return cv;
+    }
+    // Sky strip by theme: 0 day, 1 dusk/night, 2 space.
+    var skyIdx = track.theme === 'space' ? 2 : (theme.dark || track.theme === 'neon') ? 1 : 0;
+    function drawSky(d, wet) {
+      var yH = horizonY(), strips = SP.skyStrips(), fogC;
+      if (strips) {
+        var Hs = Math.max(yH + 2, cssH * 0.24), st0 = strips[skyIdx], Ws = st0.width * Hs / st0.height;
+        var O = -cam.rot * cssW / 1.1, i0 = Math.floor(-O / Ws) - 1;
+        var nightMix = skyIdx === 0 && night ? U.clamp(nightA / 0.8, 0, 1) : 0;
+        var layer = function (img, a) {
+          hg.globalAlpha = a;
+          for (var i = i0; O + i * Ws < cssW; i++) {
+            var x = O + i * Ws;
+            if (((i % 2) + 2) % 2) { hg.setTransform(-d, 0, 0, d, (x + Ws) * d, 0); hg.drawImage(img, 0, yH - Hs, Ws + 0.5, Hs); }
+            else { hg.setTransform(d, 0, 0, d, 0, 0); hg.drawImage(img, x, yH - Hs, Ws + 0.5, Hs); }
+          }
+          hg.setTransform(1, 0, 0, 1, 0, 0); hg.globalAlpha = 1;
+        };
+        layer(st0, 1);
+        fogC = st0.fog;
+        if (nightMix > 0.01) {
+          layer(strips[1], nightMix);
+          fogC = fogC.map(function (v, k) { return Math.round(v + (strips[1].fog[k] - v) * nightMix); });
+        }
+      } else {
+        var gs = hg.createLinearGradient(0, 0, 0, yH * d);
+        gs.addColorStop(0, world.sky[0]); gs.addColorStop(1, world.sky[1]);
+        hg.fillStyle = gs; hg.fillRect(0, 0, hud.width, yH * d + 1);
+        var hc = SP.rgba(world.sky[1], 1).match(/\d+/g);
+        fogC = [+hc[0], +hc[1], +hc[2]];
+      }
+      if (wet > 0.05) { hg.fillStyle = 'rgba(70,80,96,' + (0.55 * Math.min(1, wet * 1.3)).toFixed(3) + ')'; hg.fillRect(0, 0, hud.width, yH * d + 1); }
+      // Distance fog over the far ground.
+      var fc = fogC.join(','), fd = Math.max(24, cssH * (glowTheme ? 0.12 : 0.2));
+      var gf = hg.createLinearGradient(0, yH * d - 1, 0, (yH + fd) * d);
+      gf.addColorStop(0, 'rgba(' + fc + ',0.95)'); gf.addColorStop(0.35, 'rgba(' + fc + ',0.5)'); gf.addColorStop(1, 'rgba(' + fc + ',0)');
+      hg.fillStyle = gf; hg.fillRect(0, yH * d - 1, hud.width, fd * d + 1);
+      SCN.sky = strips ? 2 : 1;
+    }
+
+    // One car as a box: painted lid (top-down sprite), side and rear faces from the
+    // side/rear views; cars seen from the front (spins) keep the stacked-wall body.
+    var BOX = { L: {}, R: {} };
+    function drawCar3D(c, alpha) {
+      var spr = sprite(c), ang = c._ang, ca = Math.cos(ang), sa = Math.sin(ang);
+      var x = c._p.x, y = c._p.y;
+      gp(x, y, pA);
+      gp(x + ca, y + sa, pB); var fx = pB.x - pA.x, fy = pB.y - pA.y;
+      gp(x - sa, y + ca, pC); var sx = pC.x - pA.x, sy = pC.y - pA.y;
+      var k = pA.k, sn = proj.sn;
+      var liftW = (hover ? 1.2 + Math.sin(race.time * 5 + c.idx) * 0.35 : 0) + (c._h ? c._h * spr.wid * 2.4 : 0) + (c._ramp || 0);
+      var views = c.ghost ? null : SP.carViews(cls.vehicle, c.e.color, c.e.color2 || U.shade(c.e.color, -60), c.e.helmet || '#ffffff');
+      var cfx = Math.cos(cam.rot), cfy = Math.sin(cam.rot), along = ca * cfx + sa * cfy;
+      sg.globalAlpha = alpha;
+      sg.imageSmoothingEnabled = true;
+      var L = spr.len, Wd = spr.wid;
+      if (!views || along < -0.25) {
+        // Fallback: stacked darker walls under the painted roof.
+        var hpx = Wd * (BODY_H[cls.vehicle] || 0.4) * k * sn, lift = liftW * k * sn;
+        var layers = c.ghost ? 0 : Math.max(2, Math.min(lowFx ? 14 : 30, Math.round(hpx * dpr / 0.6)));
         var shades = [sideOf(spr.img, 0.7), sideOf(spr.img, 0.58), sideOf(spr.img, 0.46), sideOf(spr.img, 0.32)];
         for (var i = 0; i < layers; i++) {
-          var oy = -lift - hpx * i / layers;
-          hg.setTransform(d * fx, d * fy, d * sx, d * sy, d * it.x, d * (it.y + oy));
-          hg.drawImage(shades[Math.min(3, Math.floor(i / layers * 4))], -spr.len / 2, -spr.wid / 2, spr.len, spr.wid);
+          st(fx, fy, sx, sy, pA.x, pA.y - lift - hpx * i / layers);
+          sg.drawImage(shades[Math.min(3, Math.floor(i / layers * 4))], -L / 2, -Wd / 2, L, Wd);
         }
-        hg.setTransform(d * fx, d * fy, d * sx, d * sy, d * it.x, d * (it.y - lift - hpx));
-        hg.drawImage(spr.img, -spr.len / 2, -spr.wid / 2, spr.len, spr.wid);
-      });
-      hg.setTransform(1, 0, 0, 1, 0, 0);
-      hg.globalAlpha = 1;
-      if (nightA > 0.02) {
-        hg.globalCompositeOperation = 'source-atop';
-        hg.fillStyle = 'rgba(4,6,24,' + (nightA * 0.75) + ')'; hg.fillRect(0, 0, hud.width, hud.height);
-        hg.globalCompositeOperation = 'source-over';
+        st(fx, fy, sx, sy, pA.x, pA.y - lift - hpx);
+        sg.drawImage(spr.img, -L / 2, -Wd / 2, L, Wd);
+        st(1, 0, 0, 1, 0, 0);
+        return { x: pA.x, y: pA.y - lift - hpx, r: Math.sqrt(fx * fx + fy * fy) * L / 2 };
       }
+      var side = views.side, rear = views.rear;
+      var Hs = L * side.height / side.width, Hr = Wd * 1.12 * rear.height / rear.width, Hl = Math.min(Hs, Hr) * 0.5;
+      // Lid: the top-down sprite at roof height (slightly inset so the faces frame it).
+      var lidL = liftW + Hl;
+      st(fx, fy, sx, sy, pA.x, pA.y - lidL * k * sn);
+      sg.drawImage(spr.img, -L * 0.47, -Wd * 0.45, L * 0.94, Wd * 0.9);
+      st(1, 0, 0, 1, 0, 0);
+      // Left of the heading (world y points down): (sa, -ca).
+      var lx = sa, ly = -ca, hw2 = Wd / 2, hl = L / 2;
+      var leftVis = -(lx * cfx + ly * cfy), lift2 = liftW;
+      var bx0 = x - ca * hl, by0 = y - sa * hl, fx0 = x + ca * hl, fy0 = y + sa * hl;
+      var sideA = Math.abs(leftVis);
+      if (sideA > 0.12) {
+        var o = leftVis > 0 ? 1 : -1, ox = lx * hw2 * o * 0.85, oy = ly * hw2 * o * 0.85;
+        sg.globalAlpha = alpha * U.clamp((sideA - 0.12) / 0.2, 0, 1);
+        liftPanel(side, bx0 + ox, by0 + oy, fx0 + ox, fy0 + oy, Hs, lift2);
+      }
+      if (along > -0.25) {
+        sg.globalAlpha = alpha * U.clamp((along + 0.25) / 0.35, 0, 1);
+        var rw = Wd * 0.56;
+        liftPanel(rear, bx0 + lx * rw, by0 + ly * rw, bx0 - lx * rw, by0 - ly * rw, Hr, lift2);
+      }
+      sg.globalAlpha = 1;
+      return { x: pA.x, y: pA.y - (liftW + Hs * 0.5) * k * sn, r: Math.max(Math.sqrt(fx * fx + fy * fy) * L / 2, Hs * k) };
+    }
+    // Panel standing on a lifted ground line.
+    function liftPanel(img, ax, ay, bx, by, hW, liftW) {
+      gp(ax, ay, qA); gp(bx, by, qB);
+      var ya = qA.y - liftW * qA.k * proj.sn, yb = qB.y - liftW * qB.k * proj.sn, k = (qA.k + qB.k) / 2, h = hW * k * proj.sn;
+      st((qB.x - qA.x) / img.width, (yb - ya) / img.width, 0, h / img.height, qA.x, ya - h);
+      sg.drawImage(img, 0, 0);
+      st(1, 0, 0, 1, 0, 0);
+    }
+
+    // Static 3D pieces of the track features (built once).
+    var HRT = 0, tunPieces = [], rampPieces = [];
+    (function () {
+      var hwT = TW / 2 + 3.2, portalAsp = 0.77;
+      HRT = hwT * 2 * portalAsp * 0.62;
+      (world.tunnels || []).forEach(function (tn) {
+        var Lp = tn.L, Rp = tn.R, n = Lp.length / 2;
+        for (var q = 0; q < n - 1; q++) tunPieces.push({ tn: tn, q: q, x: (Lp[q * 2] + Rp[q * 2] + Lp[q * 2 + 2] + Rp[q * 2 + 2]) / 4, y: (Lp[q * 2 + 1] + Rp[q * 2 + 1] + Lp[q * 2 + 3] + Rp[q * 2 + 3]) / 4 });
+        tunPieces.push({ tn: tn, portal: 0, x: (Lp[0] + Rp[0]) / 2, y: (Lp[1] + Rp[1]) / 2 });
+        tunPieces.push({ tn: tn, portal: n - 1, x: (Lp[n * 2 - 2] + Rp[n * 2 - 2]) / 2, y: (Lp[n * 2 - 1] + Rp[n * 2 - 1]) / 2 });
+      });
+      (feat.jumps || []).forEach(function (j) { rampPieces.push({ i: j.i }); });
+    })();
+    var RAMP_LEN = 6, RAMP_H = 3.2;
+    function trackPt(f, off) {
+      var i0 = Math.floor(f), u = f - i0, a = ((i0 % N) + N) % N, b = (a + 1) % N;
+      var hx = THX[a] + (THX[b] - THX[a]) * u, hy = THY[a] + (THY[b] - THY[a]) * u, l = Math.sqrt(hx * hx + hy * hy) || 1;
+      return [TX[a] + (TX[b] - TX[a]) * u - hy / l * off, TY[a] + (TY[b] - TY[a]) * u + hx / l * off];
+    }
+    function drawRamp(j) {
+      var hwR = TW / 2 + 2.5, ramp = SP.uprightImg('ramp');
+      var a0 = trackPt(j.i - RAMP_LEN, -hwR), b0 = trackPt(j.i - RAMP_LEN, hwR), a1 = trackPt(j.i, -hwR), b1 = trackPt(j.i, hwR);
+      var A0 = lifted(a0[0], a0[1], 0), B0 = lifted(b0[0], b0[1], 0), A1 = lifted(a1[0], a1[1], RAMP_H), B1 = lifted(b1[0], b1[1], RAMP_H);
+      var gr = sg.createLinearGradient(0, (A0[1] + B0[1]) / 2, 0, (A1[1] + B1[1]) / 2);
+      gr.addColorStop(0, world.gravel ? '#8a6c48' : '#6c6c74'); gr.addColorStop(1, world.gravel ? '#d8b888' : '#b8b8c4');
+      sg.fillStyle = gr; fillQuad(A0, B0, B1, A1);
+      // Planks across the face and warning stripes on the lip.
+      sg.strokeStyle = 'rgba(40,26,12,0.45)'; sg.lineWidth = 1; sg.beginPath();
+      for (var pk = 1; pk < 6; pk++) {
+        var t = pk / 6, pa = lifted(trackPt(j.i - RAMP_LEN * (1 - t), -hwR)[0], trackPt(j.i - RAMP_LEN * (1 - t), -hwR)[1], RAMP_H * t);
+        var pb = lifted(trackPt(j.i - RAMP_LEN * (1 - t), hwR)[0], trackPt(j.i - RAMP_LEN * (1 - t), hwR)[1], RAMP_H * t);
+        sg.moveTo(pa[0], pa[1]); sg.lineTo(pb[0], pb[1]);
+      }
+      sg.stroke();
+      sg.lineWidth = 3; sg.strokeStyle = '#1a1a1a'; sg.beginPath(); sg.moveTo(A1[0], A1[1]); sg.lineTo(B1[0], B1[1]); sg.stroke();
+      sg.setLineDash([5, 5]); sg.strokeStyle = '#ffcc22'; sg.stroke(); sg.setLineDash([]);
+      // Side walls of the wedge.
+      [[a0, a1], [b0, b1]].forEach(function (s3) {
+        var p0 = lifted(s3[0][0], s3[0][1], 0), p1 = lifted(s3[1][0], s3[1][1], 0), p2 = lifted(s3[1][0], s3[1][1], RAMP_H);
+        sg.fillStyle = world.gravel ? '#5a4632' : '#3e3e48'; fillQuad(p0, p1, p2, p2);
+        if (ramp) drawPanel(ramp, s3[0][0], s3[0][1], s3[1][0], s3[1][1], RAMP_H * 1.12, 1);
+      });
+    }
+    function drawTunnelPiece(pc, focusY) {
+      var tn = pc.tn, Lp = tn.L, Rp = tn.R, th = world.theme, q = pc.q;
+      // Fade everything close to the camera so the player's car is never hidden.
+      var near = U.clamp((cssH * 0.86 - pc.sy) / (cssH * 0.3), 0, 1), wallNear = U.clamp((cssH * 1.05 - pc.sy) / (cssH * 0.2), 0, 1);
+      if (pc.portal != null) {
+        var pi = pc.portal, img = SP.uprightImg('portal');
+        var a = near * fogA(pc.v) * (focusY != null && pc.sy > focusY ? 0.2 : 1);
+        if (!img || a < 0.02) return;
+        sg.globalAlpha = a;
+        var tint = tinted(img, th.edge2 || '#4ff0ff', 0.18, 'portal');
+        drawPanel(tint, Lp[pi * 2], Lp[pi * 2 + 1], Rp[pi * 2], Rp[pi * 2 + 1], HRT / 0.62, 4);
+        sg.globalAlpha = 1;
+        return;
+      }
+      var A0 = lifted(Lp[q * 2], Lp[q * 2 + 1], 0), B0 = lifted(Rp[q * 2], Rp[q * 2 + 1], 0), A1 = lifted(Lp[q * 2 + 2], Lp[q * 2 + 3], 0), B1 = lifted(Rp[q * 2 + 2], Rp[q * 2 + 3], 0);
+      var A0t = lifted(Lp[q * 2], Lp[q * 2 + 1], HRT), B0t = lifted(Rp[q * 2], Rp[q * 2 + 1], HRT), A1t = lifted(Lp[q * 2 + 2], Lp[q * 2 + 3], HRT), B1t = lifted(Rp[q * 2 + 2], Rp[q * 2 + 3], HRT);
+      var fa = fogA(pc.v);
+      // Inside, the roof over the focus car area fades away.
+      var aboveFocus = focusY != null && pc.sy > focusY - cssH * 0.12 ? 0.2 : 1;
+      sg.globalAlpha = 0.88 * wallNear * fa; sg.fillStyle = '#120c26'; fillQuad(A0, A1, A1t, A0t);
+      sg.fillStyle = '#1a1234'; fillQuad(B0, B1, B1t, B0t);
+      var roofA = 0.74 * near * fa * aboveFocus;
+      sg.globalAlpha = roofA; sg.fillStyle = q % 2 ? '#2a2050' : '#251c48'; fillQuad(A0t, A1t, B1t, B0t);
+      if (q % 6 === 0) {
+        // Neon ribs: full on the walls, fading over the roof like the roof itself.
+        sg.globalAlpha = 0.95 * wallNear * fa; sg.strokeStyle = q % 10 ? (th.edge2 || '#4ff0ff') : (th.edge || '#ff4fd8'); sg.lineWidth = 1.6;
+        sg.beginPath(); sg.moveTo(A0[0], A0[1]); sg.lineTo(A0t[0], A0t[1]); sg.moveTo(B0t[0], B0t[1]); sg.lineTo(B0[0], B0[1]); sg.stroke();
+        sg.globalAlpha = q % 12 ? 0 : Math.min(1, roofA); sg.strokeStyle = q % 10 ? (th.edge2 || '#4ff0ff') : (th.edge || '#ff4fd8'); sg.lineWidth = 1.6;
+        sg.beginPath(); sg.moveTo(A0t[0], A0t[1]); sg.lineTo(B0t[0], B0t[1]); sg.stroke();
+      }
+      sg.globalAlpha = 1;
+    }
+
+    var bP = {};
+    function drawScene3D(list, wet) {
+      if (!proj || !camM) return;
+      var d = dpr;
+      // Night: the scene goes to an offscreen layer first so only the objects get darker.
+      var off = nightA > 0.02;
+      if (off) {
+        if (sceneCv.width !== hud.width || sceneCv.height !== hud.height) { sceneCv.width = hud.width; sceneCv.height = hud.height; }
+        sg = sceneG; sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, sceneCv.width, sceneCv.height);
+      } else { sg = hg; drawSky(d, wet); }
+      st(1, 0, 0, 1, 0, 0);
+      var items = [], chMax = proj.ch * 1.04, cwM = proj.cw;
+      // Upright scenery.
+      var bills = world.bills || [], nb = 0;
+      for (var i = 0; i < bills.length; i++) {
+        var b = bills[i], img = SP.uprightImg(b.n);
+        if (!img) continue;
+        gp(b.x, b.y, bP);
+        var mU = b.w * camM.unit;
+        if (bP.v < 0 || bP.v > chMax || bP.u < -mU - 20 || bP.u > cwM + mU + 20) continue;
+        var w = b.w * bP.k, h = w * img.height / img.width, lift = b.lift * bP.k * proj.sn;
+        items.push({ z: bP.y, t: 0, img: img, x: bP.x - w / 2, y: bP.y - h - lift, w: w, h: h, a: fogA(bP.v) * nearA(bP.y) });
+        nb++;
+      }
+      // Panels: grandstands, pit building, start gantry, sponsor boards.
+      var quads = world.quads || [];
+      for (i = 0; i < quads.length; i++) {
+        var qd = quads[i], qi = qd.brand ? SP.boardImg(qd.brand, qd.n === 'holo') : SP.uprightImg(qd.n);
+        if (!qi) continue;
+        gp(qd.ax, qd.ay, qA); gp(qd.bx, qd.by, qB);
+        if ((qA.v < 0 && qB.v < 0) || (qA.v > chMax && qB.v > chMax)) continue;
+        if (Math.max(qA.u, qB.u) < -60 || Math.min(qA.u, qB.u) > cwM + 60) continue;
+        var len = Math.sqrt((qd.bx - qd.ax) * (qd.bx - qd.ax) + (qd.by - qd.ay) * (qd.by - qd.ay));
+        var hq = len * qi.height / qi.width, kq = Math.max(qA.k, qB.k);
+        items.push({ z: (qA.y + qB.y) / 2, t: 1, qd: qd, img: qi, h: hq, x: Math.min(qA.x, qB.x), y: Math.min(qA.y, qB.y) - hq * kq * proj.sn, w: Math.abs(qB.x - qA.x), hh: hq * kq * proj.sn + Math.abs(qB.y - qA.y), a: Math.min(fogA(Math.max(qA.v, qB.v)), 1) * nearA(Math.max(qA.y, qB.y) - 20) });
+        nb++;
+      }
+      // Tunnel pieces and ramps.
+      tunPieces.forEach(function (pc) {
+        gp(pc.x, pc.y, bP);
+        if (bP.v < -10 || bP.v > chMax + 30 || bP.u < -80 || bP.u > cwM + 80) return;
+        pc.sy = bP.y; pc.v = bP.v;
+        items.push({ z: bP.y + (pc.portal != null ? 0.5 : 0), t: 2, pc: pc });
+      });
+      rampPieces.forEach(function (rp) {
+        var cpt = trackPt(rp.i, 0); gp(cpt[0], cpt[1], bP);
+        if (bP.v < 0 || bP.v > chMax + 40) return;
+        items.push({ z: bP.y, t: 3, j: rp });
+      });
+      // Rain spray: soft puffs that rise behind the wheels.
+      for (i = 0; i < particles.length; i++) {
+        var pt = particles[i];
+        if (pt.t !== 'spray') continue;
+        gp(pt.x, pt.y, bP);
+        if (bP.v < 0 || bP.v > chMax) continue;
+        var kq2 = pt.life / pt.max, ss = (pt.s + (1 - kq2) * pt.g) * bP.k * 1.3;
+        items.push({ z: bP.y + 0.2, t: 4, x: bP.x, y: bP.y - ss * 0.35 - (1 - kq2) * ss * 0.4, s: ss, a: kq2 * 0.32 * fogA(bP.v) });
+      }
+      // Cars.
+      list.forEach(function (c) { gp(c._p.x, c._p.y, bP); items.push({ z: bP.y + 0.1, t: 5, c: c, a: (c.ghost ? 0.42 : c.status === 'dnf' ? 0.6 : 1) * fogA(bP.v) }); });
+      items.sort(function (a, b2) { return a.z - b2.z; });
+      // The focus car: anything nearer that overlaps it is drawn see-through.
+      var fy = null, fr = null;
+      if (focus && focus._p && list.indexOf(focus) >= 0) {
+        gp(focus._p.x, focus._p.y, bP); fy = bP.y;
+        var rr2 = sprite(focus).len * bP.k * 0.75;
+        fr = { x0: bP.x - rr2, x1: bP.x + rr2, y0: bP.y - rr2 * 1.4, y1: bP.y + rr2 * 0.3 };
+      }
+      var cover = function (it) {
+        if (!fr || it.z <= fy + 0.2) return 1;
+        var y1 = it.t === 1 ? it.y + it.hh : it.y + it.h;
+        return it.x < fr.x1 && it.x + it.w > fr.x0 && it.y < fr.y1 && y1 > fr.y0 ? 0.3 : 1;
+      };
+      var nc = 0, puffImg = PUFF.spray;
+      items.forEach(function (it) {
+        if ((it.t === 0 || it.t === 1) && it.a < 0.02) return;
+        if (it.t === 0) {
+          sg.globalAlpha = it.a * cover(it);
+          sg.drawImage(it.img, it.x, it.y, it.w, it.h);
+        } else if (it.t === 1) {
+          sg.globalAlpha = it.a * cover(it);
+          var qd2 = it.qd;
+          drawPanel(it.img, qd2.ax, qd2.ay, qd2.bx, qd2.by, it.h, qd2.n === 'board' || qd2.n === 'holo' ? 2 : 6);
+        } else if (it.t === 2) drawTunnelPiece(it.pc, fy);
+        else if (it.t === 3) drawRamp(it.j);
+        else if (it.t === 4) { sg.globalAlpha = it.a; sg.drawImage(puffImg, it.x - it.s / 2, it.y - it.s / 2, it.s, it.s); }
+        else { drawCar3D(it.c, it.a); nc++; }
+        sg.globalAlpha = 1;
+      });
+      sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalAlpha = 1;
+      if (off) {
+        sg.globalCompositeOperation = 'source-atop';
+        sg.fillStyle = 'rgba(4,6,24,' + (nightA * 0.75) + ')'; sg.fillRect(0, 0, sceneCv.width, sceneCv.height);
+        sg.globalCompositeOperation = 'source-over';
+        drawSky(d, wet);
+        hg.drawImage(sceneCv, 0, 0);
+      }
+      SCN.bill = nb; SCN.cars = nc;
     }
     var lightCv = SP.makeCanvas(2, 2), lg = lightCv.getContext('2d');
     var vignette = null;
@@ -891,12 +1179,12 @@ RCM.RaceView = (function () {
     }
 
     // ---------- static world tiles ----------
-    var TILE_PX = 512, tileS = 8, TS = 64, tiles = {}, tileCount = 0, tileClock = 0, tileVer = -1;
+    var TILE_PX = 512, tileS = 8, TS = 64, tiles = {}, tileCount = 0, tileClock = 0, tileVer = -1, tileMode = false;
     var skids = [], pendingSkids = [];
     function setTileScale() {
       // Tilted view: most of the ground is far away and shrunk, so coarser tiles suffice.
       var s = Math.max(3, Math.min(lowFx ? 6 : 9, Math.round(zoom * (photo ? Math.max(1, photo.z) : 1) * (tiltNow ? rdpr * 0.8 : dpr))));
-      if (s !== tileS || tileVer !== world.version()) { tileS = s; TS = TILE_PX / s; tiles = {}; tileCount = 0; tileVer = world.version(); }
+      if (s !== tileS || tileVer !== world.version() || tileMode !== tiltNow) { tileS = s; TS = TILE_PX / s; tiles = {}; tileCount = 0; tileVer = world.version(); tileMode = tiltNow; }
     }
     function drawSkid(tg, k) {
       tg.strokeStyle = skids[k + 5]; tg.lineWidth = skids[k + 4];
@@ -906,7 +1194,7 @@ RCM.RaceView = (function () {
       var tm0 = performance.now();
       var cv = SP.makeCanvas(TILE_PX + 2, TILE_PX + 2), tg = cv.getContext('2d');
       var x0 = tx * TS - 1 / tileS, y0 = ty * TS - 1 / tileS;
-      world.draw(tg, tileS, x0, y0, TILE_PX + 2, TILE_PX + 2);
+      world.draw(tg, tileS, x0, y0, TILE_PX + 2, TILE_PX + 2, tileMode);
       tg.setTransform(tileS, 0, 0, tileS, -x0 * tileS, -y0 * tileS);
       tg.lineCap = 'round';
       var x1 = x0 + TS + 2, y1 = y0 + TS + 2;
@@ -1048,7 +1336,7 @@ RCM.RaceView = (function () {
         if (wx < vx0) vx0 = wx; if (wx > vx1) vx1 = wx; if (wy < vy0) vy0 = wy; if (wy > vy1) vy1 = wy;
       }
       g.setTransform(cr, sr, -sr, cr, e, f);
-      camM = { cr: cr, sr: sr, e: e, f: f };
+      camM = { cr: cr, sr: sr, e: e, f: f, unit: S / rdpr };
       // Static layer from cached tiles.
       var tx0 = Math.floor(vx0 / TS), tx1 = Math.floor(vx1 / TS), ty0 = Math.floor(vy0 / TS), ty1 = Math.floor(vy1 / TS);
       for (var ty = ty0; ty <= ty1; ty++) {
@@ -1102,6 +1390,12 @@ RCM.RaceView = (function () {
         if (c.offT > 0) ang += Math.sin(race.time * 30) * 0.12;
         // Jumps: height share 0..1 (live from the sim, or from the replay buffer).
         c._h = c._rh != null ? c._rh : c.airT > 0 ? Math.sin(Math.PI * (1 - c.airT / (c.airMax || 1))) : 0;
+        // 3D: ride up the ramp face before the crest (visual only).
+        c._ramp = 0;
+        if (feat.jumps.length && !c.scOn) {
+          var fi = (((c.d % L) + L) % L) / track.spacing;
+          feat.jumps.forEach(function (jj) { var rr0 = fi - (jj.i - RAMP_LEN); if (rr0 > 0 && rr0 < RAMP_LEN) c._ramp = RAMP_H * rr0 / RAMP_LEN; });
+        }
         if (c.landT > 0) ang += Math.sin(race.time * 38 + c.idx) * 0.1 * Math.min(1, c.landT * 3);
         c._ang = ang;
         if (dt <= 0 || c.status === 'dnf') continue;
@@ -1252,7 +1546,7 @@ RCM.RaceView = (function () {
       drawParticles(dt, true);
 
       // Start gantry (above the cars).
-      world.drawGantry(g, phase === 'countdown' ? lights : (race.time < 2.5 ? 6 : 0));
+      if (!(tiltNow && SP.uprightImg('gantry'))) world.drawGantry(g, phase === 'countdown' ? lights : (race.time < 2.5 ? 6 : 0));
       // Tunnel roofs over the cars (top-down; the tilted view draws them on the HUD).
       tunIn = focusInTunnel();
       if (!tiltNow) drawTunnels2D(inView);
@@ -1264,13 +1558,7 @@ RCM.RaceView = (function () {
       if (darkA > 0.02) drawNight(darkA, vis, cr, sr, e, f, inView);
       nightA = darkA;
 
-      // Tilted view: fade the far edge into the sky.
-      if (tiltNow) {
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        var fog = g.createLinearGradient(0, 0, 0, Hh * 0.35);
-        fog.addColorStop(0, world.sky[1]); fog.addColorStop(1, SP.rgba(world.sky[1].length === 7 ? world.sky[1] : '#ffffff', 0));
-        g.fillStyle = fog; g.fillRect(0, 0, W, Hh * 0.35);
-      }
+      // (Tilted view: the sky and the horizon fog are drawn on the HUD layer, see drawSky.)
 
       renderHud(wet);
       var tr = performance.now() - t0;
@@ -1288,6 +1576,7 @@ RCM.RaceView = (function () {
           if (pt.life <= 0) { particles.splice(i, 1); continue; }
         }
         var k = pt.life / pt.max;
+        if (tiltNow && pt.t === 'spray') continue; // drawn as rising puffs in the 3D scene
         if (pt.t === 'spark') {
           g.globalCompositeOperation = 'lighter';
           g.strokeStyle = k > 0.5 ? '#fff6c0' : '#ffa030'; g.globalAlpha = Math.min(1, k * 1.5); g.lineWidth = 0.35;
@@ -1396,80 +1685,54 @@ RCM.RaceView = (function () {
       return false;
     }
     function drawTunnels2D(inView) {
-      var th = world.theme;
+      var th = world.theme, hwT = TW / 2 + 3.2;
       world.tunnels.forEach(function (tn) {
         if (!tunnelVisible(tn, inView)) return;
         var Lp = tn.L, Rp = tn.R, n = Lp.length / 2, q;
+        var slab = function () {
+          g.beginPath(); g.moveTo(Lp[0], Lp[1]);
+          for (q = 1; q < n; q++) g.lineTo(Lp[q * 2], Lp[q * 2 + 1]);
+          for (q = n - 1; q >= 0; q--) g.lineTo(Rp[q * 2], Rp[q * 2 + 1]);
+          g.closePath();
+        };
         g.save();
-        g.globalAlpha = tunIn ? 0.5 : 0.86;
-        g.fillStyle = '#17102c';
-        g.beginPath(); g.moveTo(Lp[0], Lp[1]);
-        for (q = 1; q < n; q++) g.lineTo(Lp[q * 2], Lp[q * 2 + 1]);
-        for (q = n - 1; q >= 0; q--) g.lineTo(Rp[q * 2], Rp[q * 2 + 1]);
-        g.closePath(); g.fill();
-        g.globalAlpha = tunIn ? 0.55 : 0.9;
-        g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 0.5;
-        g.beginPath();
-        for (q = 0; q < tn.arches.length; q += 4) { g.moveTo(tn.arches[q], tn.arches[q + 1]); g.lineTo(tn.arches[q + 2], tn.arches[q + 3]); }
+        // Shaded road at both entries (darker towards the portal).
+        [[tn.a, -1], [tn.b, 1]].forEach(function (en) {
+          for (var s2 = 0; s2 < 6; s2++) {
+            var f0 = en[0] + en[1] * s2, f1 = f0 + en[1];
+            var p0 = trackPt(f0, -hwT), p1 = trackPt(f0, hwT), p2 = trackPt(f1, hwT), p3 = trackPt(f1, -hwT);
+            g.fillStyle = 'rgba(6,4,18,' + (0.42 * (1 - s2 / 6)).toFixed(3) + ')';
+            g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]); g.closePath(); g.fill();
+          }
+        });
+        // Drop shadow, then the roof slab with panel seams.
+        g.globalAlpha = tunIn ? 0.25 : 0.4;
+        g.save(); g.translate(1.6, 2.4); g.fillStyle = '#000000'; slab(); g.fill(); g.restore();
+        g.globalAlpha = tunIn ? 0.5 : 0.94;
+        var c0 = trackPt((tn.a + tn.b) / 2, -hwT), c1 = trackPt((tn.a + tn.b) / 2, hwT);
+        var gr = g.createLinearGradient(c0[0], c0[1], c1[0], c1[1]);
+        gr.addColorStop(0, '#3a3058'); gr.addColorStop(0.5, '#2a2244'); gr.addColorStop(1, '#1c1632');
+        g.fillStyle = gr; slab(); g.fill();
+        g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 0.35; g.beginPath();
+        for (q = 3; q < n - 1; q += 3) { g.moveTo(Lp[q * 2], Lp[q * 2 + 1]); g.lineTo(Rp[q * 2], Rp[q * 2 + 1]); }
+        g.stroke();
+        // Portal faces at both ends and glowing roof edges.
+        g.globalAlpha = tunIn ? 0.6 : 1;
+        g.strokeStyle = '#6c6a7c'; g.lineWidth = 2.2; g.lineCap = 'butt'; g.beginPath();
+        [0, n - 1].forEach(function (k2) { g.moveTo(Lp[k2 * 2], Lp[k2 * 2 + 1]); g.lineTo(Rp[k2 * 2], Rp[k2 * 2 + 1]); });
         g.stroke();
         g.globalCompositeOperation = 'lighter';
-        g.strokeStyle = th.edge || '#ff4fd8'; g.lineWidth = 0.7;
-        g.beginPath();
-        for (q = 0; q < n; q++) { var mx = (Lp[q * 2] + Rp[q * 2]) / 2, my = (Lp[q * 2 + 1] + Rp[q * 2 + 1]) / 2; if (q) g.lineTo(mx, my); else g.moveTo(mx, my); }
-        g.stroke();
         g.strokeStyle = th.edge2 || '#4ff0ff'; g.lineWidth = 0.5;
         [Lp, Rp].forEach(function (E) { g.beginPath(); for (var k2 = 0; k2 < n; k2++) { if (k2) g.lineTo(E[k2 * 2], E[k2 * 2 + 1]); else g.moveTo(E[0], E[1]); } g.stroke(); });
+        g.strokeStyle = th.edge || '#ff4fd8'; g.lineWidth = 0.6; g.beginPath();
+        [0, n - 1].forEach(function (k2) { g.moveTo(Lp[k2 * 2], Lp[k2 * 2 + 1]); g.lineTo(Rp[k2 * 2], Rp[k2 * 2 + 1]); });
+        g.stroke();
         g.restore();
       });
     }
-    // Tilted view: walls and roof as raised surfaces on the HUD layer, through project().
-    var tP = {}, tQ = {}, tR = {};
-    function liftPt(x, y, hgt, out) {
-      project(x, y, out);
-      project(x + 1, y, tQ); project(x, y + 1, tR);
-      var k = Math.sqrt(Math.abs((tQ.x - out.x) * (tR.y - out.y) - (tQ.y - out.y) * (tR.x - out.x)) / proj.cs);
-      out.gy = out.y; out.y -= hgt * k * proj.sn;
-      out.v = (camM.sr * x + camM.cr * y + camM.f) / rdpr;
-      return out;
-    }
-    function drawTunnels3D() {
-      var d = dpr, th = world.theme, HR = TW * 0.36, chMax = proj.ch * 1.02;
-      world.tunnels.forEach(function (tn) {
-        var Lp = tn.L, Rp = tn.R, n = Lp.length / 2, pts = [];
-        for (var q = 0; q < n; q++) {
-          var a = liftPt(Lp[q * 2], Lp[q * 2 + 1], HR, {}), b = liftPt(Rp[q * 2], Rp[q * 2 + 1], HR, {});
-          pts.push(a.v < chMax && b.v < chMax && a.v > -proj.ch * 0.6 ? [a, b] : null);
-        }
-        if (!pts.some(function (p) { return p; })) return;
-        var segs = [];
-        for (q = 0; q < n - 1; q++) if (pts[q] && pts[q + 1]) segs.push(q);
-        segs.sort(function (x, y) { return pts[x][0].gy - pts[y][0].gy; });
-        hg.save(); hg.setTransform(d, 0, 0, d, 0, 0);
-        var wallA = tunIn ? 0.5 : 0.92, roofA = tunIn ? 0.22 : 0.82;
-        segs.forEach(function (q2) {
-          var A0 = pts[q2], B0 = pts[q2 + 1];
-          [0, 1].forEach(function (sd) {
-            var p0 = A0[sd], p1 = B0[sd];
-            hg.globalAlpha = wallA; hg.fillStyle = sd ? '#1c1236' : '#130c28';
-            hg.beginPath(); hg.moveTo(p0.x, p0.gy); hg.lineTo(p1.x, p1.gy); hg.lineTo(p1.x, p1.y); hg.lineTo(p0.x, p0.y); hg.closePath(); hg.fill();
-          });
-          hg.globalAlpha = roofA; hg.fillStyle = '#211845';
-          hg.beginPath(); hg.moveTo(A0[0].x, A0[0].y); hg.lineTo(B0[0].x, B0[0].y); hg.lineTo(B0[1].x, B0[1].y); hg.lineTo(A0[1].x, A0[1].y); hg.closePath(); hg.fill();
-          if (q2 % 5 === 0) {
-            // Neon arch: up the left wall, across, down the right wall.
-            hg.globalAlpha = tunIn ? 0.8 : 0.95; hg.strokeStyle = q2 % 10 ? (th.edge2 || '#4ff0ff') : (th.edge || '#ff4fd8'); hg.lineWidth = 1.6;
-            hg.beginPath(); hg.moveTo(A0[0].x, A0[0].gy); hg.lineTo(A0[0].x, A0[0].y); hg.lineTo(A0[1].x, A0[1].y); hg.lineTo(A0[1].x, A0[1].gy); hg.stroke();
-          }
-        });
-        hg.restore();
-        hg.globalAlpha = 1;
-      });
-    }
-
     function renderHud(wet) {
       var hw2 = hud.width, hh = hud.height, d = dpr;
-      if (cars3d) drawCars3D(cars3d);
-      if (tiltNow && proj && camM && world.tunnels && world.tunnels.length) drawTunnels3D();
+      if (tiltNow && proj && camM) drawScene3D(cars3d || [], wet);
       // Inside a tunnel: darker, with the ceiling lights sweeping past.
       tunA += ((tunIn ? 1 : 0) - tunA) * 0.12;
       if (tunA > 0.02) {
@@ -1480,7 +1743,7 @@ RCM.RaceView = (function () {
         for (var tl = 0; tl < 3; tl++) { var ty = ((tl + ph) / 3) * hh; hg.fillRect(0, ty, hw2, hh * 0.05); }
         hg.globalCompositeOperation = 'source-over';
       }
-      hg.drawImage(vignette, 0, 0);
+      if (!photo) hg.drawImage(vignette, 0, 0);
       // Drive mode: own-car marker (arrow + name tag) above the car.
       if (drive && drive.status !== 'dnf' && drive._p && proj && camM && tiltNow) drawMarker(d);
       // Drive mode: speed lines at the screen edge. None at low speed, subtle when fast for the class,
@@ -1539,6 +1802,7 @@ RCM.RaceView = (function () {
       var bob = Math.sin(race.time * 6) * 2.5;
       var x = U.clamp(pA.x, 26, cssW - 26), y = pA.y - up + bob;
       var label = t('YOU');
+      SCN.marker = 1;
       hg.save();
       hg.setTransform(d, 0, 0, d, 0, 0);
       hg.font = 'bold 12px system-ui, -apple-system, Roboto, Arial, sans-serif';
@@ -1974,6 +2238,7 @@ RCM.RaceView = (function () {
       }
       return +((performance.now() - t0) / n).toFixed(2);
     }
+    debugBench = bench;
     return { stop: stop, bench: bench };
   }
 
@@ -1986,7 +2251,7 @@ RCM.RaceView = (function () {
   }
 
   function fx(on) { forceFx = on == null ? null : !!on; }
-  var debugRace = null;
+  var debugRace = null, debugBench = null;
 
-  return { start: start, perf: perf, fx: fx, race: function () { return debugRace; } };
+  return { start: start, perf: perf, fx: fx, race: function () { return debugRace; }, _bench: function (n) { return debugBench ? debugBench(n) : null; } };
 })();

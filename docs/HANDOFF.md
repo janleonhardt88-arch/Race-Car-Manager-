@@ -63,6 +63,7 @@ Voraussetzung für Browsertests: ein Server im Projektordner auf Port 8765 (`pyt
 | `node tools/dailytest.js <ordner>` | Tagesaufgabe, Schwierigkeit |
 | `node tools/dailygen.js` | 60 Tagesaufgaben erzeugen und durchsimulieren |
 | `node tools/cam3dtest.js <ordner>` | Screenshots der 3D-Ansicht |
+| `node tools/pkgctest.js <ordner>` | 3D-Szene: Himmel, aufrechte Kulisse, Autos mit Seiten-/Heckansicht, Tunnel, Sprünge, Regen, Fotomodus, Bildzeit 2D/3D |
 
 Jeder Browsertest endet mit `NO ERRORS` oder listet die Fehler. `tools/flow.js` enthält gemeinsame Helfer.
 
@@ -75,8 +76,8 @@ Selbst fahren
 - Das Boxenstopp-Spiel hat ein kurzes Zeitfenster und bestraft einen Fehlversuch deutlich.
 
 Rennen
-- Sprünge sind in der 3D-Ansicht nur schwach zu erkennen. Im Tunnel kann in 3D ein nahes Auto teilweise hinter dem Dach liegen.
-- Die 3D-Autos haben keine Seitenansichten, nur abgedunkelte Seitenwände. Echte Seiten- oder Heckbilder pro Fahrzeug würden das verbessern (der Auftraggeber erzeugt Bilder mit Gemini; Einbau über `tools/prep-race-art.py`).
+- 3D-Szene (Himmel, aufrechte Kulisse, Autos als Kasten aus Dach-, Seiten- und Heckbild): Autos von vorn (z. B. beim Dreher) zeigen weiter die alten abgedunkelten Wände, es gibt kein Frontbild. Die Kulissenbilder werden mit `python tools/prep-race-art-3d.py` aus `art/src/hd2/` geschnitten.
+- Der Himmel ist eine Kulisse über der Bodenkante, keine echte Perspektive: Kulisse und Horizont passen nur ungefähr zusammen, und der Himmelsstreifen wird beim Drehen gespiegelt wiederholt.
 
 Wirtschaft und Balance
 - Sponsorenangebote wurden um 3–13 % gesenkt, damit Fanartikel die Wirtschaft nicht aufblähen.
@@ -94,5 +95,4 @@ Sonstiges
 ## Ideen, die noch nicht gebaut sind
 
 - Echte App (Android/Play Store): zurückgestellt.
-- Seiten- und Heckansichten der Autos für die 3D-Ansicht (wartet auf Bilder).
 - Tagesaufgabe gleichmäßiger machen (Stärke des vorgegebenen Autos pro Tag an einer Probesimulation ausrichten).

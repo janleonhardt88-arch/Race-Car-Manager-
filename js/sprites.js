@@ -265,12 +265,13 @@ RCM.Sprites = (function () {
       }
       if (x1 < 0) return;
       var sw = x1 - x0 + 1, sh = y1 - y0 + 1;
-      var w = sh, h = sw; // quarter turn clockwise: up -> right
+      var view = !!spec.view; // side / rear views: no rotation
+      var w = view ? sw : sh, h = view ? sh : sw; // top-down: quarter turn clockwise, up -> right
       var data = new Uint8ClampedArray(w * h * 4), px = [], hp = [];
       for (y = 0; y < sh; y++) {
         for (x = 0; x < sw; x++) {
           var si = ((cy + y0 + y) * all.width + cx + x0 + x) * 4;
-          var di = (x * w + (sh - 1 - y)) * 4;
+          var di = view ? (y * w + x) * 4 : (x * w + (sh - 1 - y)) * 4;
           for (var c = 0; c < 4; c++) data[di + c] = all.data[si + c];
           if (data[di + 3] === 0) continue;
           var hsl = rgbToHsl(data[di], data[di + 1], data[di + 2]);
@@ -283,8 +284,11 @@ RCM.Sprites = (function () {
           if (k) px.push(di, k, hsl[2]);
           // Near-white pixels inside the cockpit area are the helmet.
           else if (hsl[1] < 0.2 && hsl[2] >= 0.82) {
-            var rx = (sh - 1 - y) / w, ry = x / h;
-            if (rx > 0.25 && rx < 0.7 && ry > 0.25 && ry < 0.75) hp.push(di, hsl[2]);
+            if (view) { if (y / h < 0.62 && x / w > 0.12 && x / w < 0.88) hp.push(di, hsl[2]); }
+            else {
+              var rx = (sh - 1 - y) / w, ry = x / h;
+              if (rx > 0.25 && rx < 0.7 && ry > 0.25 && ry < 0.75) hp.push(di, hsl[2]);
+            }
           }
         }
       }
@@ -349,6 +353,21 @@ RCM.Sprites = (function () {
   }
   function hdReady() { return !!hdBase; }
 
+  // Side (facing right) and rear views for the 3D camera, recoloured like the top-down
+  // sprite; null until both atlases have loaded.
+  var VIEW_ATLAS = { side: { src: 'art/race/cars-side-hd.webp', cw: 200, ch: 96, cols: 8 }, rear: { src: 'art/race/cars-rear-hd.webp', cw: 120, ch: 104, cols: 8 } };
+  var viewBase = {};
+  function carViews(type, c1, c2, helmet) {
+    var sb = viewBase.side && viewBase.side[type], rb = viewBase.rear && viewBase.rear[type];
+    if (!sb || !rb) return null;
+    var key = 'v' + type + c1 + c2 + helmet;
+    if (!raceCache[key]) {
+      var sd = recolor(sb, c1, c2, helmet), re = recolor(rb, c1, c2, helmet);
+      raceCache[key] = sd && re ? { side: sd, rear: re } : null;
+    }
+    return raceCache[key];
+  }
+
   // Soft drop shadow for a sprite (shape only: cached per vehicle type).
   var shadowCache = {};
   function shadowOf(img, key) {
@@ -399,6 +418,15 @@ RCM.Sprites = (function () {
     order: ['tree', 'pine', 'bush', 'house', 'house2', 'tyres', 'palm', 'rock', 'umbrella', 'cactus', 'snowman', 'tent', 'hay', 'flowers', 'water',
       'kerbred', 'gravelpatch', 'satellite', 'medcar', 'fueltanks', 'marshal', 'puddle', 'oil', 'skid'] };
   var SIDE_HD = { src: 'art/race/trackside-hd.webp', cw: 384, ch: 128, cols: 1, order: ['grandstand', 'pitroof', 'tyrewall', 'armco'] };
+  // Upright (front elevation) scenery for the 3D camera, ground at the bottom of each image.
+  // Cells are 1 or 2 units wide, packed in rows of 8 units: tools/prep-race-art-3d.py SCENERY.
+  var SCENERY_HD = { src: 'art/race/scenery-hd.webp', unit: 224, unitH: 256, rowUnits: 8,
+    order: [['tree', 1], ['pine', 1], ['bush', 1], ['house', 1], ['house2', 1], ['stand', 2], ['pits', 2], ['gantry', 2], ['tyres', 1], ['hay', 1], ['lamp', 1], ['palm', 1],
+      ['cactus', 1], ['snowpine', 1], ['tent', 1], ['board', 1], ['office', 1], ['skyscraper', 1], ['neonpink', 1], ['neoncyan', 1], ['holo', 1], ['station', 1], ['radar', 1], ['rocks', 1],
+      ['asteroid', 1], ['moon', 1], ['beacon', 1], ['crowd', 1], ['marshal', 1], ['camera', 1], ['portal', 1], ['ramp', 1]] };
+  // Horizon strips (day, dusk/night, space), each SKY_W x SKY_H, stacked.
+  var SKY_HD = { src: 'art/race/sky-hd.jpg', h: 256 };
+  var upright = {}, skies = null;
   var artVersion = 0;
   var HD_READY = true; // art/race/*-hd.* produced by: python tools/prep-race-art.py hd
 
@@ -443,6 +471,55 @@ RCM.Sprites = (function () {
         artVersion++;
       });
     });
+    ['side', 'rear'].forEach(function (k) {
+      var spec = VIEW_ATLAS[k];
+      loadImage(spec.src, function (img) {
+        try { viewBase[k] = prepareCarAtlas(img, { cw: spec.cw, ch: spec.ch, cols: spec.cols, hd: true, view: true }); } catch (e) { viewBase[k] = null; }
+      });
+    });
+    loadImage(SCENERY_HD.src, function (img) {
+      var x = 0, y = 0, S = SCENERY_HD;
+      S.order.forEach(function (it) {
+        if (x + it[1] > S.rowUnits) { x = 0; y++; }
+        if ((y + 1) * S.unitH <= img.height) upright[it[0]] = trimmed(slice(img, x * S.unit, y * S.unitH, it[1] * S.unit, S.unitH));
+        x += it[1];
+      });
+      boardCache = {};
+      artVersion++;
+    });
+    loadImage(SKY_HD.src, function (img) {
+      var out = [];
+      for (var i = 0; i < 3; i++) {
+        if ((i + 1) * SKY_HD.h > img.height) return;
+        var cv = slice(img, 0, i * SKY_HD.h, img.width, SKY_HD.h);
+        // Mean colour of the lowest rows: the fog colour at the horizon.
+        var d = cv.getContext('2d').getImageData(0, SKY_HD.h - 6, img.width, 4).data, r = 0, g = 0, b = 0, n = d.length / 4;
+        for (var q = 0; q < d.length; q += 4) { r += d[q]; g += d[q + 1]; b += d[q + 2]; }
+        cv.fog = [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+        out.push(cv);
+      }
+      skies = out;
+    });
+  }
+  function uprightImg(name) { return upright[name] || null; }
+  function skyStrips() { return skies; }
+  // Sponsor board for the 3D view: the blank board with a brand panel painted in.
+  var boardCache = {};
+  function boardImg(brand, holo) {
+    var base = upright[holo ? 'holo' : 'board'];
+    if (!base) return null;
+    var key = brand[0] + (holo ? 'h' : '');
+    if (boardCache[key]) return boardCache[key];
+    var cv = makeCanvas(base.width, base.height), g = cv.getContext('2d');
+    g.drawImage(base, 0, 0);
+    var px = base.width * 0.07, py = base.height * (holo ? 0.07 : 0.11), pw = base.width * 0.86, ph = base.height * (holo ? 0.52 : 0.5);
+    g.globalAlpha = holo ? 0.75 : 1;
+    g.fillStyle = brand[1]; g.fillRect(px, py, pw, ph);
+    g.globalAlpha = 1;
+    g.fillStyle = brand[2]; g.font = 'bold ' + Math.round(ph * 0.5) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(brand[0], px + pw / 2, py + ph / 2 + 2, pw * 0.9);
+    boardCache[key] = cv;
+    return cv;
   }
 
   // ---------------- track themes ----------------
@@ -472,6 +549,13 @@ RCM.Sprites = (function () {
   };
   var D_COLORS = ['#e8443a', '#3f8de0', '#f2c94c', '#3fbf6a', '#b04fe0', '#ff8c2a', '#26c6da', '#f06292'];
   var SUN = { x: 0.55, y: 0.85 }; // shadow direction (light from the top left)
+  var blobShadow = (function () {
+    if (typeof document === 'undefined') return null;
+    var cv = makeCanvas(64, 64), g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return cv;
+  })();
 
   // ---------------- procedural painted textures ----------------
   function wrapDraw(n, x, y, rad, fn) {
@@ -1225,14 +1309,25 @@ RCM.Sprites = (function () {
       scut = { band: band, inner: inner, e1: e1, e2: e2, chev: chev, ax: A0[0], ay: A0[1], bx: B0[0], by: B0[1] };
     }
     var jumps = FT.jumps.map(function (j) {
-      var up = bandPath(j.i - 4, j.i, cst(-hw - 2.5), cst(hw + 2.5)), down = bandPath(j.i, j.i + 3, cst(-hw - 2.5), cst(hw + 2.5));
+      var up = bandPath(j.i - 6, j.i, cst(-hw - 2.5), cst(hw + 2.5)), down = bandPath(j.i, j.i + 3, cst(-hw - 2.5), cst(hw + 2.5));
       var crest = linePath(j.i, j.i, cst(0), false);
       var cA = P(j.i, -hw - 2.5), cB = P(j.i, hw + 2.5), crestL = new Path2D();
       crestL.moveTo(cA[0], cA[1]); crestL.lineTo(cB[0], cB[1]);
       var boards = [P(j.i - 9, -hw - 5), P(j.i - 9, hw + 5)];
       boards.forEach(function (bp) { mark(bp[0], bp[1], 3); });
       void crest;
-      return { up: up, down: down, crest: crestL, boards: boards, a: Math.atan2(HY[idx(j.i)], HX[idx(j.i)]) };
+      // Landing zone (chevrons across the road) and the ramp's side rails.
+      var land = new Path2D();
+      for (var lq = 0; lq < 4; lq++) {
+        var lf = j.i + 7 + lq * 1.6;
+        for (var ls = -1; ls <= 1; ls += 2) {
+          var l1 = P(lf, ls * hw * 0.85), l2 = P(lf + 0.6, ls * hw * 0.85), l3 = P(lf + 1.1, 0), l4 = P(lf + 0.5, 0);
+          land.moveTo(l1[0], l1[1]); land.lineTo(l2[0], l2[1]); land.lineTo(l3[0], l3[1]); land.lineTo(l4[0], l4[1]); land.closePath();
+        }
+      }
+      var rails = new Path2D();
+      [-1, 1].forEach(function (sd) { var r0 = P(j.i - 6, sd * (hw + 2.5)), r1 = P(j.i, sd * (hw + 2.5)); rails.moveTo(r0[0], r0[1]); rails.lineTo(r1[0], r1[1]); });
+      return { up: up, down: down, crest: crestL, boards: boards, a: Math.atan2(HY[idx(j.i)], HX[idx(j.i)]), i: j.i, g0: P(j.i - 6, 0), g1: P(j.i, 0), g2: P(j.i + 3, 0), land: land, rails: rails };
     });
     var tunnels = FT.tunnels.map(function (tn) {
       var L1 = [], R1 = [], arches = [];
@@ -1298,6 +1393,56 @@ RCM.Sprites = (function () {
       }
     }
     props = lamps.concat(extras, props);
+
+    // ---- upright scenery for the 3D camera ----
+    // bills: camera-facing billboards {n, x, y, w, lift}; quads: upright panels along a
+    // ground line {n, ax, ay, bx, by, brand}. Props that get a billboard are skipped by
+    // draw(..., flat3d) once the upright art has loaded (else the flat art stays).
+    var snowy = track.theme === 'snow';
+    var UP = { tree: ['tree', 1.05], pine: [snowy ? 'snowpine' : 'pine', 0.8], bush: ['bush', 1.1], house: ['house', 1], tyres: ['tyres', 0.9],
+      palm: ['palm', 0.95], cactus: ['cactus', 0.6], tent: ['tent', 1], hay: ['hay', 1.1], lamp: ['lamp', 0.55], building: ['office', 1],
+      tower: ['neonpink', 0.5], asteroid: ['asteroid', 1], station: ['station', 0.5], planet: ['moon', 0.5], marshal: ['marshal', 0.95] };
+    var bills = [], quads = [];
+    props.forEach(function (pr) {
+      var u = UP[pr.t];
+      if (!u) return;
+      var n = u[0], w = pr.s * u[1], lift = 0;
+      if (pr.t === 'house' && pr.v % 2) n = 'house2';
+      if (pr.t === 'building' && pr.s > 24) { n = 'skyscraper'; w = pr.s * 0.55; }
+      if (pr.t === 'tower' && pr.v % 2) n = 'neoncyan';
+      if (pr.t === 'asteroid') lift = 2 + pr.s * 0.5;
+      if (pr.t === 'planet') lift = 14 + pr.s * 0.4;
+      pr.up = n;
+      bills.push({ n: n, x: pr.x, y: pr.y, w: w, lift: lift, sh: lift ? 0 : 1 });
+    });
+    stands.forEach(function (st) {
+      var g = st.geo, ca = Math.cos(g.a) * g.len / 2, sa = Math.sin(g.a) * g.len / 2;
+      quads.push({ n: 'stand', ax: g.x - ca, ay: g.y - sa, bx: g.x + ca, by: g.y + sa });
+    });
+    if (pit && pit.building) pit.building.segs.forEach(function (sg) {
+      var ca = Math.cos(sg.a) * sg.len / 2, sa = Math.sin(sg.a) * sg.len / 2;
+      quads.push({ n: 'pits', ax: sg.x - ca, ay: sg.y - sa, bx: sg.x + ca, by: sg.y + sa });
+    });
+    quads.push({ n: 'gantry', ax: gp2[0], ay: gp2[1], bx: gp1[0], by: gp1[1], gantry: 1 });
+    banners.forEach(function (bn) {
+      var ca = Math.cos(bn.a) * 5, sa = Math.sin(bn.a) * 5;
+      quads.push({ n: th.glow ? 'holo' : 'board', ax: bn.x - ca, ay: bn.y - sa, bx: bn.x + ca, by: bn.y + sa, brand: bn.b });
+    });
+    // 3D-only extras in free spots: spectators at corners, a TV crane, space hardware.
+    var r3 = U.rng(track.seed * 11 + 5);
+    function add3d(n, x, y, w, lift) { if (!free(x, y, w * 0.4)) return; bills.push({ n: n, x: x, y: y, w: w, lift: lift || 0, sh: lift ? 0 : 1, only3d: 1 }); mark(x, y, w * 0.4); }
+    runs.forEach(function (run, ri) {
+      if (run.e - run.s < 8 || ri % 2) return;
+      var c3 = P((run.s + run.e) / 2, -(run.sgn > 0 ? 1 : -1) * (hw + 13 + r3.range(0, 6)));
+      add3d('crowd', c3[0], c3[1], 8);
+    });
+    var cam3 = P(sA + 3, -inside * (hw + 6));
+    add3d('camera', cam3[0], cam3[1], 6);
+    var extra3 = track.theme === 'space' ? [['radar', 9], ['rocks', 10], ['beacon', 4, 6], ['station', 9]] : track.theme === 'neon' ? [['neoncyan', 8], ['neonpink', 8]] : [];
+    if (extra3.length) for (q = 8; q < N; q += 26) {
+      var ex = extra3[r3.int(0, extra3.length - 1)], ep = P(q, (r3.chance(0.5) ? 1 : -1) * (hw + 10 + r3.range(0, 18)));
+      add3d(ex[0], ep[0], ep[1], ex[1], ex[2]);
+    }
     // Big soft colour patches for a painted, less repetitive ground.
     var patches = [];
     for (i = 0; i < Math.round(W * H / 18000); i++) patches.push({ x: r.range(0, W), y: r.range(0, H), r: r.range(40, 130), c: r.chance(0.5) ? shade(th.ground, 26) : shade(th.ground, -26), a: r.range(0.12, 0.22) });
@@ -1318,7 +1463,8 @@ RCM.Sprites = (function () {
 
     // Draw the static layer for the world rectangle starting at (x0, y0) into a
     // pw x ph pixel area of g at S pixels per world unit.
-    function draw(g, S, x0, y0, pw, ph) {
+    function draw(g, S, x0, y0, pw, ph, flat3d) {
+      var up3 = !!flat3d && !!upright.tree;
       var x1 = x0 + pw / S, y1 = y0 + ph / S;
       g.setTransform(S, 0, 0, S, -x0 * S, -y0 * S);
       g.imageSmoothingEnabled = true;
@@ -1410,9 +1556,17 @@ RCM.Sprites = (function () {
         g.restore();
       }
       jumps.forEach(function (jp) {
-        g.fillStyle = 'rgba(255,240,210,0.28)'; g.fill(jp.up);
-        g.fillStyle = 'rgba(40,25,10,0.38)'; g.fill(jp.down);
-        g.strokeStyle = 'rgba(255,250,235,0.75)'; g.lineWidth = 0.6; g.stroke(jp.crest);
+        // Ramp: a lit face rising to the crest, a shadow dropping behind it, landing chevrons.
+        var gu = g.createLinearGradient(jp.g0[0], jp.g0[1], jp.g1[0], jp.g1[1]);
+        gu.addColorStop(0, 'rgba(120,90,60,0.2)'); gu.addColorStop(1, 'rgba(255,236,200,0.62)');
+        g.fillStyle = gu; g.fill(jp.up);
+        var gd = g.createLinearGradient(jp.g1[0], jp.g1[1], jp.g2[0], jp.g2[1]);
+        gd.addColorStop(0, 'rgba(20,12,4,0.62)'); gd.addColorStop(1, 'rgba(20,12,4,0)');
+        g.fillStyle = gd; g.fill(jp.down);
+        g.strokeStyle = 'rgba(30,22,14,0.85)'; g.lineWidth = 1.1; g.stroke(jp.rails);
+        g.strokeStyle = 'rgba(255,204,34,0.9)'; g.lineWidth = 0.45; g.stroke(jp.rails);
+        g.fillStyle = 'rgba(255,255,255,0.55)'; g.fill(jp.land);
+        g.strokeStyle = 'rgba(255,250,235,0.9)'; g.lineWidth = 0.7; g.stroke(jp.crest);
         jp.boards.forEach(function (bp) {
           g.save(); g.translate(bp[0], bp[1]); g.rotate(jp.a);
           g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(-1.2, -1.6, 3, 3.6);
@@ -1463,7 +1617,18 @@ RCM.Sprites = (function () {
       for (var n2 = 0; n2 < props.length; n2++) {
         var pr = props[n2], m = pr.s * 0.9 + 6;
         if (pr.x + m < x0 || pr.x - m > x1 || pr.y + m < y0 || pr.y - m > y1) continue;
+        if (up3 && pr.up && upright[pr.up]) continue;
         vis.push(pr);
+      }
+      // 3D: soft contact shadows under the upright billboards and panels.
+      if (up3) {
+        bills.forEach(function (b) {
+          if (!b.sh || b.x + b.w < x0 || b.x - b.w > x1 || b.y + b.w < y0 || b.y - b.w > y1) return;
+          var rr = b.w * 0.42;
+          g.save(); g.translate(b.x + SUN.x * 0.8, b.y + SUN.y * 0.8); g.scale(1, 0.7); g.globalAlpha = 0.5;
+          g.drawImage(blobShadow, -rr, -rr, rr * 2, rr * 2); g.restore();
+        });
+        g.globalAlpha = 1;
       }
       vis.forEach(function (pr) {
         var sp2 = propSprite(pr.t, pr.v, Math.ceil(th.props[pr.t] ? th.props[pr.t][2] : pr.s), popt);
@@ -1483,7 +1648,8 @@ RCM.Sprites = (function () {
         g.restore();
       });
       // Pit building.
-      if (pit && pit.building) {
+      if (pit && pit.building && up3 && upright.pits) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fill(pit.building.shadow); }
+      else if (pit && pit.building) {
         var pb = pit.building;
         g.fillStyle = 'rgba(0,0,0,0.3)'; g.fill(pb.shadow);
         g.fillStyle = '#d4d6dc'; g.fill(pb.body);
@@ -1496,6 +1662,7 @@ RCM.Sprites = (function () {
       var CROWD = ['#e8443a', '#3f8de0', '#f2c94c', '#ffffff', '#3fbf6a', '#ff8c2a'];
       stands.forEach(function (st) {
         g.fillStyle = 'rgba(0,0,0,0.3)'; g.fill(st.shadow);
+        if (up3 && upright.stand) return;
         if (hd.side.grandstand) { sideImage(g, hd.side.grandstand, st.geo); return; }
         g.fillStyle = '#8c8f98'; g.fill(st.body);
         g.strokeStyle = 'rgba(40,40,50,0.5)'; g.lineWidth = 0.35; g.lineCap = 'butt'; g.stroke(st.rows); g.lineCap = 'round';
@@ -1515,6 +1682,7 @@ RCM.Sprites = (function () {
       // Sponsor boards.
       banners.forEach(function (bn) {
         if (bn.x + 10 < x0 || bn.x - 10 > x1 || bn.y + 10 < y0 || bn.y - 10 > y1) return;
+        if (up3 && upright.board) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fill(bn.shadow); return; }
         g.fillStyle = 'rgba(0,0,0,0.35)'; g.fill(bn.shadow);
         g.fillStyle = bn.b[1]; g.fill(bn.body);
         g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 0.15; g.stroke(bn.body);
@@ -1579,7 +1747,7 @@ RCM.Sprites = (function () {
 
     return {
       W: W, H: H, theme: th, inside: inside, draw: draw, overview: getOverview, drawGantry: drawGantry, drawPuddles: drawPuddles,
-      lights: lights, sky: th.sky, gravel: gravelRoad, version: function () { return artVersion; }, shortcut: scut, tunnels: tunnels
+      lights: lights, sky: th.sky, gravel: gravelRoad, bills: bills, quads: quads, jumps: jumps, hw: hw, version: function () { return artVersion; }, shortcut: scut, tunnels: tunnels
     };
   }
 
@@ -1604,7 +1772,7 @@ RCM.Sprites = (function () {
   initArt();
 
   return {
-    vehicleSprite: vehicleSprite, vehicleSpriteHD: vehicleSpriteHD, hdReady: hdReady, raceSprite: raceSprite, carSprite: carSprite,
+    vehicleSprite: vehicleSprite, vehicleSpriteHD: vehicleSpriteHD, hdReady: hdReady, carViews: carViews, uprightImg: uprightImg, skyStrips: skyStrips, boardImg: boardImg, raceSprite: raceSprite, carSprite: carSprite,
     buildWorld: buildWorld, miniMap: miniMap, makeCanvas: makeCanvas, rgba: rgba, THEMES: THEMES, MAPS: MAPS, CAR_LEN: CAR_LEN,
     artVersion: function () { return artVersion; }
   };
