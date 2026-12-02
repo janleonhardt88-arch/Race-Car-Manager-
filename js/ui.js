@@ -1164,7 +1164,7 @@ RCM.UI = (function () {
       ${tp.drivers.map((dr, i) => `<div class="prep-head dc-driver"><span class="helmet sm" style="background:${dr.helmet}"></span><b>${esc(dr.name)}</b><span class="grow"></span><span class="muted xs">${i ? T('Teammate') : T('Your car')}</span></div><div class="prep-traits">${traitChips(dr, [])}</div>`).join('')}</div>
     <div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
       <div class="tyre-pick"><button class="tyre-btn ${dailyDrive ? '' : 'on'}" data-act="dailyDrive" data-v="0">${T('WATCH')}</button><button class="tyre-btn ${dailyDrive ? 'on' : ''}" data-act="dailyDrive" data-v="1">${T('YOU in {0}', esc(tp.drivers[0].name))}</button></div>
-      <div class="muted xs">${T('Goals count for your first car. Drive yourself: steer with the arrows, brake before corners and use the slipstream. Or watch and give orders.')}</div></div>
+      <div class="muted xs">${T('Goals count for your first car. Drive yourself: steer with the arrows, brake when the small sign under your speed turns red, and use the slipstream. Or watch and give orders.')}</div></div>
     <button class="btn big go" data-act="dailyStart">${st.tries ? T('TRY AGAIN') : T('START')} &#127937;</button>
     <div class="card"><h3>${T('STREAK & MEDALS')}</h3>
       <div class="dc-stats"><div><b>${st.streak}</b><span class="xs muted">${T('Streak')}</span></div><div><b>${st.bestStreak}</b><span class="xs muted">${T('Best streak')}</span></div>
@@ -1348,7 +1348,7 @@ RCM.UI = (function () {
     const opt = (k, label) => `<button class="tyre-btn ${weekend.drive === k ? 'on' : ''}" data-act="drivePick" data-k="${k}">${label}</button>`;
     return `<div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
       <div class="tyre-pick">${opt(-1, T('WATCH'))}${[0, 1].map((k) => s.drivers[k] ? opt(k, T('YOU in {0}', esc(s.drivers[k].name))) : '').join('')}</div>
-      <div class="muted xs">${T('Drive yourself: steer with the arrows, brake before corners. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.')}</div></div>`;
+      <div class="muted xs">${T('Drive yourself: steer with the arrows. The small sign under your speed turns yellow before a corner and red when you must brake. If the car slides, a short tag above it tells you why. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.')}</div></div>`;
   }
 
   // Solo drive run (time trial, driven qualifying lap) in the race view: one car,

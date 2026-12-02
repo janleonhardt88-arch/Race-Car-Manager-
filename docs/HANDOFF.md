@@ -113,3 +113,19 @@ Sonstiges
 - `D.FIRST_GENDER` (js/data.js) ordnet jeden Vornamen aus `FIRST` f/m/n zu (n: Kai, Yuki, Juno, Wren nehmen je nach ID-Hash einen der beiden Pools). `portrait(key, size, age, staff, first)` wählt Geschlechts-Pool + Altersband (<14, <18, <45, älter; Mitarbeiter immer älteres Band) + ID-Hash. Kein neuer Spielstand. Die zwei eigenen Fahrer teilen nie ein Gesicht. Schlägt eines der drei Bilder fehl, wird der alte Pixelstreifen genutzt.
 - Cache `rcm-v27`. Test: `node tools/pkgetest.js <ordner>`.
 - Offen: keine Vermeidung gleicher Nachbargesichter in Listen (würde das Gesicht von der Listenposition abhängig machen). Der Männer-Bogen hat wenig Hauttonvielfalt und sehr ähnliche Teenager; F-Bogen Zeile 3 Spalte 1 hat einen kleinen Helmrest am oberen Rand.
+
+## Paket F: Selbst fahren – warum das Auto rausgetragen wird
+
+Befund (Code + Fahrten mit simulierter Eingabe in Klasse 0, 4, 9 und im Regen):
+- Mitten in einer langen Kurve beschleunigte das Auto immer weiter bis über die Haftgrenze und wurde dann sofort mit mindestens 1,5 Spurbreiten/s nach außen geschoben (Lenken schafft 2,2/s). Der Hinweis kam erst bei 6 % bzw. 7 % über der Grenze, das Rutschen aber schon ab 4 %: ein Großteil des Rutschens lief ohne jeden Hinweis.
+- Die Haftgrenze des eigenen Autos schwankte unsichtbar mit der Tagesform/dem Zufallsrauschen des KI-Fahrers (etwa ±2–3 %).
+- Der Bremshinweis rechnete ohne Reaktionszeit; die Bremse nahm bei einem kurzen Tippen (0,3 s) etwa die halbe Geschwindigkeit weg.
+- Der alte Hinweis „BREMSEN!“/„ZU SCHNELL!“ war ein blinkender Kasten mitten über der Fahrbahn: 195 × 57 px (zweizeilig), 4,8 % der Rennansicht.
+
+Änderungen (nur für das selbst gefahrene Auto, `car.e.manual`; KI unverändert, `simtest` LEGEND nach 23 Saisons):
+- `MAN` in `js/sim.js`: Traktion (das Auto beschleunigt in Kurven nur bis 98,5 % der Grenze), Quietschen ab 100 %, Untersteuern ab 103 % mit sanftem Schub (0,15 + 8 × Überschuss pro s, kleine Überschüsse sind mit Lenken/Bremsen zu retten), danach kurzes Nachrutschen bis 93 % (Rutschen kostet Zeit), weichere Bremse (60 %), Grenze ohne Zufallsrauschen.
+- Bremshinweis jetzt ein kleines Schild unter der Geschwindigkeit (`.dh-cue`): gelb „KURVE“ etwa 1,1 s vorher, rot „BREMSEN“ mit 0,5 s Reaktionsvorlauf (`car.advY`, `car.advL`). Etwa 93 × 16 px, 0,6 % der Ansicht, verdeckt nie Auto oder Fahrbahn.
+- Grund-Schild über dem Auto (ersetzt kurz „DU“, 1,5 s, verblasst): Zu schnell, Zu schnell: Turbo/Windschatten, Nasse Strecke, Zu schnell für die Nässe, Reifen abgefahren, Regenreifen im Trockenen, Berührung, Neben der Strecke, Schiefe Landung. Dazu Reifenquietschen, Bremsspuren und Rauch ab der Grenze, kurzes Vibrieren.
+- Erklärtexte („WER FÄHRT?“, Ziel-Hinweis) erwähnen das Schild. Cache `rcm-v28`.
+- Test: `node tools/pkgftest.js <ordner>`.
+- Offen: nie mit echten Fingern getestet (Lesbarkeit des Schilds bei Sonne, Reaktionsvorlauf 0,5 s, Bremsstärke). Wer gar nicht bremst und sich durch die Kurven schieben lässt, ist auf freier Strecke weiterhin einige Prozent schneller als perfektes Bremsen (war vorher genauso, etwas stärker); das wäre eine eigene Balance-Entscheidung. Die Fahransicht nutzt immer die Verfolgerkamera (3D); in 2D (nur im Fotomodus) gibt es kein Grund-Schild.

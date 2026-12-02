@@ -27,6 +27,20 @@ RCM.Sim = (function () {
   //        multiplier, AI appetite (base chance per pass, + traits/situation).
   var JUMP = { t0: 0.18, tv: 0.26, minV: 0.35, gain: 1.006, slow: 0.3 };
   var SC = { t: 0.96, mist: 3, ai: 0.035, hot: 0.08, crash: 0.04, late: 0.08, manLat: 0.45 };
+  // Driven car (e.manual) at the grip limit. Speed is compared with the corner
+  // speed here (car.vLim); the ratio is car.limR.
+  //  trac: on the throttle the car cannot power past this share of vLim
+  //        (no creeping over the limit in a long corner).
+  //  sq:   from here the tyres squeal (marks, sound), no push yet.
+  //  us:   from here the car understeers: pushed wide at p0 + p1 * over
+  //        (lat units per s, over = limR - us) and scrubs speed. Small overs
+  //        are easy to catch (steering does 2.2/s); from about +0.25 it wins.
+  //  rec/recK: after a slide the car keeps scrubbing (recK per s) until it is
+  //        back under rec x vLim, and does not accelerate meanwhile.
+  //  lead/leadY: reaction lead (s) of the brake cue (red) and its early stage (yellow).
+  //  tagT: how long one reason tag stays before another may replace it.
+  //  brk:  brake strength of the driven car (share of the AI brake).
+  var MAN = { brk: 0.6, trac: 0.985, sq: 1.0, us: 1.03, p0: 0.15, p1: 8, scrub0: 0.12, scrub: 3.2, rec: 0.93, recK: 0.8, lead: 0.5, leadY: 1.1, tagT: 1.5 };
 
   var LINES = {
     overtake: ['{a} dives past {b}!', '{a} makes it stick on {b}.', 'Lovely move by {a} on {b}.', '{a} sends it! {b} is demoted.',
@@ -273,19 +287,46 @@ RCM.Sim = (function () {
       return t - t0;
     }
 
-    function gripMul(car) {
+    function gripMul(car) { return gripAt(car, state.wetness, car.wear); }
+    // Grip multiplier for a given wetness and tyre wear (the driven car uses it
+    // to find out why it lost grip).
+    function gripAt(car, wetness, w) {
       var g = 1;
       if (rules.tires) {
         var ty = D.TYRES[car.tyre];
-        var base = ty.dry + (ty.wet - ty.dry) * state.wetness;
-        var w = car.wear;
+        var base = ty.dry + (ty.wet - ty.dry) * wetness;
         g = base * (1 - 0.12 * w * w);
         if (w > 1) g *= Math.max(0.6, 1 - 0.35 * (w - 1));
       } else if (rules.shield && car.shield < 30) g = 0.97;
-      g *= 1 - 0.12 * state.wetness * (rules.tires ? 0 : 1);
+      g *= 1 - 0.12 * wetness * (rules.tires ? 0 : 1);
       if (track.gravel) g *= 0.86;
-      if (car.tr && car.tr.rain) g *= 1 + TR.rainGrip * state.wetness;
+      if (car.tr && car.tr.rain) g *= 1 + TR.rainGrip * wetness;
       return g;
+    }
+    // Driven car: reason tag (shown above the car) for losing grip or speed.
+    // car.whyN counts tags so the view can tell a new one from an old one.
+    function tagWhy(car, why, force) {
+      var t = state.time;
+      if (!force && car.why && t - car.whyT < MAN.tagT) return;
+      if (car.why !== why || t - car.whyT > 0.4) car.whyN = (car.whyN || 0) + 1;
+      car.why = why; car.whyT = t;
+    }
+    // Why did the driven car slide? The first cause without which it would not
+    // have slid at this speed, else plain too fast.
+    function slideWhy(car, gm) {
+      var lim = car.v / car.vLim;
+      if (rules.tires && car.tyre === 'W' && state.wetness < 0.35) {
+        var gmM = gm * D.TYRES.M.dry / D.TYRES.W.dry;
+        if (lim / Math.sqrt(gmM / gm) <= MAN.us) return 'wetTyres';
+      }
+      var wetLoss = gripAt(car, 0, car.wear) / gm, wearLoss = gripAt(car, state.wetness, 0) / gm;
+      if (wetLoss > 1.02 && wetLoss >= wearLoss && lim / Math.sqrt(wetLoss) <= MAN.us) return 'wet';
+      if (wearLoss > 1.02 && lim / Math.sqrt(wearLoss) <= MAN.us) return 'worn';
+      if (wetLoss > 1.02 && lim / Math.sqrt(wetLoss) <= MAN.us) return 'wet';
+      if (wetLoss > 1.08) return 'fastWet'; // too fast even for a dry track, but the wet made it worse
+      if (car.turboT > 0 || car.boostT > 0 || state.time - (car.boostEndT || -9) < 1.2) return 'turbo';
+      if (car.slingT > 0 || car.draft > 0.3 || state.time - (car.slingEndT || -9) < 1.2) return 'tow';
+      return 'fast';
     }
 
     function modeMul(car) { return car.mode === 0 ? 0.982 : car.mode === 2 ? 1.013 : 1; }
@@ -677,6 +718,11 @@ RCM.Sim = (function () {
         var f = car.f;
         var fm = 1 + car.form;
         var fx = { top: f.top * mm * (1 + car.noise) * fm * car.power, grip: f.grip * mm * (1 + car.noise) * fm * fm, acc: f.acc * car.power, brk: f.brk };
+        // Driving yourself: the grip limit does not wander with the AI driver's
+        // random rhythm (it moved the corner limit without any visible sign).
+        // Its brake is softer (MAN.brk) so a short tap does not throw away half the
+        // speed; the brake advice (allowed) uses the same strength.
+        if (car.e.manual) { fx.grip = f.grip * mm; fx.brk = f.brk * MAN.brk; }
         var accMul = 1;
         if (car.e.manual && car.status === 'run') {
           // Driving yourself: a small edge over the AI, a strong tow, and a slingshot
@@ -690,7 +736,8 @@ RCM.Sim = (function () {
             if (car.sling > 0.3 && !(car.slingT > 0)) { car.slingT = 1.2 + 2 * car.sling; car.slingMax = car.slingT; car.slingHit = (car.slingHit || 0) + 1; }
             car.sling = Math.max(0, car.sling - dt * 1.5);
           }
-          if (car.slingT > 0) { car.slingT -= dt; fx.top *= 1.11; accMul *= 1.7; }
+          if (car.slingT > 0) { car.slingT -= dt; fx.top *= 1.11; accMul *= 1.7; if (car.slingT <= 0) car.slingEndT = t; }
+          if (car.turboT > 0 || car.boostT > 0) car.boostEndT = t;
         } else if (car.draft > 0.01) { fx.top *= 1 + 0.6 * DRAFT_K * car.draft; accMul *= 1 + 2 * DRAFT_K * car.draft; }
         if (car.overTarget) {
           // Side-by-side phase: the attacker carries extra speed, the defender is
@@ -723,7 +770,13 @@ RCM.Sim = (function () {
         // On the shortcut: straight but rough; brake for what comes after its exit.
         if (car.scOn) target = Math.min(K * fx.top * SC_VK, allowed(fx, K, car.scEnd, car.v, gm));
         var manual = car.e.manual && car.status === 'run';
-        if (manual) car.adv = target; // what a good driver would do here (brake advice)
+        if (manual) {
+          car.adv = target; // what a good driver would do here (brake advice)
+          // Brake cue with reaction lead: the allowed speed a little further on.
+          // Faster than that = brake now (advL, red) / brake soon (advY, yellow).
+          car.advL = car.scOn ? target : Math.min(target, allowed(fx, K, car.d + car.v * MAN.lead, car.v, gm));
+          car.advY = car.scOn ? target : Math.min(car.advL, allowed(fx, K, car.d + car.v * MAN.leadY, car.v, gm));
+        }
         if (car.pressT > 0) { car.pressT -= dt; target *= 1 - car.pressK * (car.tr.cool ? TR.coolPress : 1); }
         // Team orders: the car ahead lifts to let its teammate through.
         if (car.holdT > 0) car.holdT -= dt;
@@ -805,6 +858,7 @@ RCM.Sim = (function () {
               car.latT = blocker.lat > 0 ? -0.75 : 0.75;
             } else if (!holding && cls.contact && r.chance(0.12 * (car.tr.hothead ? TR.hotContact : 1))) {
               car.v *= 0.86; blocker.v *= 0.9; car.sparks = 0.5; blocker.sparks = 0.5;
+              if (blocker.e.manual) tagWhy(blocker, 'contact', true);
               car.contacts = (car.contacts || 0) + 1; blocker.contacts = (blocker.contacts || 0) + 1;
               if (rules.shield) { car.shield -= 8; blocker.shield -= 10; }
               if (car.e.isPlayer || blocker.e.isPlayer || r.chance(0.3)) {
@@ -846,6 +900,11 @@ RCM.Sim = (function () {
           if (state.sc > 0 || startPhase || t < car.launchT || car.spinT > 0 || car.slowT > 0) mt = Math.min(mt, target);
           if (car.offT > 0 && Math.abs(car.lat) > 1.4) mt = Math.min(mt, K * 0.42); // on the grass
           if (car.scOn) mt = Math.min(mt, K * fx.top * SC_VK * 1.03);
+          // Traction: on the throttle the car only accelerates up to the grip limit
+          // here; above it, it neither accelerates nor brakes by itself.
+          var vT = K * Math.sqrt(fx.grip * gm) * vcu[idx] * MAN.trac;
+          if (!inp.brake && !car.scOn && !(car.airT > 0) && mt > vT) mt = Math.max(Math.min(car.v, mt), vT);
+          if (car.slideRec) mt = Math.min(mt, car.v);
           target = mt;
         }
         // In the air: no grip to brake or accelerate.
@@ -854,23 +913,38 @@ RCM.Sim = (function () {
           if (car.airT <= 0) {
             car.airT = 0; car.landT = 0.45;
             if (car.airClean) car.v *= JUMP.gain;
-            else { car.slowT = Math.max(car.slowT, JUMP.slow); car.offT = Math.max(car.offT, 0.5); car.wobble = (car.lat >= 0 ? 1 : -1) * 0.9; }
+            else {
+              car.slowT = Math.max(car.slowT, JUMP.slow); car.offT = Math.max(car.offT, 0.5); car.wobble = (car.lat >= 0 ? 1 : -1) * 0.9;
+              if (manual) tagWhy(car, 'landing', true);
+            }
           }
         } else car.v = integrate(fx, K, car.v, target, dt, accMul);
         if (car.landT > 0) car.landT -= dt;
         if (manual) {
-          // Too fast for this corner: the car pushes wide and scrubs speed.
+          // Too fast for this corner: squeal first, then the car pushes wide and
+          // scrubs speed, the more the faster (see MAN). No spins when you drive
+          // yourself: you only lose the line and some speed.
           var cv0 = track.curv[idx];
           var vHere = K * Math.sqrt(fx.grip * gm) * vcu[idx];
-          // (No spins when you drive yourself: you only lose the line and some speed.)
-          if (car.v > vHere * 1.04 && Math.abs(cv0) > 0.002 && !car.scOn && !(car.airT > 0)) {
-            var ex = car.v / vHere - 1.02;
-            car.slide = ex;
-            car.lat -= (cv0 > 0 ? 1 : -1) * (0.25 + ex) * dt * 6;
-            car.v *= 1 - Math.min(0.6, (0.12 + ex) * dt * 3.2);
-          } else car.slide = 0;
+          var inCorner = Math.abs(cv0) > 0.002 && !car.scOn && !(car.airT > 0);
+          car.vLim = vHere; car.limR = inCorner ? car.v / vHere : 0;
+          if (inCorner && car.limR > MAN.us) {
+            var ov = car.limR - MAN.us;
+            if (!(car.slide > 0)) tagWhy(car, slideWhy(car, gm));
+            car.slide = ov + 0.001;
+            car.lat -= (cv0 > 0 ? 1 : -1) * (MAN.p0 + MAN.p1 * ov) * dt;
+            car.v *= 1 - Math.min(0.6, (MAN.scrub0 + ov) * dt * MAN.scrub);
+            car.slideRec = true;
+          } else {
+            car.slide = 0;
+            // After a slide the front tyres keep scrubbing until the car is back
+            // a little under the limit: running wide costs time, braking right does not.
+            if (car.slideRec && inCorner && car.limR > MAN.rec) car.v *= 1 - MAN.recK * dt;
+            else car.slideRec = false;
+          }
           // Contact with the car ahead in the same lane.
           if (blocker && gapAhead < CAR_GAP * 0.8 && blocker.status !== 'fin') {
+            tagWhy(car, 'contact', true);
             car.v = Math.min(car.v, blocker.v * 0.92);
             car.sparks = 0.4; blocker.sparks = 0.3; blocker.v *= 0.97;
             if (rules.shield) car.shield -= dt * 25;
@@ -899,7 +973,10 @@ RCM.Sim = (function () {
         else if (car.scOn && !manual) car.lat += (0 - car.lat) * Math.min(1, dt * 3);
         else if (manual && car.spinT <= 0) {
           car.lat = U.clamp(car.lat + (state.input.steer || 0) * dt * 2.2, -1.75, 1.75);
-          if (Math.abs(car.lat) > 1.4) car.offT = Math.max(car.offT, 0.15); else if (car.offT > 0) car.offT -= dt;
+          if (Math.abs(car.lat) > 1.4) {
+            if (!car.offGrass) { car.offGrass = true; tagWhy(car, 'grass'); }
+            car.offT = Math.max(car.offT, 0.15);
+          } else { car.offGrass = false; if (car.offT > 0) car.offT -= dt; }
         } else car.lat += (latTarget - car.lat) * Math.min(1, dt * (car.status === 'pit' ? 2.5 : 3));
         if (car.sparks > 0) car.sparks -= dt;
         if (car.flame > 0 && car.boostT <= 0 && car.turboT <= 0) car.flame = 0;
@@ -1122,6 +1199,7 @@ RCM.Sim = (function () {
     state.command = command;
     state.results = results;
     state.gripMul = gripMul;
+    state.MAN = MAN;
     state.raceLeft = raceLeft;
     state.forceSC = startSC; // debug / testing hook
     state.features = FEAT; state.scRatio = SC_RATIO;

@@ -557,8 +557,12 @@ canvas.spr.hd { image-rendering: auto; }
 .dh-pos small { font-size: 12px; color: var(--muted); }
 .dh-lap { font-family: var(--pixel); font-size: 11px; color: var(--accent); }
 .dh-spd { font-size: 22px; color: #fff; font-variant-numeric: tabular-nums; }
-.drive-warn { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); z-index: 4; font-family: var(--pixel); font-size: 18px; color: #fff; background: rgba(232,68,58,0.85); padding: 8px 14px; border-radius: 8px; display: none; pointer-events: none; }
-.drive-warn.show { display: block; animation: blink 0.4s infinite; }
+/* Drive mode: compact brake cue under the speed (yellow = corner soon, red = brake now). */
+.dh-cue { display: none; align-self: flex-start; align-items: center; gap: 4px; margin-top: 1px; padding: 2px 7px 2px 5px; border-radius: 9px; font-family: var(--pixel); font-size: 10px; line-height: 12px; color: #141414; text-shadow: none; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+.dh-cue i { display: block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.dh-cue.yellow { display: flex; background: rgba(255,204,34,0.92); }
+.dh-cue.red { display: flex; background: rgba(232,68,58,0.95); color: #fff; animation: cuepulse 0.45s ease-in-out infinite alternate; }
+@keyframes cuepulse { from { transform: scale(1); } to { transform: scale(1.08); } }
 .drive-pad { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 6px 8px calc(8px + var(--safe-bot)); display: flex; flex-direction: column; gap: 8px; }
 .dp-row { display: flex; gap: 8px; }
 .dp-btn { border: 2px solid rgba(255,255,255,0.35); background: rgba(10,10,25,0.45); color: #fff; border-radius: 14px; -webkit-user-select: none; user-select: none; touch-action: none; }
@@ -1012,7 +1016,7 @@ RCM.I18N = (function () {
     'The first goal reached today pays {0} to {1} into your career (plus research points for silver and gold).': 'Das erste erreichte Ziel heute zahlt {0} bis {1} in deine Karriere (dazu Forschungspunkte für Silber und Gold).',
     'Start a career to earn a small reward as well. The challenge is the same for everybody and never touches your career.': 'Starte eine Karriere, um auch eine kleine Belohnung zu bekommen. Die Aufgabe ist für alle gleich und berührt deine Karriere nie.',
     'YOUR TEAM': 'DEIN TEAM', 'Teammate': 'Teamkollege', 'Your car': 'Dein Auto',
-    'Goals count for your first car. Drive yourself: steer with the arrows, brake before corners and use the slipstream. Or watch and give orders.': 'Das Ziel zählt für dein erstes Auto. Selbst fahren: mit den Pfeilen lenken, vor Kurven bremsen und den Windschatten nutzen. Oder zuschauen und Anweisungen geben.',
+    'Goals count for your first car. Drive yourself: steer with the arrows, brake when the small sign under your speed turns red, and use the slipstream. Or watch and give orders.': 'Das Ziel zählt für dein erstes Auto. Selbst fahren: mit den Pfeilen lenken, bremsen, sobald das kleine Schild unter deinem Tempo rot wird, und den Windschatten nutzen. Oder zuschauen und Anweisungen geben.',
     'TRY AGAIN': 'NOCHMAL', 'START': 'START', 'STREAK & MEDALS': 'SERIE & MEDAILLEN', 'Streak': 'Serie', 'Best streak': 'Beste Serie',
     'Last 30 days. A new challenge every day at midnight.': 'Letzte 30 Tage. Jeden Tag um Mitternacht gibt es eine neue Aufgabe.',
     'GOAL REACHED: {0}': 'ZIEL ERREICHT: {0}', 'GOAL MISSED': 'ZIEL VERFEHLT', 'Best of today': 'Bestes von heute', 'no medal yet': 'noch keine Medaille',
@@ -1253,8 +1257,18 @@ RCM.I18N = (function () {
     'Millionaire': 'Millionär', 'Have $1,000,000 in the bank.': 'Hab 1.000.000 $ auf der Bank.',
     'SLINGSHOT!': 'SCHWUNG!',
     'SLIPSTREAM': 'WINDSCHATTEN',
-    'BRAKE!': 'BREMSEN!',
-    'TOO FAST!': 'ZU SCHNELL!',
+    'BRAKE NOW': 'BREMSEN',
+    'CORNER': 'KURVE',
+    'Too fast': 'Zu schnell',
+    'Too fast: turbo': 'Zu schnell: Turbo',
+    'Too fast: slipstream': 'Zu schnell: Windschatten',
+    'Worn tyres': 'Reifen abgefahren',
+    'Rain tyres in the dry': 'Regenreifen im Trockenen',
+    'Wet surface': 'Nasse Strecke',
+    'Too fast for the wet': 'Zu schnell für die Nässe',
+    'Car contact': 'Berührung',
+    'Off the track': 'Neben der Strecke',
+    'Bad landing': 'Schiefe Landung',
     'ASSIST': 'BREMSHILFE',
     'ON': 'AN',
     'OFF': 'AUS',
@@ -1292,7 +1306,7 @@ RCM.I18N = (function () {
     'The engineers learned something: +{0} research points.': 'Die Ingenieure haben etwas gelernt: +{0} Forschungspunkte.',
     'WATCH': 'ZUSCHAUEN',
     'YOU in {0}': 'DU statt {0}',
-    'Drive yourself: steer with the arrows, brake before corners. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.': 'Selbst fahren: mit den Pfeilen lenken, vor Kurven bremsen. Bleib hinter einem Auto, um den Windschatten aufzuladen, und scher dann aus für den Schwung. Deine Upgrades zählen trotzdem.',
+    'Drive yourself: steer with the arrows. The small sign under your speed turns yellow before a corner and red when you must brake. If the car slides, a short tag above it tells you why. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.': 'Selbst fahren: mit den Pfeilen lenken. Das kleine Schild unter deinem Tempo wird vor einer Kurve gelb und rot, wenn du bremsen musst. Rutscht das Auto, zeigt dir ein kurzer Hinweis darüber den Grund. Bleib hinter einem Auto, um den Windschatten aufzuladen, und scher dann aus für den Schwung. Deine Upgrades zählen trotzdem.',
     // ----- specials, backup -----
     'Eliminated': 'Ausgeschieden',
     'SPECIAL EVENT': 'SONDERRENNEN',
@@ -2534,6 +2548,20 @@ RCM.Sim = (function () {
   //        multiplier, AI appetite (base chance per pass, + traits/situation).
   var JUMP = { t0: 0.18, tv: 0.26, minV: 0.35, gain: 1.006, slow: 0.3 };
   var SC = { t: 0.96, mist: 3, ai: 0.035, hot: 0.08, crash: 0.04, late: 0.08, manLat: 0.45 };
+  // Driven car (e.manual) at the grip limit. Speed is compared with the corner
+  // speed here (car.vLim); the ratio is car.limR.
+  //  trac: on the throttle the car cannot power past this share of vLim
+  //        (no creeping over the limit in a long corner).
+  //  sq:   from here the tyres squeal (marks, sound), no push yet.
+  //  us:   from here the car understeers: pushed wide at p0 + p1 * over
+  //        (lat units per s, over = limR - us) and scrubs speed. Small overs
+  //        are easy to catch (steering does 2.2/s); from about +0.25 it wins.
+  //  rec/recK: after a slide the car keeps scrubbing (recK per s) until it is
+  //        back under rec x vLim, and does not accelerate meanwhile.
+  //  lead/leadY: reaction lead (s) of the brake cue (red) and its early stage (yellow).
+  //  tagT: how long one reason tag stays before another may replace it.
+  //  brk:  brake strength of the driven car (share of the AI brake).
+  var MAN = { brk: 0.6, trac: 0.985, sq: 1.0, us: 1.03, p0: 0.15, p1: 8, scrub0: 0.12, scrub: 3.2, rec: 0.93, recK: 0.8, lead: 0.5, leadY: 1.1, tagT: 1.5 };
 
   var LINES = {
     overtake: ['{a} dives past {b}!', '{a} makes it stick on {b}.', 'Lovely move by {a} on {b}.', '{a} sends it! {b} is demoted.',
@@ -2780,19 +2808,46 @@ RCM.Sim = (function () {
       return t - t0;
     }
 
-    function gripMul(car) {
+    function gripMul(car) { return gripAt(car, state.wetness, car.wear); }
+    // Grip multiplier for a given wetness and tyre wear (the driven car uses it
+    // to find out why it lost grip).
+    function gripAt(car, wetness, w) {
       var g = 1;
       if (rules.tires) {
         var ty = D.TYRES[car.tyre];
-        var base = ty.dry + (ty.wet - ty.dry) * state.wetness;
-        var w = car.wear;
+        var base = ty.dry + (ty.wet - ty.dry) * wetness;
         g = base * (1 - 0.12 * w * w);
         if (w > 1) g *= Math.max(0.6, 1 - 0.35 * (w - 1));
       } else if (rules.shield && car.shield < 30) g = 0.97;
-      g *= 1 - 0.12 * state.wetness * (rules.tires ? 0 : 1);
+      g *= 1 - 0.12 * wetness * (rules.tires ? 0 : 1);
       if (track.gravel) g *= 0.86;
-      if (car.tr && car.tr.rain) g *= 1 + TR.rainGrip * state.wetness;
+      if (car.tr && car.tr.rain) g *= 1 + TR.rainGrip * wetness;
       return g;
+    }
+    // Driven car: reason tag (shown above the car) for losing grip or speed.
+    // car.whyN counts tags so the view can tell a new one from an old one.
+    function tagWhy(car, why, force) {
+      var t = state.time;
+      if (!force && car.why && t - car.whyT < MAN.tagT) return;
+      if (car.why !== why || t - car.whyT > 0.4) car.whyN = (car.whyN || 0) + 1;
+      car.why = why; car.whyT = t;
+    }
+    // Why did the driven car slide? The first cause without which it would not
+    // have slid at this speed, else plain too fast.
+    function slideWhy(car, gm) {
+      var lim = car.v / car.vLim;
+      if (rules.tires && car.tyre === 'W' && state.wetness < 0.35) {
+        var gmM = gm * D.TYRES.M.dry / D.TYRES.W.dry;
+        if (lim / Math.sqrt(gmM / gm) <= MAN.us) return 'wetTyres';
+      }
+      var wetLoss = gripAt(car, 0, car.wear) / gm, wearLoss = gripAt(car, state.wetness, 0) / gm;
+      if (wetLoss > 1.02 && wetLoss >= wearLoss && lim / Math.sqrt(wetLoss) <= MAN.us) return 'wet';
+      if (wearLoss > 1.02 && lim / Math.sqrt(wearLoss) <= MAN.us) return 'worn';
+      if (wetLoss > 1.02 && lim / Math.sqrt(wetLoss) <= MAN.us) return 'wet';
+      if (wetLoss > 1.08) return 'fastWet'; // too fast even for a dry track, but the wet made it worse
+      if (car.turboT > 0 || car.boostT > 0 || state.time - (car.boostEndT || -9) < 1.2) return 'turbo';
+      if (car.slingT > 0 || car.draft > 0.3 || state.time - (car.slingEndT || -9) < 1.2) return 'tow';
+      return 'fast';
     }
 
     function modeMul(car) { return car.mode === 0 ? 0.982 : car.mode === 2 ? 1.013 : 1; }
@@ -3184,6 +3239,11 @@ RCM.Sim = (function () {
         var f = car.f;
         var fm = 1 + car.form;
         var fx = { top: f.top * mm * (1 + car.noise) * fm * car.power, grip: f.grip * mm * (1 + car.noise) * fm * fm, acc: f.acc * car.power, brk: f.brk };
+        // Driving yourself: the grip limit does not wander with the AI driver's
+        // random rhythm (it moved the corner limit without any visible sign).
+        // Its brake is softer (MAN.brk) so a short tap does not throw away half the
+        // speed; the brake advice (allowed) uses the same strength.
+        if (car.e.manual) { fx.grip = f.grip * mm; fx.brk = f.brk * MAN.brk; }
         var accMul = 1;
         if (car.e.manual && car.status === 'run') {
           // Driving yourself: a small edge over the AI, a strong tow, and a slingshot
@@ -3197,7 +3257,8 @@ RCM.Sim = (function () {
             if (car.sling > 0.3 && !(car.slingT > 0)) { car.slingT = 1.2 + 2 * car.sling; car.slingMax = car.slingT; car.slingHit = (car.slingHit || 0) + 1; }
             car.sling = Math.max(0, car.sling - dt * 1.5);
           }
-          if (car.slingT > 0) { car.slingT -= dt; fx.top *= 1.11; accMul *= 1.7; }
+          if (car.slingT > 0) { car.slingT -= dt; fx.top *= 1.11; accMul *= 1.7; if (car.slingT <= 0) car.slingEndT = t; }
+          if (car.turboT > 0 || car.boostT > 0) car.boostEndT = t;
         } else if (car.draft > 0.01) { fx.top *= 1 + 0.6 * DRAFT_K * car.draft; accMul *= 1 + 2 * DRAFT_K * car.draft; }
         if (car.overTarget) {
           // Side-by-side phase: the attacker carries extra speed, the defender is
@@ -3230,7 +3291,13 @@ RCM.Sim = (function () {
         // On the shortcut: straight but rough; brake for what comes after its exit.
         if (car.scOn) target = Math.min(K * fx.top * SC_VK, allowed(fx, K, car.scEnd, car.v, gm));
         var manual = car.e.manual && car.status === 'run';
-        if (manual) car.adv = target; // what a good driver would do here (brake advice)
+        if (manual) {
+          car.adv = target; // what a good driver would do here (brake advice)
+          // Brake cue with reaction lead: the allowed speed a little further on.
+          // Faster than that = brake now (advL, red) / brake soon (advY, yellow).
+          car.advL = car.scOn ? target : Math.min(target, allowed(fx, K, car.d + car.v * MAN.lead, car.v, gm));
+          car.advY = car.scOn ? target : Math.min(car.advL, allowed(fx, K, car.d + car.v * MAN.leadY, car.v, gm));
+        }
         if (car.pressT > 0) { car.pressT -= dt; target *= 1 - car.pressK * (car.tr.cool ? TR.coolPress : 1); }
         // Team orders: the car ahead lifts to let its teammate through.
         if (car.holdT > 0) car.holdT -= dt;
@@ -3312,6 +3379,7 @@ RCM.Sim = (function () {
               car.latT = blocker.lat > 0 ? -0.75 : 0.75;
             } else if (!holding && cls.contact && r.chance(0.12 * (car.tr.hothead ? TR.hotContact : 1))) {
               car.v *= 0.86; blocker.v *= 0.9; car.sparks = 0.5; blocker.sparks = 0.5;
+              if (blocker.e.manual) tagWhy(blocker, 'contact', true);
               car.contacts = (car.contacts || 0) + 1; blocker.contacts = (blocker.contacts || 0) + 1;
               if (rules.shield) { car.shield -= 8; blocker.shield -= 10; }
               if (car.e.isPlayer || blocker.e.isPlayer || r.chance(0.3)) {
@@ -3353,6 +3421,11 @@ RCM.Sim = (function () {
           if (state.sc > 0 || startPhase || t < car.launchT || car.spinT > 0 || car.slowT > 0) mt = Math.min(mt, target);
           if (car.offT > 0 && Math.abs(car.lat) > 1.4) mt = Math.min(mt, K * 0.42); // on the grass
           if (car.scOn) mt = Math.min(mt, K * fx.top * SC_VK * 1.03);
+          // Traction: on the throttle the car only accelerates up to the grip limit
+          // here; above it, it neither accelerates nor brakes by itself.
+          var vT = K * Math.sqrt(fx.grip * gm) * vcu[idx] * MAN.trac;
+          if (!inp.brake && !car.scOn && !(car.airT > 0) && mt > vT) mt = Math.max(Math.min(car.v, mt), vT);
+          if (car.slideRec) mt = Math.min(mt, car.v);
           target = mt;
         }
         // In the air: no grip to brake or accelerate.
@@ -3361,23 +3434,38 @@ RCM.Sim = (function () {
           if (car.airT <= 0) {
             car.airT = 0; car.landT = 0.45;
             if (car.airClean) car.v *= JUMP.gain;
-            else { car.slowT = Math.max(car.slowT, JUMP.slow); car.offT = Math.max(car.offT, 0.5); car.wobble = (car.lat >= 0 ? 1 : -1) * 0.9; }
+            else {
+              car.slowT = Math.max(car.slowT, JUMP.slow); car.offT = Math.max(car.offT, 0.5); car.wobble = (car.lat >= 0 ? 1 : -1) * 0.9;
+              if (manual) tagWhy(car, 'landing', true);
+            }
           }
         } else car.v = integrate(fx, K, car.v, target, dt, accMul);
         if (car.landT > 0) car.landT -= dt;
         if (manual) {
-          // Too fast for this corner: the car pushes wide and scrubs speed.
+          // Too fast for this corner: squeal first, then the car pushes wide and
+          // scrubs speed, the more the faster (see MAN). No spins when you drive
+          // yourself: you only lose the line and some speed.
           var cv0 = track.curv[idx];
           var vHere = K * Math.sqrt(fx.grip * gm) * vcu[idx];
-          // (No spins when you drive yourself: you only lose the line and some speed.)
-          if (car.v > vHere * 1.04 && Math.abs(cv0) > 0.002 && !car.scOn && !(car.airT > 0)) {
-            var ex = car.v / vHere - 1.02;
-            car.slide = ex;
-            car.lat -= (cv0 > 0 ? 1 : -1) * (0.25 + ex) * dt * 6;
-            car.v *= 1 - Math.min(0.6, (0.12 + ex) * dt * 3.2);
-          } else car.slide = 0;
+          var inCorner = Math.abs(cv0) > 0.002 && !car.scOn && !(car.airT > 0);
+          car.vLim = vHere; car.limR = inCorner ? car.v / vHere : 0;
+          if (inCorner && car.limR > MAN.us) {
+            var ov = car.limR - MAN.us;
+            if (!(car.slide > 0)) tagWhy(car, slideWhy(car, gm));
+            car.slide = ov + 0.001;
+            car.lat -= (cv0 > 0 ? 1 : -1) * (MAN.p0 + MAN.p1 * ov) * dt;
+            car.v *= 1 - Math.min(0.6, (MAN.scrub0 + ov) * dt * MAN.scrub);
+            car.slideRec = true;
+          } else {
+            car.slide = 0;
+            // After a slide the front tyres keep scrubbing until the car is back
+            // a little under the limit: running wide costs time, braking right does not.
+            if (car.slideRec && inCorner && car.limR > MAN.rec) car.v *= 1 - MAN.recK * dt;
+            else car.slideRec = false;
+          }
           // Contact with the car ahead in the same lane.
           if (blocker && gapAhead < CAR_GAP * 0.8 && blocker.status !== 'fin') {
+            tagWhy(car, 'contact', true);
             car.v = Math.min(car.v, blocker.v * 0.92);
             car.sparks = 0.4; blocker.sparks = 0.3; blocker.v *= 0.97;
             if (rules.shield) car.shield -= dt * 25;
@@ -3406,7 +3494,10 @@ RCM.Sim = (function () {
         else if (car.scOn && !manual) car.lat += (0 - car.lat) * Math.min(1, dt * 3);
         else if (manual && car.spinT <= 0) {
           car.lat = U.clamp(car.lat + (state.input.steer || 0) * dt * 2.2, -1.75, 1.75);
-          if (Math.abs(car.lat) > 1.4) car.offT = Math.max(car.offT, 0.15); else if (car.offT > 0) car.offT -= dt;
+          if (Math.abs(car.lat) > 1.4) {
+            if (!car.offGrass) { car.offGrass = true; tagWhy(car, 'grass'); }
+            car.offT = Math.max(car.offT, 0.15);
+          } else { car.offGrass = false; if (car.offT > 0) car.offT -= dt; }
         } else car.lat += (latTarget - car.lat) * Math.min(1, dt * (car.status === 'pit' ? 2.5 : 3));
         if (car.sparks > 0) car.sparks -= dt;
         if (car.flame > 0 && car.boostT <= 0 && car.turboT <= 0) car.flame = 0;
@@ -3629,6 +3720,7 @@ RCM.Sim = (function () {
     state.command = command;
     state.results = results;
     state.gripMul = gripMul;
+    state.MAN = MAN;
     state.raceLeft = raceLeft;
     state.forceSC = startSC; // debug / testing hook
     state.features = FEAT; state.scRatio = SC_RATIO;
@@ -9812,20 +9904,20 @@ RCM.RaceView = (function () {
     root.appendChild(wrap);
 
     // ---------- drive mode controls ----------
-    var dHud = null, dWarn = null;
+    var dHud = null, dCue = null, cueK = 0, cueT = -9;
     function driveRunning() { return drive && (drive.status === 'run' || drive.status === 'pit'); }
     if (drive) {
       wrap.classList.add('drive');
       cwrap.appendChild(ticker); ticker.classList.add('drive-ticker'); tickRow.style.display = 'none';
       cwrap.appendChild(el('div', 'drive-minimap', ''));
       viewBtn.style.display = 'none'; camBtn.style.display = 'none';
-      dHud = el('div', 'drive-hud', '<div class="dh-pos"></div><div class="dh-lap"></div><div class="dh-spd"></div><div class="dh-draft"><span class="dd-l"></span><span class="dd-bar"><i></i></span></div>');
+      dHud = el('div', 'drive-hud', '<div class="dh-pos"></div><div class="dh-lap"></div><div class="dh-spd"></div><div class="dh-cue"><i></i><span></span></div><div class="dh-draft"><span class="dd-l"></span><span class="dd-bar"><i></i></span></div>');
+      dCue = dHud.children[3];
       var dSling = el('div', 'drive-sling', t('SLINGSHOT!')); cwrap.appendChild(dSling);
       var slingSeen = 0, draftSnd = 0;
-      dWarn = el('div', 'drive-warn', t('BRAKE!'));
       var dSc = scut ? el('div', 'drive-sc', '') : null;
       if (dSc) cwrap.appendChild(dSc);
-      cwrap.appendChild(dHud); cwrap.appendChild(dWarn);
+      cwrap.appendChild(dHud);
       var pad = el('div', 'drive-pad');
       var small = el('div', 'dp-row dp-small');
       var big = el('div', 'dp-row dp-big');
@@ -9899,7 +9991,7 @@ RCM.RaceView = (function () {
         dHud.children[1].textContent = t('LAP {0}/{1}', Math.min(race.laps, Math.max(1, drive.lap + 1)), race.laps);
         dHud.children[2].textContent = Math.round(drive.v / race.K * cls.kmh[1] * 0.92) + ' km/h';
         // Slipstream: label + charge bar; slingshot flash when it fires.
-        var dr = drive.draft || 0, dd = dHud.children[3];
+        var dr = drive.draft || 0, dd = dHud.children[4];
         dd.classList.toggle('show', driveRunning() && (dr > 0.15 || drive.sling > 0.05 || drive.slingT > 0));
         dd.classList.toggle('full', (drive.sling || 0) >= 0.3);
         dd.firstChild.textContent = drive.slingT > 0 ? t('SLINGSHOT!') : t('SLIPSTREAM') + (dr > 0.15 ? ' +' + Math.round(dr * 100) + '%' : '');
@@ -9910,19 +10002,35 @@ RCM.RaceView = (function () {
           dSling.classList.remove('show'); void dSling.offsetWidth; dSling.classList.add('show');
         }
         if (dr > 0.5 && race.time - draftSnd > 1.6 && driveRunning()) { draftSnd = race.time; A.sfx('pass'); }
-        var warn = driveRunning() && !race.input.brake && drive.adv != null && drive.v > drive.adv * 1.06 || drive.slide > 0.05;
-        dWarn.classList.toggle('show', !!warn);
+        updateCue();
         if (dSc) {
           var toSc = ((scut.a * track.spacing - drive.d) % L + L) % L;
           var showSc = driveRunning() && !drive.scOn && toSc < 110 && toSc > 2;
           dSc.classList.toggle('show', showSc);
           if (showSc) dSc.innerHTML = scut.side > 0 ? t('SHORTCUT: keep right') + ' &#9654;' : '&#9664; ' + t('SHORTCUT: keep left');
         }
-        dWarn.textContent = drive.slide > 0.05 ? t('TOO FAST!') : t('BRAKE!');
         if (!driveRunning()) { wrap.classList.add('drive-done'); keys.l = keys.r = keys.b = false; apply(); }
         if (pg) updatePitGame();
         syncDrive();
         void n;
+      };
+      // Compact brake cue under the speed: red = too fast for what comes, brake
+      // now (with a reaction lead); yellow = a corner you will need to brake for
+      // shortly. Hidden when the speed is fine. Shown at least 0.25 s (no flicker).
+      var updateCue = function () {
+        var k = 0, c = drive;
+        if (c.status === 'run' && c.advL != null && !c.scOn && race.sc <= 0 && !(c.airT > 0) && race.time > c.launchT + 0.5) {
+          var brk = race.input.brake;
+          if (brk ? c.v > c.adv * 1.01 : c.v > c.advL * 1.01) k = 2;
+          else if (!brk && c.v > c.advY * 1.01) k = 1;
+        }
+        var now = performance.now();
+        if (k < cueK && now - cueT < 250) return;
+        if (k !== cueK) {
+          cueK = k; cueT = now;
+          dCue.className = 'dh-cue' + (k === 2 ? ' red' : k === 1 ? ' yellow' : '');
+          dCue.lastChild.textContent = k === 2 ? t('BRAKE NOW') : k === 1 ? t('CORNER') : '';
+        }
       };
       opts._driveHud = updateDriveHud;
       opts._unkey = function () {
@@ -11059,7 +11167,9 @@ RCM.RaceView = (function () {
         var bx = p.x - ca * spr.len * 0.45, by = p.y - sa * spr.len * 0.45;
         var vr = c.v / race.K;
         var braking = c._acc < -race.K * 0.55 && vr > 0.3 && c.status === 'run';
-        var sliding = c.spinT > 0 || c.offT > 0 || braking;
+        // Driven car at or over the grip limit: marks and smoke before it slides wide.
+        var squeal = c === drive && c.status === 'run' && (c.slide > 0 || c.limR > (race.MAN ? race.MAN.sq : 1));
+        var sliding = c.spinT > 0 || c.offT > 0 || braking || squeal;
         // Skid marks (wheeled vehicles on tarmac or gravel).
         if (!hover && sliding && c.v > 6 && !c._h) {
           var wx2 = -sa * spr.wid * 0.36, wy2 = ca * spr.wid * 0.36;
@@ -11073,7 +11183,7 @@ RCM.RaceView = (function () {
         } else c._sk = null;
         // Tyre smoke / dust / spray.
         var onGrass = c.offT > 0 && Math.abs(c.lat) > 1.2;
-        if (!hover && (c.spinT > 0 || braking) && fxChance(c.spinT > 0 ? 0.9 : 0.6)) {
+        if (!hover && (c.spinT > 0 || braking || (squeal && c.slide > 0)) && fxChance(c.spinT > 0 || c.slide > 0.05 ? 0.9 : 0.6)) {
           var kind = world.gravel || onGrass ? 'dust' : track.theme === 'snow' ? 'snow' : 'smoke';
           spawn(kind, bx + U.R.range(-1, 1), by + U.R.range(-1, 1), U.R.range(-3, 3) - ca * c.v * 0.05, U.R.range(-3, 3) - sa * c.v * 0.05, U.R.range(0.7, 1.3), spr.wid * 0.8, spr.wid * 2.2);
         }
@@ -11402,6 +11512,8 @@ RCM.RaceView = (function () {
       if (!photo) hg.drawImage(vignette, 0, 0);
       // Drive mode: own-car marker (arrow + name tag) above the car.
       if (drive && drive.status !== 'dnf' && drive._p && proj && camM && tiltNow) drawMarker(d);
+      else SCN.tag = null;
+      if (drive && !photo) driveFeedback();
       // Drive mode: speed lines at the screen edge. None at low speed, subtle when fast for the class,
       // stronger with a slipstream, strong only for slingshot / turbo / boost.
       if (drive && drive.status === 'run') drawSpeedLines(hw2, hh, d);
@@ -11449,6 +11561,14 @@ RCM.RaceView = (function () {
       hg.globalAlpha = 1;
     }
 
+    // Reason tags for the driven car (sim sets car.why / car.whyT): why it slid
+    // or lost speed. Colour: red = own driving, orange = car/tyres, blue = track.
+    var WHY = {
+      fast: ['Too fast', '#e8443a'], turbo: ['Too fast: turbo', '#e8443a'], tow: ['Too fast: slipstream', '#e8443a'],
+      worn: ['Worn tyres', '#e07a1f'], wetTyres: ['Rain tyres in the dry', '#e07a1f'], wet: ['Wet surface', '#2f78c8'], fastWet: ['Too fast for the wet', '#2f78c8'],
+      contact: ['Car contact', '#e07a1f'], grass: ['Off the track', '#2f8a4a'], landing: ['Bad landing', '#2f78c8']
+    };
+    var WHY_T = 1.5, whySeen = 0, squealT = -9;
     function drawMarker(d) {
       var c = drive, spr = sprite(c), pp = c._p, ang = c._ang || 0;
       project(pp.x, pp.y, pA);
@@ -11456,24 +11576,46 @@ RCM.RaceView = (function () {
       var sz = Math.sqrt((pB.x - pA.x) * (pB.x - pA.x) + (pB.y - pA.y) * (pB.y - pA.y));
       var up = Math.max(18, Math.min(56, sz * 0.6 + 8)) + (c._h || 0) * sz;
       var bob = Math.sin(race.time * 6) * 2.5;
-      var x = U.clamp(pA.x, 26, cssW - 26), y = pA.y - up + bob;
-      var label = t('YOU');
+      var age = c.why ? race.time - c.whyT : 99, why = age < WHY_T && c.status === 'run' ? WHY[c.why] : null;
+      if (why) bob = 0;
+      var x = pA.x, y = pA.y - up + bob;
+      var label = why ? t(why[0]) : t('YOU');
       SCN.marker = 1;
+      // Driven car's screen box (test hook: cues must never cover it).
+      SCN.car = { x: pA.x - sz * 0.6, y: pA.y - sz * 0.6, w: sz * 1.2, h: sz * 1.2 };
       hg.save();
       hg.setTransform(d, 0, 0, d, 0, 0);
       hg.font = 'bold 12px system-ui, -apple-system, Roboto, Arial, sans-serif';
       var tw = hg.measureText(label).width + 14, th2 = 18;
+      var tx = U.clamp(x, tw / 2 + 4, cssW - tw / 2 - 4);
+      x = U.clamp(x, 26, cssW - 26);
+      if (why) hg.globalAlpha = U.clamp((WHY_T - age) / 0.4, 0, 1);
       // Arrow pointing down at the car.
-      hg.fillStyle = c.e.color; hg.strokeStyle = '#ffffff'; hg.lineWidth = 2; hg.lineJoin = 'round';
+      hg.fillStyle = why ? why[1] : c.e.color; hg.strokeStyle = '#ffffff'; hg.lineWidth = 2; hg.lineJoin = 'round';
       hg.beginPath(); hg.moveTo(x, y); hg.lineTo(x - 8, y - 10); hg.lineTo(x + 8, y - 10); hg.closePath(); hg.stroke(); hg.fill();
-      // Name tag.
+      // Name tag, or the reason tag for a moment.
       hg.beginPath();
-      if (hg.roundRect) hg.roundRect(x - tw / 2, y - 10 - th2, tw, th2, 6); else hg.rect(x - tw / 2, y - 10 - th2, tw, th2);
+      if (hg.roundRect) hg.roundRect(tx - tw / 2, y - 10 - th2, tw, th2, 6); else hg.rect(tx - tw / 2, y - 10 - th2, tw, th2);
       hg.fill(); hg.stroke();
       hg.fillStyle = '#ffffff'; hg.textAlign = 'center'; hg.textBaseline = 'middle';
       hg.shadowColor = 'rgba(0,0,0,0.85)'; hg.shadowBlur = 3;
-      hg.fillText(label, x, y - 10 - th2 / 2 + 1);
+      hg.fillText(label, tx, y - 10 - th2 / 2 + 1);
       hg.restore();
+      SCN.tag = why ? { why: c.why, text: label, x: tx - tw / 2, y: y - 10 - th2, w: tw, h: th2 } : null;
+    }
+    // Driven car: sound and a short buzz when a new reason tag appears, tyre
+    // squeal when it gets to the grip limit.
+    function driveFeedback() {
+      var c = drive;
+      if (!c || c.status !== 'run') return;
+      if ((c.whyN || 0) > whySeen) {
+        whySeen = c.whyN;
+        if (c.why !== 'contact') A.sfx('spin'); // contact plays its own sound from the ticker
+        try { navigator.vibrate && navigator.vibrate(c.why === 'grass' || c.why === 'contact' ? 35 : 15); } catch (e) { /* ignore */ }
+        squealT = race.time;
+      } else if (c.limR > (race.MAN ? race.MAN.sq : 1) && race.time - squealT > 1.2) {
+        squealT = race.time; A.sfx('spin');
+      }
     }
     function drawSpeedLines(hw2, hh, d) {
       var vr = U.clamp(drive.v / race.K, 0, 1.3);
@@ -13086,7 +13228,7 @@ RCM.UI = (function () {
       ${tp.drivers.map((dr, i) => `<div class="prep-head dc-driver"><span class="helmet sm" style="background:${dr.helmet}"></span><b>${esc(dr.name)}</b><span class="grow"></span><span class="muted xs">${i ? T('Teammate') : T('Your car')}</span></div><div class="prep-traits">${traitChips(dr, [])}</div>`).join('')}</div>
     <div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
       <div class="tyre-pick"><button class="tyre-btn ${dailyDrive ? '' : 'on'}" data-act="dailyDrive" data-v="0">${T('WATCH')}</button><button class="tyre-btn ${dailyDrive ? 'on' : ''}" data-act="dailyDrive" data-v="1">${T('YOU in {0}', esc(tp.drivers[0].name))}</button></div>
-      <div class="muted xs">${T('Goals count for your first car. Drive yourself: steer with the arrows, brake before corners and use the slipstream. Or watch and give orders.')}</div></div>
+      <div class="muted xs">${T('Goals count for your first car. Drive yourself: steer with the arrows, brake when the small sign under your speed turns red, and use the slipstream. Or watch and give orders.')}</div></div>
     <button class="btn big go" data-act="dailyStart">${st.tries ? T('TRY AGAIN') : T('START')} &#127937;</button>
     <div class="card"><h3>${T('STREAK & MEDALS')}</h3>
       <div class="dc-stats"><div><b>${st.streak}</b><span class="xs muted">${T('Streak')}</span></div><div><b>${st.bestStreak}</b><span class="xs muted">${T('Best streak')}</span></div>
@@ -13270,7 +13412,7 @@ RCM.UI = (function () {
     const opt = (k, label) => `<button class="tyre-btn ${weekend.drive === k ? 'on' : ''}" data-act="drivePick" data-k="${k}">${label}</button>`;
     return `<div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
       <div class="tyre-pick">${opt(-1, T('WATCH'))}${[0, 1].map((k) => s.drivers[k] ? opt(k, T('YOU in {0}', esc(s.drivers[k].name))) : '').join('')}</div>
-      <div class="muted xs">${T('Drive yourself: steer with the arrows, brake before corners. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.')}</div></div>`;
+      <div class="muted xs">${T('Drive yourself: steer with the arrows. The small sign under your speed turns yellow before a corner and red when you must brake. If the car slides, a short tag above it tells you why. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.')}</div></div>`;
   }
 
   // Solo drive run (time trial, driven qualifying lap) in the race view: one car,

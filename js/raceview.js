@@ -156,20 +156,20 @@ RCM.RaceView = (function () {
     root.appendChild(wrap);
 
     // ---------- drive mode controls ----------
-    var dHud = null, dWarn = null;
+    var dHud = null, dCue = null, cueK = 0, cueT = -9;
     function driveRunning() { return drive && (drive.status === 'run' || drive.status === 'pit'); }
     if (drive) {
       wrap.classList.add('drive');
       cwrap.appendChild(ticker); ticker.classList.add('drive-ticker'); tickRow.style.display = 'none';
       cwrap.appendChild(el('div', 'drive-minimap', ''));
       viewBtn.style.display = 'none'; camBtn.style.display = 'none';
-      dHud = el('div', 'drive-hud', '<div class="dh-pos"></div><div class="dh-lap"></div><div class="dh-spd"></div><div class="dh-draft"><span class="dd-l"></span><span class="dd-bar"><i></i></span></div>');
+      dHud = el('div', 'drive-hud', '<div class="dh-pos"></div><div class="dh-lap"></div><div class="dh-spd"></div><div class="dh-cue"><i></i><span></span></div><div class="dh-draft"><span class="dd-l"></span><span class="dd-bar"><i></i></span></div>');
+      dCue = dHud.children[3];
       var dSling = el('div', 'drive-sling', t('SLINGSHOT!')); cwrap.appendChild(dSling);
       var slingSeen = 0, draftSnd = 0;
-      dWarn = el('div', 'drive-warn', t('BRAKE!'));
       var dSc = scut ? el('div', 'drive-sc', '') : null;
       if (dSc) cwrap.appendChild(dSc);
-      cwrap.appendChild(dHud); cwrap.appendChild(dWarn);
+      cwrap.appendChild(dHud);
       var pad = el('div', 'drive-pad');
       var small = el('div', 'dp-row dp-small');
       var big = el('div', 'dp-row dp-big');
@@ -243,7 +243,7 @@ RCM.RaceView = (function () {
         dHud.children[1].textContent = t('LAP {0}/{1}', Math.min(race.laps, Math.max(1, drive.lap + 1)), race.laps);
         dHud.children[2].textContent = Math.round(drive.v / race.K * cls.kmh[1] * 0.92) + ' km/h';
         // Slipstream: label + charge bar; slingshot flash when it fires.
-        var dr = drive.draft || 0, dd = dHud.children[3];
+        var dr = drive.draft || 0, dd = dHud.children[4];
         dd.classList.toggle('show', driveRunning() && (dr > 0.15 || drive.sling > 0.05 || drive.slingT > 0));
         dd.classList.toggle('full', (drive.sling || 0) >= 0.3);
         dd.firstChild.textContent = drive.slingT > 0 ? t('SLINGSHOT!') : t('SLIPSTREAM') + (dr > 0.15 ? ' +' + Math.round(dr * 100) + '%' : '');
@@ -254,19 +254,35 @@ RCM.RaceView = (function () {
           dSling.classList.remove('show'); void dSling.offsetWidth; dSling.classList.add('show');
         }
         if (dr > 0.5 && race.time - draftSnd > 1.6 && driveRunning()) { draftSnd = race.time; A.sfx('pass'); }
-        var warn = driveRunning() && !race.input.brake && drive.adv != null && drive.v > drive.adv * 1.06 || drive.slide > 0.05;
-        dWarn.classList.toggle('show', !!warn);
+        updateCue();
         if (dSc) {
           var toSc = ((scut.a * track.spacing - drive.d) % L + L) % L;
           var showSc = driveRunning() && !drive.scOn && toSc < 110 && toSc > 2;
           dSc.classList.toggle('show', showSc);
           if (showSc) dSc.innerHTML = scut.side > 0 ? t('SHORTCUT: keep right') + ' &#9654;' : '&#9664; ' + t('SHORTCUT: keep left');
         }
-        dWarn.textContent = drive.slide > 0.05 ? t('TOO FAST!') : t('BRAKE!');
         if (!driveRunning()) { wrap.classList.add('drive-done'); keys.l = keys.r = keys.b = false; apply(); }
         if (pg) updatePitGame();
         syncDrive();
         void n;
+      };
+      // Compact brake cue under the speed: red = too fast for what comes, brake
+      // now (with a reaction lead); yellow = a corner you will need to brake for
+      // shortly. Hidden when the speed is fine. Shown at least 0.25 s (no flicker).
+      var updateCue = function () {
+        var k = 0, c = drive;
+        if (c.status === 'run' && c.advL != null && !c.scOn && race.sc <= 0 && !(c.airT > 0) && race.time > c.launchT + 0.5) {
+          var brk = race.input.brake;
+          if (brk ? c.v > c.adv * 1.01 : c.v > c.advL * 1.01) k = 2;
+          else if (!brk && c.v > c.advY * 1.01) k = 1;
+        }
+        var now = performance.now();
+        if (k < cueK && now - cueT < 250) return;
+        if (k !== cueK) {
+          cueK = k; cueT = now;
+          dCue.className = 'dh-cue' + (k === 2 ? ' red' : k === 1 ? ' yellow' : '');
+          dCue.lastChild.textContent = k === 2 ? t('BRAKE NOW') : k === 1 ? t('CORNER') : '';
+        }
       };
       opts._driveHud = updateDriveHud;
       opts._unkey = function () {
@@ -1403,7 +1419,9 @@ RCM.RaceView = (function () {
         var bx = p.x - ca * spr.len * 0.45, by = p.y - sa * spr.len * 0.45;
         var vr = c.v / race.K;
         var braking = c._acc < -race.K * 0.55 && vr > 0.3 && c.status === 'run';
-        var sliding = c.spinT > 0 || c.offT > 0 || braking;
+        // Driven car at or over the grip limit: marks and smoke before it slides wide.
+        var squeal = c === drive && c.status === 'run' && (c.slide > 0 || c.limR > (race.MAN ? race.MAN.sq : 1));
+        var sliding = c.spinT > 0 || c.offT > 0 || braking || squeal;
         // Skid marks (wheeled vehicles on tarmac or gravel).
         if (!hover && sliding && c.v > 6 && !c._h) {
           var wx2 = -sa * spr.wid * 0.36, wy2 = ca * spr.wid * 0.36;
@@ -1417,7 +1435,7 @@ RCM.RaceView = (function () {
         } else c._sk = null;
         // Tyre smoke / dust / spray.
         var onGrass = c.offT > 0 && Math.abs(c.lat) > 1.2;
-        if (!hover && (c.spinT > 0 || braking) && fxChance(c.spinT > 0 ? 0.9 : 0.6)) {
+        if (!hover && (c.spinT > 0 || braking || (squeal && c.slide > 0)) && fxChance(c.spinT > 0 || c.slide > 0.05 ? 0.9 : 0.6)) {
           var kind = world.gravel || onGrass ? 'dust' : track.theme === 'snow' ? 'snow' : 'smoke';
           spawn(kind, bx + U.R.range(-1, 1), by + U.R.range(-1, 1), U.R.range(-3, 3) - ca * c.v * 0.05, U.R.range(-3, 3) - sa * c.v * 0.05, U.R.range(0.7, 1.3), spr.wid * 0.8, spr.wid * 2.2);
         }
@@ -1746,6 +1764,8 @@ RCM.RaceView = (function () {
       if (!photo) hg.drawImage(vignette, 0, 0);
       // Drive mode: own-car marker (arrow + name tag) above the car.
       if (drive && drive.status !== 'dnf' && drive._p && proj && camM && tiltNow) drawMarker(d);
+      else SCN.tag = null;
+      if (drive && !photo) driveFeedback();
       // Drive mode: speed lines at the screen edge. None at low speed, subtle when fast for the class,
       // stronger with a slipstream, strong only for slingshot / turbo / boost.
       if (drive && drive.status === 'run') drawSpeedLines(hw2, hh, d);
@@ -1793,6 +1813,14 @@ RCM.RaceView = (function () {
       hg.globalAlpha = 1;
     }
 
+    // Reason tags for the driven car (sim sets car.why / car.whyT): why it slid
+    // or lost speed. Colour: red = own driving, orange = car/tyres, blue = track.
+    var WHY = {
+      fast: ['Too fast', '#e8443a'], turbo: ['Too fast: turbo', '#e8443a'], tow: ['Too fast: slipstream', '#e8443a'],
+      worn: ['Worn tyres', '#e07a1f'], wetTyres: ['Rain tyres in the dry', '#e07a1f'], wet: ['Wet surface', '#2f78c8'], fastWet: ['Too fast for the wet', '#2f78c8'],
+      contact: ['Car contact', '#e07a1f'], grass: ['Off the track', '#2f8a4a'], landing: ['Bad landing', '#2f78c8']
+    };
+    var WHY_T = 1.5, whySeen = 0, squealT = -9;
     function drawMarker(d) {
       var c = drive, spr = sprite(c), pp = c._p, ang = c._ang || 0;
       project(pp.x, pp.y, pA);
@@ -1800,24 +1828,46 @@ RCM.RaceView = (function () {
       var sz = Math.sqrt((pB.x - pA.x) * (pB.x - pA.x) + (pB.y - pA.y) * (pB.y - pA.y));
       var up = Math.max(18, Math.min(56, sz * 0.6 + 8)) + (c._h || 0) * sz;
       var bob = Math.sin(race.time * 6) * 2.5;
-      var x = U.clamp(pA.x, 26, cssW - 26), y = pA.y - up + bob;
-      var label = t('YOU');
+      var age = c.why ? race.time - c.whyT : 99, why = age < WHY_T && c.status === 'run' ? WHY[c.why] : null;
+      if (why) bob = 0;
+      var x = pA.x, y = pA.y - up + bob;
+      var label = why ? t(why[0]) : t('YOU');
       SCN.marker = 1;
+      // Driven car's screen box (test hook: cues must never cover it).
+      SCN.car = { x: pA.x - sz * 0.6, y: pA.y - sz * 0.6, w: sz * 1.2, h: sz * 1.2 };
       hg.save();
       hg.setTransform(d, 0, 0, d, 0, 0);
       hg.font = 'bold 12px system-ui, -apple-system, Roboto, Arial, sans-serif';
       var tw = hg.measureText(label).width + 14, th2 = 18;
+      var tx = U.clamp(x, tw / 2 + 4, cssW - tw / 2 - 4);
+      x = U.clamp(x, 26, cssW - 26);
+      if (why) hg.globalAlpha = U.clamp((WHY_T - age) / 0.4, 0, 1);
       // Arrow pointing down at the car.
-      hg.fillStyle = c.e.color; hg.strokeStyle = '#ffffff'; hg.lineWidth = 2; hg.lineJoin = 'round';
+      hg.fillStyle = why ? why[1] : c.e.color; hg.strokeStyle = '#ffffff'; hg.lineWidth = 2; hg.lineJoin = 'round';
       hg.beginPath(); hg.moveTo(x, y); hg.lineTo(x - 8, y - 10); hg.lineTo(x + 8, y - 10); hg.closePath(); hg.stroke(); hg.fill();
-      // Name tag.
+      // Name tag, or the reason tag for a moment.
       hg.beginPath();
-      if (hg.roundRect) hg.roundRect(x - tw / 2, y - 10 - th2, tw, th2, 6); else hg.rect(x - tw / 2, y - 10 - th2, tw, th2);
+      if (hg.roundRect) hg.roundRect(tx - tw / 2, y - 10 - th2, tw, th2, 6); else hg.rect(tx - tw / 2, y - 10 - th2, tw, th2);
       hg.fill(); hg.stroke();
       hg.fillStyle = '#ffffff'; hg.textAlign = 'center'; hg.textBaseline = 'middle';
       hg.shadowColor = 'rgba(0,0,0,0.85)'; hg.shadowBlur = 3;
-      hg.fillText(label, x, y - 10 - th2 / 2 + 1);
+      hg.fillText(label, tx, y - 10 - th2 / 2 + 1);
       hg.restore();
+      SCN.tag = why ? { why: c.why, text: label, x: tx - tw / 2, y: y - 10 - th2, w: tw, h: th2 } : null;
+    }
+    // Driven car: sound and a short buzz when a new reason tag appears, tyre
+    // squeal when it gets to the grip limit.
+    function driveFeedback() {
+      var c = drive;
+      if (!c || c.status !== 'run') return;
+      if ((c.whyN || 0) > whySeen) {
+        whySeen = c.whyN;
+        if (c.why !== 'contact') A.sfx('spin'); // contact plays its own sound from the ticker
+        try { navigator.vibrate && navigator.vibrate(c.why === 'grass' || c.why === 'contact' ? 35 : 15); } catch (e) { /* ignore */ }
+        squealT = race.time;
+      } else if (c.limR > (race.MAN ? race.MAN.sq : 1) && race.time - squealT > 1.2) {
+        squealT = race.time; A.sfx('spin');
+      }
     }
     function drawSpeedLines(hw2, hh, d) {
       var vr = U.clamp(drive.v / race.K, 0, 1.3);

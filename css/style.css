@@ -540,8 +540,12 @@ canvas.spr.hd { image-rendering: auto; }
 .dh-pos small { font-size: 12px; color: var(--muted); }
 .dh-lap { font-family: var(--pixel); font-size: 11px; color: var(--accent); }
 .dh-spd { font-size: 22px; color: #fff; font-variant-numeric: tabular-nums; }
-.drive-warn { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); z-index: 4; font-family: var(--pixel); font-size: 18px; color: #fff; background: rgba(232,68,58,0.85); padding: 8px 14px; border-radius: 8px; display: none; pointer-events: none; }
-.drive-warn.show { display: block; animation: blink 0.4s infinite; }
+/* Drive mode: compact brake cue under the speed (yellow = corner soon, red = brake now). */
+.dh-cue { display: none; align-self: flex-start; align-items: center; gap: 4px; margin-top: 1px; padding: 2px 7px 2px 5px; border-radius: 9px; font-family: var(--pixel); font-size: 10px; line-height: 12px; color: #141414; text-shadow: none; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+.dh-cue i { display: block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.dh-cue.yellow { display: flex; background: rgba(255,204,34,0.92); }
+.dh-cue.red { display: flex; background: rgba(232,68,58,0.95); color: #fff; animation: cuepulse 0.45s ease-in-out infinite alternate; }
+@keyframes cuepulse { from { transform: scale(1); } to { transform: scale(1.08); } }
 .drive-pad { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 6px 8px calc(8px + var(--safe-bot)); display: flex; flex-direction: column; gap: 8px; }
 .dp-row { display: flex; gap: 8px; }
 .dp-btn { border: 2px solid rgba(255,255,255,0.35); background: rgba(10,10,25,0.45); color: #fff; border-radius: 14px; -webkit-user-select: none; user-select: none; touch-action: none; }
