@@ -2011,7 +2011,7 @@ RCM.RaceView = (function () {
           ticker.textContent = t('LIGHTS OUT AND AWAY WE GO!');
           setTimeout(function () { lightsEl.style.display = 'none'; }, 900);
         }
-      } else if (phase === 'race' && !paused) {
+      } else if (phase === 'race' && !paused && !race._hold) { // race._hold: test hook, the test steps the sim itself
         acc += dt * speed;
         var steps = 0;
         while (acc >= 1 / 60 && steps < 12) { race.step(1 / 60); acc -= 1 / 60; steps++; if (rec) recordStep(); if (recR) recR.tick(); }

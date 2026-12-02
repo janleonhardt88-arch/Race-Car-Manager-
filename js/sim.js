@@ -974,7 +974,9 @@ RCM.Sim = (function () {
         else if (manual && car.spinT <= 0) {
           car.lat = U.clamp(car.lat + (state.input.steer || 0) * dt * 2.2, -1.75, 1.75);
           if (Math.abs(car.lat) > 1.4) {
-            if (!car.offGrass) { car.offGrass = true; tagWhy(car, 'grass'); }
+            // Tagged every tick while off (not only on the edge crossing): once an
+            // earlier tag has run out, the grass one shows and stays while off.
+            car.offGrass = true; tagWhy(car, 'grass');
             car.offT = Math.max(car.offT, 0.15);
           } else { car.offGrass = false; if (car.offT > 0) car.offT -= dt; }
         } else car.lat += (latTarget - car.lat) * Math.min(1, dt * (car.status === 'pit' ? 2.5 : 3));
