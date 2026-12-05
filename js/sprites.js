@@ -353,17 +353,19 @@ RCM.Sprites = (function () {
   }
   function hdReady() { return !!hdBase; }
 
-  // Side (facing right) and rear views for the 3D camera, recoloured like the top-down
+  // Side (facing right), rear and front views for the 3D camera, recoloured like the top-down
   // sprite; null until both atlases have loaded.
-  var VIEW_ATLAS = { side: { src: 'art/race/cars-side-hd.webp', cw: 200, ch: 96, cols: 8 }, rear: { src: 'art/race/cars-rear-hd.webp', cw: 120, ch: 104, cols: 8 } };
+  var VIEW_ATLAS = { side: { src: 'art/race/cars-side-hd.webp', cw: 200, ch: 96, cols: 8 }, rear: { src: 'art/race/cars-rear-hd.webp', cw: 120, ch: 104, cols: 8 }, front: { src: 'art/race/cars-front-hd.webp', cw: 120, ch: 104, cols: 8 } };
   var viewBase = {};
   function carViews(type, c1, c2, helmet) {
     var sb = viewBase.side && viewBase.side[type], rb = viewBase.rear && viewBase.rear[type];
     if (!sb || !rb) return null;
-    var key = 'v' + type + c1 + c2 + helmet;
+    // The front view is optional: without it, cars seen from the front keep the fallback body.
+    var fb = viewBase.front && viewBase.front[type];
+    var key = (fb ? 'vf' : 'v') + type + c1 + c2 + helmet;
     if (!raceCache[key]) {
       var sd = recolor(sb, c1, c2, helmet), re = recolor(rb, c1, c2, helmet);
-      raceCache[key] = sd && re ? { side: sd, rear: re } : null;
+      raceCache[key] = sd && re ? { side: sd, rear: re, front: (fb && recolor(fb, c1, c2, helmet)) || null } : null;
     }
     return raceCache[key];
   }
@@ -471,7 +473,7 @@ RCM.Sprites = (function () {
         artVersion++;
       });
     });
-    ['side', 'rear'].forEach(function (k) {
+    ['side', 'rear', 'front'].forEach(function (k) {
       var spec = VIEW_ATLAS[k];
       loadImage(spec.src, function (img) {
         try { viewBase[k] = prepareCarAtlas(img, { cw: spec.cw, ch: spec.ch, cols: spec.cols, hd: true, view: true }); } catch (e) { viewBase[k] = null; }

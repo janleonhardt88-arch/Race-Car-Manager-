@@ -11,11 +11,20 @@ Reads art/src/hd/*.jpg and writes art/ui/:
 """
 import os
 from collections import deque
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'art', 'src', 'hd')
+SRC_HD2 = os.path.join(ROOT, 'art', 'src', 'hd2')
 OUT = os.path.join(ROOT, 'art', 'ui')
+
+# Individual scene overrides in art/src/hd2/ -> (output path relative to ROOT, (w, h), quality)
+HD2_SCENES = {
+    **{'era-%d' % i: (os.path.join('art', 'ui', 'era-%d.jpg' % i), (480, 402), 82) for i in range(6)},
+    'garage': (os.path.join('art', 'ui', 'garage.jpg'), (720, 402), 82),
+    'title-hd': (os.path.join('art', 'ui', 'title-hd.jpg'), (900, 502), 82),
+    'intro-poster': (os.path.join('art', 'intro-poster.jpg'), (540, 960), 82),
+}
 
 # icons.jpg cells in reading order (row by row)
 ICON_NAMES = ['hq', 'team', 'car', 'office', 'season', 'money', 'upgrade', 'gear',
@@ -143,6 +152,15 @@ def main():
         for name, c in zip(SPONSOR_NAMES, cells(sp, 4, 4, 0.02)):
             c.thumbnail((112, 112), Image.LANCZOS)
             c.save(os.path.join(OUT, 'sponsor-%s.jpg' % slug(name)), quality=80, optimize=True)
+
+    for name, (rel_out, size, q) in HD2_SCENES.items():
+        f = os.path.join(SRC_HD2, name + '.jpg')
+        if not os.path.exists(f):
+            continue
+        im = ImageOps.fit(Image.open(f).convert('RGB'), size, Image.LANCZOS)
+        dst = os.path.join(ROOT, rel_out)
+        im.save(dst, 'JPEG', quality=q, optimize=True, progressive=True)
+        print('hd2 -> %s: %dx%d, %.1f KB' % (rel_out, im.width, im.height, os.path.getsize(dst) / 1024))
 
     total = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT))
     print('art/ui: %d files, %.0f KB' % (len(os.listdir(OUT)), total / 1024))

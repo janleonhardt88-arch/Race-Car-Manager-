@@ -905,7 +905,8 @@ RCM.RaceView = (function () {
     }
 
     // One car as a box: painted lid (top-down sprite), side and rear faces from the
-    // side/rear views; cars seen from the front (spins) keep the stacked-wall body.
+    // side/rear views, and a front face when the car points at the camera (spins). Without
+    // a front view such cars keep the stacked-wall body.
     var BOX = { L: {}, R: {} };
     function drawCar3D(c, alpha) {
       var spr = sprite(c), ang = c._ang, ca = Math.cos(ang), sa = Math.sin(ang);
@@ -920,7 +921,7 @@ RCM.RaceView = (function () {
       sg.globalAlpha = alpha;
       sg.imageSmoothingEnabled = true;
       var L = spr.len, Wd = spr.wid;
-      if (!views || along < -0.25) {
+      if (!views || (along < -0.25 && !views.front)) {
         // Fallback: stacked darker walls under the painted roof.
         var hpx = Wd * (BODY_H[cls.vehicle] || 0.4) * k * sn, lift = liftW * k * sn;
         var layers = c.ghost ? 0 : Math.max(2, Math.min(lowFx ? 14 : 30, Math.round(hpx * dpr / 0.6)));
@@ -955,6 +956,12 @@ RCM.RaceView = (function () {
         sg.globalAlpha = alpha * U.clamp((along + 0.25) / 0.35, 0, 1);
         var rw = Wd * 0.56;
         liftPanel(rear, bx0 + lx * rw, by0 + ly * rw, bx0 - lx * rw, by0 - ly * rw, Hr, lift2);
+      }
+      if (along < 0 && views.front) {
+        // Seen from the front the car's right is on screen left, so the panel runs right to left.
+        var front = views.front, fw = Wd * 0.56;
+        sg.globalAlpha = alpha * U.clamp(-along / 0.25, 0, 1);
+        liftPanel(front, fx0 - lx * fw, fy0 - ly * fw, fx0 + lx * fw, fy0 + ly * fw, Wd * 1.12 * front.height / front.width, lift2);
       }
       sg.globalAlpha = 1;
       return { x: pA.x, y: pA.y - (liftW + Hs * 0.5) * k * sn, r: Math.max(Math.sqrt(fx * fx + fy * fy) * L / 2, Hs * k) };

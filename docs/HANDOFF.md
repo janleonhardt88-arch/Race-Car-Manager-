@@ -76,7 +76,7 @@ Selbst fahren
 - Das Boxenstopp-Spiel hat ein kurzes Zeitfenster und bestraft einen Fehlversuch deutlich.
 
 Rennen
-- 3D-Szene (Himmel, aufrechte Kulisse, Autos als Kasten aus Dach-, Seiten- und Heckbild): Autos von vorn (z. B. beim Dreher) zeigen weiter die alten abgedunkelten Wände, es gibt kein Frontbild. Die Kulissenbilder werden mit `python tools/prep-race-art-3d.py` aus `art/src/hd2/` geschnitten.
+- 3D-Szene (Himmel, aufrechte Kulisse, Autos als Kasten aus Dach-, Seiten- und Heckbild): Autos von vorn (z. B. beim Dreher) bekommen seit `rcm-v29` ein Frontbild aus `art/race/cars-front-hd.webp` (gleiches Raster wie das Heckbild, `python tools/prep-race-art-3d.py front`); fehlt die Datei, bleiben die alten abgedunkelten Wände. Die Frontbilder 8–14 (proto bis ultimate) sind als SVG gezeichnet, nicht gemalt. Die Kulissenbilder werden mit `python tools/prep-race-art-3d.py` aus `art/src/hd2/` geschnitten.
 - Der Himmel ist eine Kulisse über der Bodenkante, keine echte Perspektive: Kulisse und Horizont passen nur ungefähr zusammen, und der Himmelsstreifen wird beim Drehen gespiegelt wiederholt.
 
 Wirtschaft und Balance

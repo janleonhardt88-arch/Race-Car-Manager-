@@ -9,19 +9,21 @@ Outputs (js/sprites.js must agree with the orders and cell sizes below):
                      its LEFT side facing RIGHT, order = CAR_ORDER, standing on the
                      bottom of the cell (magenta body / green accents kept for recolouring).
   cars-rear-hd.webp  8 cols x 2 rows of REAR_W x REAR_H cells, seen from behind, same order.
+  cars-front-hd.webp 8 cols x 2 rows of REAR_W x REAR_H cells, seen from the front, same order.
   scenery-hd.webp    upright (front elevation) trackside objects, ground at the bottom
                      of each cell. Cells are 1 or 2 units wide (UNIT x UNIT_H px) and
                      packed row by row into rows of 8 units = SCENERY order.
   sky-hd.jpg         three horizon strips stacked (SKY_W x SKY_H each): day, dusk/night, space.
 
 Source sheets (grey #808080 background):
-  cars-side-a.jpg / cars-side-b.jpg, cars-rear-a.jpg / cars-rear-b.jpg  4x2 grids,
+  cars-side-a.jpg / -b.jpg, cars-rear-a.jpg / -b.jpg, cars-front-a.jpg / -b.jpg  4x2 grids,
       a: soapbox kart superkart bike | formula touring rally gt
       b: proto apex eformula hover | antigrav orbital ultimate (spare pod, unused)
   scenery-upright-a.jpg / -b.jpg  4x4 grids (see SCENERY), sky-panorama.jpg three strips in a grey frame.
 """
 import importlib.util
 import os
+import sys
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -103,16 +105,105 @@ def fit_bottom(spr, w, h, pad=2):
     return out
 
 
+# Vehicles whose front view has enclosed flat-grey background openings (roll cage, wishbones, drive ring).
+FRONT_HOLES = {'superkart', 'formula', 'proto', 'apex', 'eformula', 'ultimate'}
+
+
+def split_row_runs(img, row, n_expected):
+    """Find the x-bounds of each vehicle in a 2-row sheet by scanning empty background gaps."""
+    w, h = img.size
+    y0, y1 = row * (h // 2), (row + 1) * (h // 2)
+    bg = img.getpixel((5, 5))
+    px = img.load()
+    cols = []
+    for x in range(w):
+        nonbg = False
+        for y in range(y0 + 8, y1 - 8, 3):
+            p = px[x, y]
+            if max(abs(p[0] - bg[0]), abs(p[1] - bg[1]), abs(p[2] - bg[2])) > 14:
+                nonbg = True
+                break
+        cols.append(nonbg)
+    runs, s = [], None
+    for x, v in enumerate(cols + [False]):
+        if v and s is None:
+            s = x
+        elif not v and s is not None:
+            if x - s > 40:
+                runs.append((s, x))
+            s = None
+    assert len(runs) >= n_expected, (row, runs)
+    out = []
+    for x0, x1 in runs[:n_expected]:
+        out.append(img.crop((max(0, x0 - 6), y0, min(w, x1 + 6), y1)))
+    return out
+
+
+def punch_bg_holes(spr, bg, tol=7, min_area=20):
+    """Clear enclosed flat-background regions (e.g. inside roll cages / drive rings)
+    without touching shaded grey metal tubes or tyres."""
+    w, h = spr.size
+    px = spr.load()
+    visited = [[False] * w for _ in range(h)]
+    br, bg0, bb = bg
+    for y in range(h):
+        for x in range(w):
+            if visited[y][x]:
+                continue
+            r, g, b, a = px[x, y]
+            if a > 0 and max(abs(r - br), abs(g - bg0), abs(b - bb)) <= tol:
+                comp = []
+                st = [(x, y)]
+                visited[y][x] = True
+                while st:
+                    cx, cy = st.pop()
+                    comp.append((cx, cy))
+                    for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                        if 0 <= nx < w and 0 <= ny < h and not visited[ny][nx]:
+                            nr, ng, nb, na = px[nx, ny]
+                            if na > 0 and max(abs(nr - br), abs(ng - bg0), abs(nb - bb)) <= tol:
+                                visited[ny][nx] = True
+                                st.append((nx, ny))
+                if len(comp) >= min_area:
+                    for cx, cy in comp:
+                        px[cx, cy] = (0, 0, 0, 0)
+                    # Clean 1px grey anti-aliased fringe immediately bordering the cleared hole
+                    for cx, cy in comp:
+                        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                            if 0 <= nx < w and 0 <= ny < h:
+                                nr, ng, nb, na = px[nx, ny]
+                                if na > 0 and max(nr, ng, nb) - min(nr, ng, nb) <= 14 and 95 <= (nr + ng + nb) / 3 <= 155:
+                                    px[nx, ny] = (nr, ng, nb, 0)
+    return spr
+
+
 def cars(kind, cw, chh):
     atlas = Image.new('RGBA', (8 * cw, 2 * chh), (0, 0, 0, 0))
     sheets = {s: Image.open(os.path.join(SRC, 'cars-%s-%s.jpg' % (kind, s))).convert('RGB') for s in 'ab'}
+    front_crops = None
+    if kind == 'front':
+        front_crops = (
+            split_row_runs(sheets['a'], 0, 4) + split_row_runs(sheets['a'], 1, 4) +
+            split_row_runs(sheets['b'], 0, 4) + split_row_runs(sheets['b'], 1, 3)
+        )
     for i, name in enumerate(CAR_ORDER):
         s = sheets['a' if i < 8 else 'b']
-        k = i if i < 8 else i - 8
-        # Sheet a (side) has thin divider lines between the cells: stay well inside them.
-        c = cell(s, 4, 2, k, 16)
-        c = c.resize((c.width // 2, c.height // 2), Image.LANCZOS)
-        spr = main_object(hd_cutout(c))
+        if kind == 'front':
+            bg = s.getpixel((5, 5))
+            c = front_crops[i]
+            # Pad with bg so border flood-fill reaches all around even when a car sits near the sheet edge.
+            padded = Image.new('RGB', (c.width + 16, c.height + 16), bg)
+            padded.paste(c, (8, 8))
+            c = padded.resize((padded.width // 2, padded.height // 2), Image.LANCZOS)
+            spr = hd_cutout(c, chroma=12, lo=bg[0] - 18, hi=bg[0] + 18)
+            if name in FRONT_HOLES:
+                spr = punch_bg_holes(spr, bg, tol=8, min_area=18)
+        else:
+            k = i if i < 8 else i - 8
+            # Sheet a (side) has thin divider lines between the cells: stay well inside them.
+            c = cell(s, 4, 2, k, 16)
+            c = c.resize((c.width // 2, c.height // 2), Image.LANCZOS)
+            spr = main_object(hd_cutout(c))
         atlas.alpha_composite(fit_bottom(spr, cw, chh), ((i % 8) * cw, (i // 8) * chh))
         print('  %s %s %s' % (kind, name, spr.crop(bbox(spr)).size))
     return atlas
@@ -170,22 +261,37 @@ def sky():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    print('side'); side = cars('side', SIDE_W, SIDE_H)
-    side.save(os.path.join(OUT, 'cars-side-hd.webp'), quality=90, method=6)
-    print('rear'); rear = cars('rear', REAR_W, REAR_H)
-    rear.save(os.path.join(OUT, 'cars-rear-hd.webp'), quality=90, method=6)
-    print('scenery'); sc = scenery()
-    sc.save(os.path.join(OUT, 'scenery-hd.webp'), quality=84, method=6)
-    print('sky'); sk = sky()
-    sk.save(os.path.join(OUT, 'sky-hd.jpg'), quality=82, optimize=True, progressive=True)
+    only = set(sys.argv[1:])
+    built = []
+    debug_items = []
+    if not only or 'side' in only:
+        print('side'); side = cars('side', SIDE_W, SIDE_H)
+        side.save(os.path.join(OUT, 'cars-side-hd.webp'), quality=90, method=6)
+        built.append('cars-side-hd.webp'); debug_items.append(('side', side))
+    if not only or 'rear' in only:
+        print('rear'); rear = cars('rear', REAR_W, REAR_H)
+        rear.save(os.path.join(OUT, 'cars-rear-hd.webp'), quality=90, method=6)
+        built.append('cars-rear-hd.webp'); debug_items.append(('rear', rear))
+    if (not only and os.path.exists(os.path.join(SRC, 'cars-front-a.jpg'))) or 'front' in only:
+        print('front'); front = cars('front', REAR_W, REAR_H)
+        front.save(os.path.join(OUT, 'cars-front-hd.webp'), quality=90, method=6)
+        built.append('cars-front-hd.webp'); debug_items.append(('front', front))
+    if not only or 'scenery' in only:
+        print('scenery'); sc = scenery()
+        sc.save(os.path.join(OUT, 'scenery-hd.webp'), quality=84, method=6)
+        built.append('scenery-hd.webp'); debug_items.append(('scenery', sc))
+    if not only or 'sky' in only:
+        print('sky'); sk = sky()
+        sk.save(os.path.join(OUT, 'sky-hd.jpg'), quality=82, optimize=True, progressive=True)
+        built.append('sky-hd.jpg')
     if DEBUG:
         os.makedirs(DEBUG, exist_ok=True)
-        for n, im in (('side', side), ('rear', rear), ('scenery', sc)):
+        for n, im in debug_items:
             bg = Image.new('RGBA', im.size, (40, 120, 40, 255))
             bg.alpha_composite(im)
             bg.convert('RGB').save(os.path.join(DEBUG, '3d-' + n + '.png'))
     total = 0
-    for f in ('cars-side-hd.webp', 'cars-rear-hd.webp', 'scenery-hd.webp', 'sky-hd.jpg'):
+    for f in built:
         sz = os.path.getsize(os.path.join(OUT, f))
         total += sz
         print(f, sz, 'bytes')
