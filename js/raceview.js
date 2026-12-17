@@ -792,7 +792,7 @@ RCM.RaceView = (function () {
     var TILT_DEG = 52;
     var proj = null, camM = null, cars3d = null, nightA = 0;
     // Body height of each vehicle as a share of its width (for the 3D view).
-    var BODY_H = { soapbox: 0.42, kart: 0.32, superkart: 0.3, bike: 0.5, formula: 0.3, touring: 0.48, rally: 0.5, gt: 0.4,
+    var BODY_H = { soapbox: 0.42, kart: 0.32, superkart: 0.3, bike: 0.5, superbike: 0.45, formula: 0.3, fpro: 0.29, touring: 0.48, rally: 0.5, gt: 0.4,
       proto: 0.46, apex: 0.3, eformula: 0.3, hover: 0.4, antigrav: 0.34, orbital: 0.36, ultimate: 0.36 };
     // World point -> screen (css px) through the canvas transform and the CSS tilt.
     function project(x, y, out) {
@@ -868,7 +868,7 @@ RCM.RaceView = (function () {
     // Sky strip by theme: 0 day, 1 dusk/night, 2 space.
     var skyIdx = track.theme === 'space' ? 2 : (theme.dark || track.theme === 'neon') ? 1 : 0;
     function drawSky(d, wet) {
-      var yH = horizonY(), strips = SP.skyStrips(), fogC;
+      var yH = horizonY(), strips = SP.skyStrips(track.theme), fogC;
       if (strips) {
         var Hs = Math.max(yH + 2, cssH * 0.24), st0 = strips[skyIdx], Ws = st0.width * Hs / st0.height;
         var O = -cam.rot * cssW / 1.1, i0 = Math.floor(-O / Ws) - 1;

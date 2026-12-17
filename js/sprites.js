@@ -145,7 +145,7 @@ RCM.Sprites = (function () {
     scale = scale || 1;
     var key = type + c1 + c2 + helmet + scale;
     if (cache[key]) return cache[key];
-    var map = MAPS[type] || MAPS.formula;
+    var map = MAPS[type === 'superbike' ? 'bike' : type] || MAPS.formula;
     var w = 0;
     map.forEach(function (row) { if (row.length > w) w = row.length; });
     var h = map.length;
@@ -236,7 +236,7 @@ RCM.Sprites = (function () {
   var HD_CARS = { src: 'art/race/cars-hd.png', cw: 72, ch: 144, cols: 8 };
   // Length of each vehicle in world units (the track is 22-32 units wide).
   var CAR_LEN = {
-    soapbox: 9.5, kart: 9, superkart: 10, bike: 9.5, formula: 13, touring: 12, rally: 12, gt: 13,
+    soapbox: 9.5, kart: 9, superkart: 10, bike: 9.5, superbike: 10.2, formula: 13, fpro: 13.8, touring: 12, rally: 12, gt: 13,
     proto: 14, apex: 14, eformula: 14, hover: 13, antigrav: 14, orbital: 14, ultimate: 15
   };
 
@@ -294,10 +294,13 @@ RCM.Sprites = (function () {
       }
       out[name] = { w: w, h: h, px: px, hp: hp, data: data };
     });
+    // Share paint masks, never the recoloured canvas.
+    out.superbike = out.bike;
+    out.fpro = out.formula;
     return out;
   }
 
-  function recolor(base, c1, c2, helmet) {
+  function recolor(base, c1, c2, helmet, type, view) {
     var t1 = hexHsl(c1), t2 = hexHsl(c2);
     if (!t1 || !t2) return null;
     var hh = helmet && helmet.toLowerCase() !== '#ffffff' && helmet.toLowerCase() !== '#fff' ? hexHsl(helmet) : null;
@@ -315,7 +318,43 @@ RCM.Sprites = (function () {
     }
     var cv = makeCanvas(base.w, base.h);
     cv.getContext('2d').putImageData(new ImageData(data, base.w, base.h), 0, 0);
-    return cv;
+    if (type !== 'superbike' && type !== 'fpro') return cv;
+    // Broader contact patch and stepped aero panels. Local coordinates are
+    // percentages of the trimmed view, with the nose to the right in plan.
+    var bike = type === 'superbike', k = bike ? 1.18 : 1.1;
+    var out = makeCanvas(view && view !== 'side' ? cv.width * k : cv.width, view ? cv.height : cv.height * k);
+    var g = out.getContext('2d');
+    g.drawImage(cv, 0, 0, out.width, out.height);
+    g.scale(out.width / 100, out.height / 100);
+    function plate(points, color) {
+      g.beginPath();
+      for (var i = 0; i < points.length; i += 2) g.lineTo(points[i], points[i+1]);
+      g.closePath(); g.fillStyle = color; g.fill();
+      g.lineWidth = 2; g.strokeStyle = '#141828'; g.stroke();
+    }
+    if (view === 'side') {
+      if (bike) {
+        plate([38,51, 77,39, 93,57, 78,57, 65,86, 45,84, 55,68], c1);
+        plate([49,57, 81,48, 62,62], c2);
+      } else {
+        plate([1,4, 22,4, 16,37, 2,42], c1);
+        plate([1,5, 23,5, 22,15, 1,18], c2);
+        plate([84,78, 99,70, 99,96, 84,96], c2);
+      }
+    } else if (bike) {
+      var x = view ? 50 : 72, y = view ? 54 : 50;
+      plate([x-21,y-10, x+21,y-10, x+32,y+4, x,y+12, x-32,y+4], c1);
+      plate([x-17,y-5, x+17,y-5, x,y+4], c2);
+    } else if (view) {
+      var h = view === 'rear' ? 4 : 73;
+      plate([1,h, 99,h, 95,h+20, 5,h+20], c1);
+      plate([2,h, 98,h, 96,h+6, 4,h+6], c2);
+    } else {
+      plate([1,1, 15,6, 15,94, 1,99], c1);
+      plate([1,1, 6,1, 6,99, 1,99], c2);
+      plate([87,2, 95,2, 99,50, 95,98, 87,98, 93,50], c2);
+    }
+    return out;
   }
 
   // Menu sprites: the pixel atlas art once loaded (same recolour as before), else the code art.
@@ -329,7 +368,7 @@ RCM.Sprites = (function () {
     var base = pixBase && pixBase[type];
     if (!base) return codeSprite(type, c1, c2, helmet, 1);
     var key = 'p' + type + c1 + c2 + helmet;
-    if (!raceCache[key]) raceCache[key] = recolor(base, c1, c2, helmet) || codeSprite(type, c1, c2, helmet, 1);
+    if (!raceCache[key]) raceCache[key] = recolor(base, c1, c2, helmet, type) || codeSprite(type, c1, c2, helmet, 1);
     return raceCache[key];
   }
 
@@ -339,7 +378,7 @@ RCM.Sprites = (function () {
     var base = hdBase && hdBase[type];
     if (!base) return null;
     var key = 'h' + type + c1 + c2 + helmet;
-    if (!raceCache[key]) raceCache[key] = recolor(base, c1, c2, helmet);
+    if (!raceCache[key]) raceCache[key] = recolor(base, c1, c2, helmet, type);
     var cv = raceCache[key];
     if (!sizePx || Math.round(sizePx) === cv.width) return cv;
     var sk = key + '@' + Math.round(sizePx);
@@ -364,8 +403,8 @@ RCM.Sprites = (function () {
     var fb = viewBase.front && viewBase.front[type];
     var key = (fb ? 'vf' : 'v') + type + c1 + c2 + helmet;
     if (!raceCache[key]) {
-      var sd = recolor(sb, c1, c2, helmet), re = recolor(rb, c1, c2, helmet);
-      raceCache[key] = sd && re ? { side: sd, rear: re, front: (fb && recolor(fb, c1, c2, helmet)) || null } : null;
+      var sd = recolor(sb, c1, c2, helmet, type, 'side'), re = recolor(rb, c1, c2, helmet, type, 'rear');
+      raceCache[key] = sd && re ? { side: sd, rear: re, front: (fb && recolor(fb, c1, c2, helmet, type, 'front')) || null } : null;
     }
     return raceCache[key];
   }
@@ -477,6 +516,7 @@ RCM.Sprites = (function () {
       var spec = VIEW_ATLAS[k];
       loadImage(spec.src, function (img) {
         try { viewBase[k] = prepareCarAtlas(img, { cw: spec.cw, ch: spec.ch, cols: spec.cols, hd: true, view: true }); } catch (e) { viewBase[k] = null; }
+        if (RCM.UI && RCM.UI.paintChapters) RCM.UI.paintChapters(document);
       });
     });
     loadImage(SCENERY_HD.src, function (img) {
@@ -487,6 +527,7 @@ RCM.Sprites = (function () {
         x += it[1];
       });
       boardCache = {};
+      if (RCM.UI && RCM.UI.paintChapters) RCM.UI.paintChapters(document);
       artVersion++;
     });
     loadImage(SKY_HD.src, function (img) {
@@ -501,10 +542,58 @@ RCM.Sprites = (function () {
         out.push(cv);
       }
       skies = out;
+      if (RCM.UI && RCM.UI.paintChapters) RCM.UI.paintChapters(document);
     });
   }
   function uprightImg(name) { return upright[name] || null; }
-  function skyStrips() { return skies; }
+  // Bake distant landmarks once, then scroll and mirror the same strip as the sky.
+  var horizons = {};
+  function skyStrips(theme) {
+    if (!skies || !['coast','desert','snow','city'].includes(theme)) return skies;
+    if (horizons[theme]) return horizons[theme];
+    horizons[theme] = skies.map(function (src, i) {
+      if (i === 2) return src;
+      var cv = makeCanvas(src.width, src.height), g = cv.getContext('2d');
+      g.drawImage(src, 0, 0);
+      g.scale(cv.width / 1600, cv.height / 256);
+      var fog = { coast: [110,173,198], desert: [227,167,119], snow: [183,208,226], city: [131,157,184] };
+      cv.fog = i ? [66,76,113] : fog[theme];
+      var tint = 'rgb(' + cv.fog.join(',') + ')';
+      var mist = g.createLinearGradient(0, 110, 0, 225);
+      mist.addColorStop(0, 'rgba(' + cv.fog.join(',') + ',0)'); mist.addColorStop(1, tint);
+      g.fillStyle = mist; g.fillRect(0, 110, 1600, 146);
+      function shape(col, xy) {
+        g.fillStyle = col; g.beginPath();
+        for (var n = 0; n < xy.length; n += 2) g.lineTo(xy[n], xy[n+1]);
+        g.closePath(); g.fill();
+      }
+      var ink = i ? '#222545' : '#405578';
+      for (var x = -100, j = 0; x < 1660; x += 200, j++) {
+        var top = 108 + (j * 47 % 80);
+        g.globalAlpha = 0.46;
+        if (theme === 'snow') {
+          shape(ink, [x-60,256, x+90,top, x+260,256]);
+          shape('#ffffff', [x+29,top+(256-top)*0.41, x+90,top, x+158,top+(256-top)*0.4, x+97,top+24, x+80,top+43, x+73,top+28]);
+        } else if (theme === 'desert') {
+          shape(i ? ink : '#ab5d48', [x-50,256, x+40,207, x+62,top, x+136,top+3, x+150,204, x+255,256]);
+          shape('#ffdfaa', [x+40,207, x+62,top, x+78,top, x+64,197]);
+        } else if (theme === 'city') {
+          g.fillStyle = ink;
+          g.fillRect(x,top,48,256-top); g.fillRect(x+17,top-23,3,23);
+          g.fillRect(x+50,190,92,66); g.fillRect(x+146,top+25,51,231-top);
+          g.fillStyle = '#ffe4ab';
+          for (var y = top+10; y < 230; y += 14) g.fillRect(x+5,y,30,3);
+        } else {
+          g.fillStyle = i ? ink : '#3785ae'; g.fillRect(x,196,200,60);
+          shape('#ffffff', [x+54,189, x+80,top+31, x+80,189]);
+          shape(ink, [x+48,192, x+98,192, x+89,199, x+58,199]);
+          g.fillStyle = '#d7faff'; g.fillRect(x+20,214,56,2); g.fillRect(x+115,230,75,3);
+        }
+      }
+      return cv;
+    });
+    return horizons[theme];
+  }
   // Sponsor board for the 3D view: the blank board with a brand panel painted in.
   var boardCache = {};
   function boardImg(brand, holo) {
@@ -1084,11 +1173,11 @@ RCM.Sprites = (function () {
     }
     var pitA = track.pitIn - N, pitB = track.pitOut;
     var kerbA = new Path2D(), kerbBase = new Path2D(), kerbLine = new Path2D();
-    function addKerb(a, b, side) {
+    function addKerb(a, b, side, exit) {
       if (b - a < 3) return;
-      var o1 = side * (hw - 0.9), o2 = side * (hw + 1.5);
+      var o1 = side * (hw - 0.9), o2 = side * (hw + (exit ? 2.5 : 1.5));
       kerbBase.addPath(bandPath(a, b, cst(o1), cst(o2)));
-      var lp = linePath(a, b, cst(side * (hw + 1.5)), false);
+      var lp = linePath(a, b, cst(o2), false);
       kerbLine.addPath(lp);
       for (var q2 = a; q2 < b; q2++) {
         if (idx(q2) % 2) continue;
@@ -1102,7 +1191,7 @@ RCM.Sprites = (function () {
       if (len < 4) return;
       var ins = run.sgn > 0 ? 1 : -1;
       addKerb(run.s + Math.round(len * 0.2), run.e - Math.round(len * 0.2), ins);
-      addKerb(run.e - Math.round(len * 0.35), run.e + 3, -ins);
+      addKerb(run.e - Math.round(len * 0.35), run.e + 5, -ins, true);
       if (run.peak > 0.013) addKerb(run.s - 3, run.s + Math.round(len * 0.25), -ins);
       // Run-off area outside the faster corners.
       if (th.runoff === 'none' || run.peak < 0.0095 || len < 5) return;
@@ -1547,7 +1636,7 @@ RCM.Sprites = (function () {
       // Kerbs.
       g.fillStyle = th.kerb[1]; g.fill(kerbBase);
       g.fillStyle = th.kerb[0]; g.fill(kerbA);
-      g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.3; g.stroke(kerbLine);
+      g.strokeStyle = 'rgba(8,12,24,0.55)'; g.lineWidth = 0.5; g.stroke(kerbLine);
       if (th.glow) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.25; g.shadowColor = th.kerb[0]; g.shadowBlur = 3 * S; g.fill(kerbA); g.restore(); }
       // Shortcut edges and chevrons, jump crests, tunnel walls.
       if (scut) {

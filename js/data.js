@@ -59,7 +59,7 @@ RCM.D = (function () {
       risk: 1.2, width: 39, entry: 220000
     },
     {
-      id: 'superbike', name: 'Superbike World', short: 'SBK', vehicle: 'bike',
+      id: 'superbike', name: 'Superbike World', short: 'SBK', vehicle: 'superbike',
       desc: '200 horsepower strapped to a bicycle. What could go wrong?',
       laps: 5, races: 8, tier: 56, econ: 58, kmh: [120, 310], themes: ['coast', 'city', 'forest'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false, bike: true },
@@ -73,7 +73,7 @@ RCM.D = (function () {
       risk: 0.8, width: 42, entry: 750000, contact: true
     },
     {
-      id: 'fpro', name: 'Formula Pro', short: 'FPRO', vehicle: 'formula',
+      id: 'fpro', name: 'Formula Pro', short: 'FPRO', vehicle: 'fpro',
       desc: 'The final step before the big league. Everyone is fast. Everyone.',
       laps: 6, races: 8, tier: 65, econ: 150, kmh: [140, 330], themes: ['forest', 'city', 'desert'],
       rules: { tires: true, pits: true, weather: true, night: false, energy: 'none', shield: false, pads: false },
