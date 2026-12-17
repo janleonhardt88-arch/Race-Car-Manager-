@@ -109,6 +109,7 @@ RCM.UI = (function () {
   }
 
   function postRender(scope) {
+    paintChapters(scope || root);
     if (typeof drawLivery === 'function' && (scope || root).querySelector && (scope || root).querySelector('#lvBig')) drawLivery();
     (scope || root).querySelectorAll('canvas[data-sprite]').forEach((cv) => {
       const [type, c1, c2, sc] = cv.dataset.sprite.split('|');
@@ -168,6 +169,11 @@ RCM.UI = (function () {
   }
 
   function render() {
+    if (current !== 'race') {
+      const ci = ['daily','dailyres'].includes(current) ? DC.today().sc.classIdx :
+        current === 'newgame' || !S() ? 0 : S().classIdx;
+      document.documentElement.dataset.era = eraOf(ci);
+    }
     renderTop();
     const fn = SCREENS[current];
     if (!fn) return;
@@ -206,16 +212,58 @@ RCM.UI = (function () {
   // ---------- screens ----------
   const SCREENS = {};
 
-  // art helpers: class backdrop and hashed portraits (no saved state needed)
-  function bgStyle(ci) {
-    return `background-image:linear-gradient(rgba(10,10,18,0.45),rgba(10,10,18,0.85)),url(${eraArt(ci)})`;
+  // The two flanking landmarks, time of day and tarmac belong to the
+  // class, independent of the current calendar or the player's livery.
+  const SCENES = [
+    ['suburb',0,'house','tree'], ['kartpark',0,'tent','tyres'], ['coast',0,'stand','palm'],
+    ['coast',0,'palm','rocks'], ['forest',0,'pine','stand'], ['city',0,'office','lamp'],
+    ['desert',0,'cactus','rocks'], ['city',1,'lamp','skyscraper'], ['coast',1,'palm','pits'],
+    ['forest',0,'stand','pine'], ['night',1,'pits','lamp'], ['desert',1,'stand','office'],
+    ['neon',1,'neoncyan','skyscraper'], ['neon',1,'neonpink','holo'], ['space',2,'radar','beacon'],
+    ['space',2,'station','asteroid'], ['space',2,'moon','portal']
+  ];
+  function chapter(ci, team = LV(), wide = false) {
+    return `<div class="era-banner${wide ? ' wide' : ''}"><canvas aria-hidden="true" width="720" height="240" data-chapter="${ci}|${team.c1}|${team.c2}"></canvas></div>`;
+  }
+  function paintChapters(scope) {
+    scope.querySelectorAll('canvas[data-chapter]').forEach((cv) => {
+      const [ci, a, b] = cv.dataset.chapter.split('|');
+      const [theme, sky, left, right] = SCENES[ci], ground = SP.THEMES[theme];
+      const type = D.CLASSES[ci].vehicle, g = cv.getContext('2d');
+      const skies = SP.skyStrips(theme), car = SP.carViews(type, a, b, '#ffffff');
+      g.fillStyle = ground.sky[0]; g.fillRect(0, 0, 720, 240);
+      if (skies) {
+        const strip = skies[sky], w = strip.height * 4;
+        const x = (strip.width - w) * ((+ci * 7) % 17) / 17;
+        g.drawImage(strip, x, 0, w, strip.height, 0, 0, 720, 180);
+      }
+      g.fillStyle = sky ? '#221e40' : ground.ground2; g.fillRect(0, 178, 720, 62);
+      [left, right].forEach((name, i) => {
+        const im = SP.uprightImg(name);
+        if (!im) return;
+        const h = Math.min(i ? 121 : 160, 245 * im.height / im.width), w = h * im.width / im.height;
+        g.globalAlpha = sky ? 0.62 : 0.84;
+        g.drawImage(im, (i ? 630 : 88) - w / 2, (name === 'moon' || name === 'asteroid' ? 164 : 181) - h, w, h);
+        g.globalAlpha = 1;
+      });
+      g.fillStyle = sky ? '#19182f' : +ci === 6 ? '#985f40' : ground.road;
+      g.fillRect(0, 188, 720, 52);
+      for (let x = 0; x < 720; x += 60) {
+        g.fillStyle = ground.kerb[x % 120 ? 1 : 0]; g.fillRect(x, 185, 60, 6);
+      }
+      g.fillStyle = '#ffffff6b'; g.fillRect(0, 232, 720, 3);
+      const sprite = car ? car.side : SP.vehicleSpriteHD(type, a, b, '#ffffff') || SP.raceSprite(type, a, b, '#ffffff');
+      const k = Math.min(390 / sprite.width, 167 / sprite.height);
+      const w = k * sprite.width, h = k * sprite.height;
+      g.fillStyle = '#0a0c20aa'; g.beginPath(); g.ellipse(350, 217, w * 0.55, 9, 0, 0, 2 * Math.PI); g.fill();
+      g.drawImage(sprite, 360 - w / 2, (+ci >= 13 ? 195 : 218) - h, w, h);
+    });
   }
 
   // Painted HD menu art (prepared by tools/prep-ui-art.py). Every path is a full
   // literal so the single-file build can inline them.
   const UI_ART = {
     garage: 'art/ui/garage.jpg',
-    era: ['art/ui/era-0.jpg', 'art/ui/era-1.jpg', 'art/ui/era-2.jpg', 'art/ui/era-3.jpg', 'art/ui/era-4.jpg', 'art/ui/era-5.jpg'],
     icon: {
       hq: 'art/ui/icon-hq.png', team: 'art/ui/icon-team.png', car: 'art/ui/icon-car.png', office: 'art/ui/icon-office.png', season: 'art/ui/icon-season.png',
       money: 'art/ui/icon-money.png', upgrade: 'art/ui/icon-upgrade.png', gear: 'art/ui/icon-gear.png', warning: 'art/ui/icon-warning.png',
@@ -235,9 +283,7 @@ RCM.UI = (function () {
       'Plasma Pop': 'art/ui/sponsor-plasma-pop.jpg', 'Meteor Mints': 'art/ui/sponsor-meteor-mints.jpg'
     }
   };
-  // eras.jpg panels: soapbox, karts, classic single-seaters/bikes, GT/endurance, neon e-racing, space
   function eraOf(ci) { return ci <= 0 ? 0 : ci <= 2 ? 1 : ci <= 7 ? 2 : ci <= 10 ? 3 : ci <= 12 ? 4 : 5; }
-  function eraArt(ci) { return UI_ART.era[eraOf(ci)]; }
   function icon(name, cls) { return UI_ART.icon[name] ? `<img class="ico ${cls || ''}" src="${UI_ART.icon[name]}" alt="" draggable="false">` : ''; }
   // trophy for a season result: 3rd bronze, 2nd silver, title gold (grand in the top tier, cosmic in the Ultimate League)
   function trophyFor(pos, ci) {
@@ -624,7 +670,7 @@ RCM.UI = (function () {
       const ready = G.seatsFilled();
       const wx = c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain {0}%', ev.weather.chance) : weatherGlyph('sun') + ' ' + T('Dry');
       const ttr = G.ttRecord(G.ttKey(s.classIdx, ev.track));
-      html += `<div class="card race-card hero has-bg" style="${bgStyle(s.classIdx)}">
+      html += `<div class="card race-card hero has-bg">${chapter(s.classIdx)}
         <div class="rc-head"><span>${T('ROUND {0}/{1}', s.raceIdx + 1, s.calendar.length)}</span><span>${c.name}</span></div>
         <div class="rc-body">
           ${mapTag(s.classIdx, ev.track, 80, s.team.c1)}
@@ -1048,7 +1094,7 @@ RCM.UI = (function () {
   // Filled in when the painted art is available (era banner / trophies).
   function classBanner(ci) {
     const c = D.CLASSES[ci];
-    return `<div class="card class-banner" style="background-image:linear-gradient(180deg,rgba(10,10,18,0) 30%,rgba(10,10,18,0.92)),url(${eraArt(ci)})"><div class="cb-text"><span class="xs">${T('Class {0} of {1}', ci + 1, D.CLASSES.length)}</span><b>${c.name}</b><span class="xs">${T(c.desc)}</span><span class="xs muted">${ruleTags(c)}</span></div></div>`;
+    return `<div class="card class-banner">${chapter(ci)}<div class="cb-text"><span class="xs">${T('Class {0} of {1}', ci + 1, D.CLASSES.length)}</span><b>${c.name}</b><span class="xs">${T(c.desc)}</span><span class="xs muted">${ruleTags(c)}</span></div></div>`;
   }
   // ---------- goals, achievements, trophy cabinet, hall of fame ----------
   // Achievement banners queue up (several unlocks never overlap) and wait
@@ -1152,7 +1198,7 @@ RCM.UI = (function () {
       if (!dcCalBusy) { dcCalBusy = true; setTimeout(() => DC.calibrateAsync(sc, () => { dcCalBusy = false; if (current === 'daily') render(); }), 60); }
       return `<div class="card center dc-prep"><h3>${icon('calendar', 'inline-art')} ${T('DAILY CHALLENGE')}</h3><div class="dc-goal">${esc(DC.goalText(sc))}</div><div class="muted">${T("Preparing today's car...")}</div></div><button class="btn alt" data-act="dailyBack">${T('BACK')}</button>`;
     }
-    let html = `<div class="card race-card hero has-bg" style="${bgStyle(sc.classIdx)}">
+    let html = `<div class="card race-card hero has-bg">${chapter(sc.classIdx, tp)}
       <div class="rc-head"><span>${icon('calendar', 'inline-art')} ${T('DAILY CHALLENGE')}</span><span>${c.name}</span></div>
       <div class="rc-body">${mapTag(sc.classIdx, sc.track, 80, tp.c1)}
         <div class="rc-info"><div class="rc-track">${esc(trk.name)}</div>
@@ -1297,7 +1343,7 @@ RCM.UI = (function () {
     const hint = G.engineerHint(tr);
     const W = setupWords(c);
     const eng = s.staff.engineer ? esc(s.staff.engineer.name.split(' ')[0]) : T('Engineer');
-    let html = `<div class="card race-card hero has-bg" style="${bgStyle(s.classIdx)}">
+    let html = `<div class="card race-card hero has-bg">${chapter(s.classIdx)}
       <div class="rc-head"><span>${T('ROUND {0} · PRACTICE', s.raceIdx + 1)}</span><span>${c.short}</span></div>
       ${specialBanner(ev)}
       <div class="rc-body">${mapTag(s.classIdx, ev.track, 96, s.team.c1)}
@@ -1596,8 +1642,7 @@ RCM.UI = (function () {
         <button class="btn alt" data-act="nextSeason" data-choice="stay">${T('KEEP PLAYING')}</button>`;
     } else if (sum.canPromote) {
       const can = s.money + sum.bonus >= sum.nextEntry;
-      html += `<div class="promo-box"><div class="era-banner" style="background-image:url(${eraArt(s.classIdx + 1)})"></div><b>${T('PROMOTION OFFER!')}</b><br>${T('The <b>{0}</b> wants you.', sum.nextClass.name)}<br><span class="muted">${T(sum.nextClass.desc)}</span>
-        <div class="promo-spr">${spriteTag(sum.nextClass.vehicle, LV().c1, LV().c2, 5)}</div>
+      html += `<div class="promo-box">${chapter(s.classIdx + 1)}<b>${T('PROMOTION OFFER!')}</b><br>${T('The <b>{0}</b> wants you.', sum.nextClass.name)}<br><span class="muted">${T(sum.nextClass.desc)}</span>
         ${T('Entry fee: <b>{0}</b>', money(sum.nextEntry))}<br><span class="muted small">${T('Your car parts reset (R&D keeps some know-how). Sponsors end. Facilities, staff and drivers stay.')}</span></div>
         <button class="btn big go ${can ? '' : 'disabled'}" data-act="nextSeason" data-choice="promote">${can ? T('MOVE UP!') : T('NOT ENOUGH MONEY')}</button>
         <button class="btn alt" data-act="nextSeason" data-choice="stay">${T('STAY ANOTHER SEASON')}</button>`;
@@ -2063,8 +2108,7 @@ RCM.UI = (function () {
       closeModal();
       if (r.promoted) {
         A.sfx('promote');
-        modal(`<div class="era-banner wide" style="background-image:url(${eraArt(S().classIdx)})"></div><h2>${T('WELCOME TO THE')}</h2><div class="center big-title">${G.cls().name.toUpperCase()}</div>
-          <div class="promo-spr">${spriteTag(G.cls().vehicle, LV().c1, LV().c2, 7)}</div>
+        modal(`${chapter(S().classIdx, LV(), true)}<h2>${T('Chapter {0}', S().classIdx + 1)}</h2><div class="center big-title">${G.cls().name.toUpperCase()}</div>
           <p class="center">${T(G.cls().desc)}</p><p class="center muted">${ruleTags(G.cls())}</p>
           <p class="center small">${T('Your car starts from scratch. Upgrade it, sign new sponsors and check the driver market!')}</p>
           <button class="btn big" data-act="closeModal">${T('LET\'S GO!')}</button>`);
@@ -2221,5 +2265,5 @@ RCM.UI = (function () {
     }
   }
 
-  return { weatherGlyph: weatherGlyph, init: init, show: show, render: render, toast: toast, showEvent: showEvent, faceFor: faceFor, faceTables: { FACES: FACES, SCIFI: SCIFI, genderOf: genderOf, ageBand: ageBand } };
+  return { paintChapters: paintChapters, eraOf: eraOf, weatherGlyph: weatherGlyph, init: init, show: show, render: render, toast: toast, showEvent: showEvent, faceFor: faceFor, faceTables: { FACES: FACES, SCIFI: SCIFI, genderOf: genderOf, ageBand: ageBand } };
 })();

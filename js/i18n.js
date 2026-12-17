@@ -647,7 +647,7 @@ RCM.I18N = (function () {
     'Contract ending: {0}. Extend in TEAM before continuing or they leave!': 'Vertrag läuft aus: {0}. Verlängere unter TEAM, sonst gehen sie!',
     'GO TO TEAM': 'ZUM TEAM',
     'Not enough money for the entry fee.': 'Nicht genug Geld für die Startgebühr.',
-    'WELCOME TO THE': 'WILLKOMMEN IN DER',
+    'Chapter {0}': 'Kapitel {0}', 'WELCOME TO THE': 'WILLKOMMEN IN DER',
     'Your car starts from scratch. Upgrade it, sign new sponsors and check the driver market!': 'Dein Auto fängt bei null an. Rüste es auf, hol neue Sponsoren und schau auf den Fahrermarkt!',
     'LET\'S GO!': 'LOS GEHT\'S!',
     'Become a Legend? This career ends and you start fresh with legacy points.': 'Zur Legende werden? Diese Karriere endet und du startest neu mit Vermächtnis-Punkten.',

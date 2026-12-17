@@ -18,6 +18,7 @@ RCM.RaceView = (function () {
 
   function start(root, opts) {
     var race = opts.race, track = race.track, cls = race.cls, rules = cls.rules;
+    document.documentElement.dataset.era = RCM.UI.eraOf(D.CLASSES.indexOf(cls));
     debugRace = race; // console hook: RCM.RaceView.race() (e.g. force rain / safety car in tests)
     var night = !!opts.night;
     var world = SP.buildWorld(track, cls, { night: night });
