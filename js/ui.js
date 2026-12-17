@@ -122,11 +122,21 @@ RCM.UI = (function () {
     });
   }
 
+  // Two-pixel ink and an upper-left highlight, like the painted menu icons.
+  function weatherGlyph(kind) {
+    const sun = '<circle cx="9" cy="9" r="6" fill="#ffcd55"/><path d="M5 9Q5 5 9 5" stroke="#fff6b8" fill="none"/>';
+    const cloud = '<path fill="#cee7fa" d="M6 17a4 4 0 0 1-1-8 7 7 0 0 1 13 0 4 4 0 0 1 0 8Z"/><path d="M8 9q2-5 7-2" stroke="white" fill="none"/>';
+    const drops = '<path d="M8 19l-1 3m7-3-1 3m7-3-1 3" stroke="#64d6ff"/>';
+    return `<svg class="inline-art" aria-hidden="true" viewBox="0 0 24 24" stroke="#101c33" stroke-width="2" stroke-linecap="round">${kind === 'night'
+      ? '<path fill="#ffe696" d="M14 2A10 10 0 1 0 22 16Q10 17 14 2Z"/>'
+      : kind === 'sun' ? '<g transform="translate(1 1) scale(1.2)">' + sun + '</g>'
+      : (kind === 'wet' ? '' : sun) + cloud + (kind === 'cloud' ? '' : drops)}</svg>`;
+  }
   function weatherIcon(ch) {
-    if (ch == null || ch === 0) return '&#9728;&#65039;';
-    if (ch < 40) return '&#127780;&#65039;';
-    if (ch < 75) return '&#127782;&#65039;';
-    return '&#127783;&#65039;';
+    if (ch == null || ch === 0) return weatherGlyph('sun');
+    if (ch < 40) return weatherGlyph('cloud');
+    if (ch < 75) return weatherGlyph('rain');
+    return weatherGlyph('wet');
   }
 
   function driverFace(m) { return m >= 75 ? '&#128512;' : m >= 50 ? '&#128578;' : m >= 30 ? '&#128528;' : '&#128544;'; }
@@ -314,14 +324,14 @@ RCM.UI = (function () {
   // ---------- daily challenge card (title screen and HQ) ----------
   const hms = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (x < 10 ? '0' : '') + x; };
   const DC = RCM.Daily;
-  const medalTag = (tier) => `${DC.MEDAL_ICON[tier]} ${DC.medalName(tier)}`;
+  const medalTag = (tier) => `${trophyImg(tier - 1, 'inline-art')} ${DC.medalName(tier)}`;
   function dcCard(compact) {
     const d = DC.today(), sc = d.sc, st = d.st;
     const status = st.ok ? `<b class="pos">${medalTag(st.tier)}</b>` : st.tries ? `<span class="neg">${plural(st.tries, 'Missed ({0} try)', 'Missed ({0} tries)')}</span>` : `<b class="dc-open">${T('OPEN')}</b>`;
     return `<div class="card dc-card ${st.ok ? 'done' : ''} ${compact ? 'compact' : ''}" role="button" data-act="dailyOpen" data-key="${d.key}">
-      <div class="card-head"><h3>&#128197; ${T('DAILY CHALLENGE')}</h3><span class="dc-status">${status}</span></div>
+      <div class="card-head"><h3>${icon('calendar', 'inline-art')} ${T('DAILY CHALLENGE')}</h3><span class="dc-status">${status}</span></div>
       <div class="dc-goal">${esc(DC.goalText(sc))}</div>
-      <div class="dc-meta"><span>&#128293; ${T('Streak: {0}', st.streak)}</span><span>${DC.MEDAL_ICON[3]} ${st.medalCount}</span><span class="dc-count">${T('Next in {0}', hms(DC.secondsToNext()))}</span></div>
+      <div class="dc-meta"><span>${icon('bolt', 'inline-art')} ${T('Streak: {0}', st.streak)}</span><span>${trophyImg(2, 'inline-art')} ${st.medalCount}</span><span class="dc-count">${T('Next in {0}', hms(DC.secondsToNext()))}</span></div>
       ${S() && st.canClaim ? `<button class="btn small go" data-act="dailyClaim">${T('CLAIM REWARD')}</button>` : ''}
     </div>`;
   }
@@ -366,11 +376,11 @@ RCM.UI = (function () {
         <canvas id="titleAnim" width="200" height="90" hidden></canvas>
         <div class="subtitle">${T('From Soapbox to the Stars')}</div>
         <div class="title-menu">
-          ${dcCard()}
           ${has ? `<button class="btn big" data-act="continue">${T('CONTINUE')}</button>` : ''}
           <button class="btn big ${has ? 'alt' : ''}" data-act="goNew">${T('NEW CAREER')}</button>
+          ${dcCard(true)}
           ${leg.points > 0 || leg.legends > 0 ? `<button class="btn alt" data-act="goLegacy">${T('LEGACY ({0} pts)', leg.points)}</button>` : ''}
-          ${hv.careers.length || hv.achAll ? `<button class="btn alt" data-act="goHall">&#127942; ${T('HALL OF FAME')}</button>` : ''}
+          ${hv.careers.length || hv.achAll ? `<button class="btn alt" data-act="goHall">${trophyImg(2, 'inline-art')} ${T('HALL OF FAME')}</button>` : ''}
           <button class="btn alt" data-act="help">${T('HOW TO PLAY')}</button>
           <button class="btn alt" data-act="settings">${T('SETTINGS')}</button>
         </div>
@@ -510,7 +520,7 @@ RCM.UI = (function () {
     const v = M.damageOf(k);
     if (!v) return '';
     const fx = M.damageEffect(k), full = M.repairCost(k);
-    return `<div class="dmg-warn xs"><span class="grow">&#9888;&#65039; ${T('Damage {0}%: about {1}% slower, more breakdowns.', v, dec(fx.pace))}</span><button class="btn-mini ${S().money < full ? 'disabled' : ''}" data-act="repair" data-k="${k}">${T('REPAIR {0}', money(full))}</button></div>`;
+    return `<div class="dmg-warn xs"><span class="grow">${icon('warning', 'inline-art')} ${T('Damage {0}%: about {1}% slower, more breakdowns.', v, dec(fx.pace))}</span><button class="btn-mini ${S().money < full ? 'disabled' : ''}" data-act="repair" data-k="${k}">${T('REPAIR {0}', money(full))}</button></div>`;
   }
   const MERCH_HINT = { low: 'Cheap shirts: less income now, more new fans.', mid: 'Normal prices: a fair balance.', high: 'Premium prices: more income now, but fans grow slowly and drift away faster.' };
   function fansCard() {
@@ -603,9 +613,8 @@ RCM.UI = (function () {
     const s = S(), c = G.cls();
     let html = '';
     if (s.tutorial === 1 && s.sponsors.length) { s.tutorial = 2; G.save(); }   // the sponsor tip is done once a deal is signed
-    if (s.tutorial < TIPS.length) {
-      html += `<div class="tip"><div class="tip-icon">&#128161;</div><div class="tip-text">${T(TIPS[s.tutorial])}</div><button class="btn-mini" data-act="tipNext">OK</button></div>`;
-    }
+    const tip = s.tutorial < TIPS.length ? `<div class="tip"><div class="tip-icon">${icon('flag', 'h')}</div><div class="tip-text">${T(TIPS[s.tutorial])}</div><button class="btn-mini" data-act="tipNext">OK</button></div>` : '';
+    if (s.tutorial > 0) html += tip;
     if (s.pending && s.pending.type === 'seasonEnd') {
       html += `<div class="card highlight"><h3>${T('SEASON COMPLETE')}</h3><p>${T('The {0} {1} season is over. Time for the verdict!', s.year, c.name)}</p>
         <button class="btn big" data-act="seasonEnd">${T('SEASON REVIEW')}</button></div>`;
@@ -613,7 +622,7 @@ RCM.UI = (function () {
       const ev = s.calendar[s.raceIdx];
       const tr = RCM.Track.get(s.classIdx, ev.track);
       const ready = G.seatsFilled();
-      const wx = c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Dry');
+      const wx = c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain {0}%', ev.weather.chance) : weatherGlyph('sun') + ' ' + T('Dry');
       const ttr = G.ttRecord(G.ttKey(s.classIdx, ev.track));
       html += `<div class="card race-card hero has-bg" style="${bgStyle(s.classIdx)}">
         <div class="rc-head"><span>${T('ROUND {0}/{1}', s.raceIdx + 1, s.calendar.length)}</span><span>${c.name}</span></div>
@@ -622,15 +631,15 @@ RCM.UI = (function () {
           <div class="rc-info">
             <div class="rc-track">${esc(tr.name)}</div>
             <div>${T(tr.character)} &middot; ${T('{0} laps', G.raceLaps(ev))}</div>
-            <div>${wx}${ev.night ? ' &middot; &#127769; ' + T('Night') : ''}</div>
+            <div>${wx}${ev.night ? ' &middot; ' + weatherGlyph('night') + ' ' + T('Night') : ''}</div>
             <div class="xs" role="button" data-act="goSub" data-tab="car" data-k="research">${suitLine(ev)}</div>
             <div class="muted xs">${ruleTags(c)}</div>
             ${ttr ? `<div class="xs tt-line">&#9201; ${T('Best lap: {0}', U.time(ttr.best * RCM.Sim.DISPLAY_FACTOR))}</div>` : ''}
           </div>
         </div>
         ${specialBanner(ev)}
-        ${M.anyDamage() ? `<div class="dmg-alert" role="button" data-act="goSub" data-tab="car" data-k="upgrades">&#9888;&#65039; ${T('Car damage: {0}. Repair in the CAR tab, or race on and gamble.', [0, 1].map((k) => M.damageOf(k) + '%').join(' / '))}</div>` : ''}
-        ${ready ? `<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>
+        ${M.anyDamage() ? `<div class="dmg-alert" role="button" data-act="goSub" data-tab="car" data-k="upgrades">${icon('warning', 'inline-art')} ${T('Car damage: {0}. Repair in the CAR tab, or race on and gamble.', [0, 1].map((k) => M.damageOf(k) + '%').join(' / '))}</div>` : ''}
+        ${ready ? `${s.tutorial === 0 ? `<div class="first-tip">${tip}</div>` : ''}<button class="btn big" data-act="weekend">${T('RACE WEEKEND')} &#9654;</button>
           <button class="btn alt tt-btn" data-act="timeTrial">&#9201; ${T('TIME TRIAL')}</button>` : `<button class="btn big warn" data-act="goSub" data-tab="team" data-k="market">${T('HIRE 2 DRIVERS FIRST')}</button>`}
       </div>`;
     }
@@ -1032,7 +1041,7 @@ RCM.UI = (function () {
         <div><b>${s.stats.promotions}</b><span>${T('Promotions')}</span></div></div></div>`;
       if (!s.history.length) html += `<div class="card muted xs">${T('No completed seasons yet.')}</div>`;
       html += s.history.slice().reverse().map((h) => `<div class="card hist"><b>${h.year}</b> ${D.CLASSES[h.classIdx].name}
-        <div class="xs">${T('Team: {0} ({1} pts)', ord(h.teamPos), h.pts)}${h.teamPos === 1 ? ' &#127942;' : ''} &middot; ${T('Driver champion: {0}', esc(h.champName))}${h.driverChamp ? ' &#11088;' : ''}${h.goals ? ' &middot; &#127919; ' + h.goals.met + '/' + h.goals.total : ''}</div></div>`).join('');
+        <div class="xs">${T('Team: {0} ({1} pts)', ord(h.teamPos), h.pts)}${h.teamPos === 1 ? trophyImg(2, 'inline-art') : ''} &middot; ${T('Driver champion: {0}', esc(h.champName))}${h.driverChamp ? ' &#11088;' : ''}${h.goals ? ' &middot; &#127919; ' + h.goals.met + '/' + h.goals.total : ''}</div></div>`).join('');
     }
     return html;
   };
@@ -1086,7 +1095,7 @@ RCM.UI = (function () {
         <span class="xs"><b class="${met ? 'pos' : ''}">${T('{0}/{1} met', met, list.length)}</b> &#9660;</span></div></div>`;
     }
     return `<div class="card goals-card"><div class="card-head"><h3>${T('BOARD OBJECTIVES')}</h3>
-      ${compact ? `<button class="link" data-act="goalsToggle">${T('Less')} &#9650;</button>` : ''}<button class="link" data-act="goSub" data-tab="season" data-k="cabinet">&#127942; ${ach}/${tot} &#9654;</button></div>
+      ${compact ? `<button class="link" data-act="goalsToggle">${T('Less')} &#9650;</button>` : ''}<button class="link" data-act="goSub" data-tab="season" data-k="cabinet">${trophyImg(2, 'inline-art')} ${ach}/${tot} &#9654;</button></div>
       <ul class="goals">${list.map((e) => `<li class="${e.ok ? 'ok' : ''} ${e.sure ? 'sure' : ''}"><span class="gi">${e.ic}</span><span class="gt">${e.text}</span><b class="gp">${e.ok ? '&#10003; ' : ''}${goalProg(e)}</b></li>`).join('')}</ul>
       <div class="muted xs">${T('Met objectives pay money, reputation and research points at season end. Missing all of them costs reputation.')}</div></div>`;
   }
@@ -1111,7 +1120,7 @@ RCM.UI = (function () {
     html += h.careers.map((c) => `<div class="card hof-row ${c.legend ? 'legend' : ''}">
       <div class="hof-top"><span class="hof-name"><b>${esc(c.team)}</b><span class="hof-diff ${c.diff || 'normal'}">${diffName(c.diff || 'normal').toUpperCase()}</span></span><span class="hof-tag">${c.legend ? T('LEGEND') : T('ABANDONED')}</span></div>
       <div class="xs">${plural(c.seasons, '{0} season', '{0} seasons')} &middot; ${T('highest class: {0}', cn(c.cls))}</div>
-      <div class="hof-stats"><span>&#127942; ${c.titles}</span><span>&#129351; ${c.wins}</span><span>&#127937; ${c.races}</span></div>
+      <div class="hof-stats"><span>${trophyImg(2, 'inline-art')} ${c.titles}</span><span>&#129351; ${c.wins}</span><span>${icon('flag', 'inline-art')} ${c.races}</span></div>
       ${c.best ? `<div class="xs muted">${T('Best driver: {0} ({1} wins)', esc(c.best.name), c.best.wins)}</div>` : ''}</div>`).join('');
     return html;
   }
@@ -1121,7 +1130,7 @@ RCM.UI = (function () {
 
   // ---------- daily challenge screens ----------
   let dailyFrom = 'title', dailyDrive = false, dailyRes = null;
-  const WX_TXT = { dry: ['&#9728;&#65039;', 'Dry'], wet: ['&#127783;&#65039;', 'Wet track'], rain: ['&#127782;&#65039;', 'Dry start, rain later'], drying: ['&#127780;&#65039;', 'Wet start, drying out'] };
+  const WX_TXT = { dry: [weatherGlyph('sun'), 'Dry'], wet: [weatherGlyph('wet'), 'Wet track'], rain: [weatherGlyph('rain'), 'Dry start, rain later'], drying: [weatherGlyph('cloud'), 'Wet start, drying out'] };
   function dcHistory(st) {
     const base = DC.dayNum(st.key);
     let cells = '';
@@ -1141,21 +1150,21 @@ RCM.UI = (function () {
     // The first visit of a day tries the preset car a few times to set its strength (see daily.js).
     if (!DC.isCalibrated(sc)) {
       if (!dcCalBusy) { dcCalBusy = true; setTimeout(() => DC.calibrateAsync(sc, () => { dcCalBusy = false; if (current === 'daily') render(); }), 60); }
-      return `<div class="card center dc-prep"><h3>&#128197; ${T('DAILY CHALLENGE')}</h3><div class="dc-goal">${esc(DC.goalText(sc))}</div><div class="muted">${T("Preparing today's car...")}</div></div><button class="btn alt" data-act="dailyBack">${T('BACK')}</button>`;
+      return `<div class="card center dc-prep"><h3>${icon('calendar', 'inline-art')} ${T('DAILY CHALLENGE')}</h3><div class="dc-goal">${esc(DC.goalText(sc))}</div><div class="muted">${T("Preparing today's car...")}</div></div><button class="btn alt" data-act="dailyBack">${T('BACK')}</button>`;
     }
     let html = `<div class="card race-card hero has-bg" style="${bgStyle(sc.classIdx)}">
-      <div class="rc-head"><span>&#128197; ${T('DAILY CHALLENGE')}</span><span>${c.name}</span></div>
+      <div class="rc-head"><span>${icon('calendar', 'inline-art')} ${T('DAILY CHALLENGE')}</span><span>${c.name}</span></div>
       <div class="rc-body">${mapTag(sc.classIdx, sc.track, 80, tp.c1)}
         <div class="rc-info"><div class="rc-track">${esc(trk.name)}</div>
           <div>${T(trk.character)} &middot; ${T('{0} laps', sc.laps)}</div>
-          <div>${c.rules.weather || sc.special === 'rain' ? wx[0] + ' ' + T(wx[1]) : '&#9728;&#65039; ' + T('Dry')}${sc.night ? ' &middot; &#127769; ' + T('Night') : ''}</div>
+          <div>${c.rules.weather || sc.special === 'rain' ? wx[0] + ' ' + T(wx[1]) : weatherGlyph('sun') + ' ' + T('Dry')}${sc.night ? ' &middot; ' + weatherGlyph('night') + ' ' + T('Night') : ''}</div>
           <div class="xs">${T('Start: P{0} of {1}', sc.grid, 12)}</div></div></div>
       ${sp ? `<div class="special-banner"><span class="sp-ico">${sp.icon}</span><div><b>${T(sp.name)}</b><div class="xs">${T(sp.desc)}</div></div></div>` : ''}
     </div>
-    <div class="card dc-goal-card"><h3>&#127937; ${T('YOUR GOAL')}</h3>
+    <div class="card dc-goal-card"><h3>${icon('flag', 'inline-art')} ${T('YOUR GOAL')}</h3>
       <div class="dc-goal big">${esc(DC.goalText(sc))}</div>
       ${rv ? `<div class="xs muted">&#9876;&#65039; ${T('Rival: {0} ({1}), starts P{2}.', esc(rv.name), esc(rv.team), rv.slot)}</div>` : ''}
-      <div class="dc-medals">${[1, 2, 3].map((k) => `<div class="${st.tier >= k ? 'got' : ''}"><span>${DC.MEDAL_ICON[k]}</span><span class="xs">${rules[k - 1]}</span></div>`).join('')}</div>
+      <div class="dc-medals">${[1, 2, 3].map((k) => `<div class="${st.tier >= k ? 'got' : ''}"><span>${trophyImg(k - 1, 'inline-art')}</span><span class="xs">${rules[k - 1]}</span></div>`).join('')}</div>
       <div class="fin"><span>${T('Today')}</span><span>${st.entry ? (st.ok ? `<b class="pos">${medalTag(st.tier)}</b>` : `<span class="neg">${T('Goal missed (best: P{0})', st.entry.pos >= 99 ? '-' : st.entry.pos)}</span>`) : '<b class="dc-open">' + T('OPEN') + '</b>'}</span></div>
       <div class="muted xs">${S() ? T('The first goal reached today pays {0} to {1} into your career (plus research points for silver and gold).', money(DC.rewardPreview(1).money), money(DC.rewardPreview(3).money)) : T('Start a career to earn a small reward as well. The challenge is the same for everybody and never touches your career.')}</div>
     </div>
@@ -1165,10 +1174,10 @@ RCM.UI = (function () {
     <div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
       <div class="tyre-pick"><button class="tyre-btn ${dailyDrive ? '' : 'on'}" data-act="dailyDrive" data-v="0">${T('WATCH')}</button><button class="tyre-btn ${dailyDrive ? 'on' : ''}" data-act="dailyDrive" data-v="1">${T('YOU in {0}', esc(tp.drivers[0].name))}</button></div>
       <div class="muted xs">${T('Goals count for your first car. Drive yourself: steer with the arrows, brake when the small sign under your speed turns red, and use the slipstream. Or watch and give orders.')}</div></div>
-    <button class="btn big go" data-act="dailyStart">${st.tries ? T('TRY AGAIN') : T('START')} &#127937;</button>
+    <button class="btn big go" data-act="dailyStart">${st.tries ? T('TRY AGAIN') : T('START')} ${icon('flag', 'inline-art')}</button>
     <div class="card"><h3>${T('STREAK & MEDALS')}</h3>
       <div class="dc-stats"><div><b>${st.streak}</b><span class="xs muted">${T('Streak')}</span></div><div><b>${st.bestStreak}</b><span class="xs muted">${T('Best streak')}</span></div>
-        <div><b>${DC.MEDAL_ICON[1]}${st.medals[1]}</b><span class="xs muted">${T('BRONZE')}</span></div><div><b>${DC.MEDAL_ICON[2]}${st.medals[2]}</b><span class="xs muted">${T('SILVER')}</span></div><div><b>${DC.MEDAL_ICON[3]}${st.medals[3]}</b><span class="xs muted">${T('GOLD')}</span></div></div>
+        <div><b>${trophyImg(0, 'inline-art')}${st.medals[1]}</b><span class="xs muted">${T('BRONZE')}</span></div><div><b>${trophyImg(1, 'inline-art')}${st.medals[2]}</b><span class="xs muted">${T('SILVER')}</span></div><div><b>${trophyImg(2, 'inline-art')}${st.medals[3]}</b><span class="xs muted">${T('GOLD')}</span></div></div>
       ${dcHistory(st)}
       <div class="xs muted center">${T('Last 30 days. A new challenge every day at midnight.')} <span class="dc-count">${T('Next in {0}', hms(DC.secondsToNext()))}</span></div></div>
     <button class="btn alt" data-act="dailyBack">${T('BACK')}</button>`;
@@ -1178,7 +1187,7 @@ RCM.UI = (function () {
     const o = dailyRes, sc = o.sc, out = o.out, ev = out.ev, st = DC.status(sc.key), rec = out.rec;
     const DF = RCM.Sim.DISPLAY_FACTOR;
     let html = `<div class="card dc-result ${ev.ok ? 'won' : 'lost'}">
-      <div class="dc-medal-big">${ev.ok ? DC.MEDAL_ICON[ev.tier] : '&#10060;'}</div>
+      <div class="dc-medal-big">${ev.ok ? trophyImg(ev.tier - 1, 'inline-art') : '&#10060;'}</div>
       <h3 class="center">${ev.ok ? T('GOAL REACHED: {0}', DC.medalName(ev.tier)) : T('GOAL MISSED')}</h3>
       <div class="center">${esc(DC.goalText(sc))}</div>
       <div class="center xs muted">${esc(out.text)}</div></div>`;
@@ -1189,13 +1198,13 @@ RCM.UI = (function () {
     html += `<div class="card"><h3>${T('DAILY CHALLENGE')}</h3>
       <div class="fin"><span>${T('Best of today')}</span><span>${st.ok ? `<b class="pos">${medalTag(st.tier)}</b>` : T('no medal yet')}</span></div>
       ${rec.better && rec.tier ? `<div class="xs pos">${T('New best of the day!')}</div>` : st.ok ? `<div class="xs muted">${T('Your best of today stays.')}</div>` : ''}
-      <div class="fin"><span>${T('Streak')}</span><span>&#128293; ${st.streak}${rec.first && st.streak > 1 ? ' <b class="pos">+1</b>' : ''}</span></div>
+      <div class="fin"><span>${T('Streak')}</span><span>${icon('bolt', 'inline-art')} ${st.streak}${rec.first && st.streak > 1 ? ' <b class="pos">+1</b>' : ''}</span></div>
       <div class="fin"><span>${T('Medals in total')}</span><span>${st.medalCount}</span></div>
       ${out.reward ? `<div class="fin"><span>${T('Reward paid into your career')}</span><span class="pos">+${money(out.reward.money)}${out.reward.rp ? ' &middot; +' + out.reward.rp + ' RP' : ''}</span></div>` : ''}
       ${!S() && rec.first ? `<div class="xs muted">${T('No career running: no reward this time.')}</div>` : ''}
       ${!S() ? rec.ach.map((id) => { const a = RCM.Goals.achDef(id); return `<div class="fin"><span>${a.ic} ${T('Achievement unlocked: {0}', T(a.name))}</span></div>`; }).join('') : ''}
       <div class="xs muted center">${T('Next challenge in')} <span class="dc-count">${T('Next in {0}', hms(DC.secondsToNext()))}</span></div></div>
-      <button class="btn big go" data-act="dailyStart">${T('TRY AGAIN')} &#127937;</button>
+      <button class="btn big go" data-act="dailyStart">${T('TRY AGAIN')} ${icon('flag', 'inline-art')}</button>
       <button class="btn alt" data-act="dailyOpen">${T('CHALLENGE DETAILS')}</button>
       <button class="btn alt" data-act="dailyBack">${T('BACK')}</button>`;
     return html;
@@ -1225,7 +1234,7 @@ RCM.UI = (function () {
     const tr = (s.trophies || []).slice().sort((a, b) => a.pos - b.pos || b.year - a.year);
     html += plate(T('Special events'), tr.length) + row(
       tr.map((x) => {
-        const sp = D.SPECIALS.find((y) => y.id === x.id) || { icon: '&#127942;', name: '' };
+        const sp = D.SPECIALS.find((y) => y.id === x.id) || { icon: trophyImg(2, 'inline-art'), name: '' };
         return `<div class="tro" title="${esc(T(sp.name))}"><span class="sp-cup">${sp.icon}<i class="medal m${x.pos}">${x.pos === 1 ? '&#129351;' : x.pos === 2 ? '&#129352;' : '&#129353;'}</i></span><span>${x.year}</span><span class="muted">${D.CLASSES[x.classIdx] ? D.CLASSES[x.classIdx].short : ''}</span></div>`;
       }),
       `<div class="muted xs center grow">${T('Finish on the podium of a special event.')}</div>`);
@@ -1293,7 +1302,7 @@ RCM.UI = (function () {
       ${specialBanner(ev)}
       <div class="rc-body">${mapTag(s.classIdx, ev.track, 96, s.team.c1)}
       <div class="rc-info"><div class="rc-track">${esc(tr.name)}</div><div>${T('{0} track', T(tr.character))} &middot; ${T('{0} laps', G.raceLaps(ev))}</div>
-      <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : '&#9728;&#65039; ' + T('Always dry')}</div>${ev.night ? '<div>&#127769; ' + T('Race into the night') + '</div>' : ''}
+      <div>${c.rules.weather ? weatherIcon(ev.weather.chance) + ' ' + T('Rain chance {0}%', ev.weather.chance) : weatherGlyph('sun') + ' ' + T('Always dry')}</div>${ev.night ? '<div>' + weatherGlyph('night') + ' ' + T('Race into the night') + '</div>' : ''}
       <div class="xs">${suitLine(ev)}</div></div></div>
       <div class="engineer">&#128295; <b>${eng}:</b> ${T('"The green band is my best guess. Every practice run narrows it. Fine-tune by the driver feedback."')}
         <div class="runs">${T('Practice runs left: <b>{0}/{1}</b>', ps.runsLeft, ps.runsMax)} &middot; ${T('Engineer confidence: <b>{0} %</b>', hint.conf)}</div></div>
@@ -1324,10 +1333,10 @@ RCM.UI = (function () {
   };
 
   function weatherLine(c, w) {
-    if (!c.rules.weather) return '&#9728;&#65039; ' + T('Perfect conditions.');
+    if (!c.rules.weather) return weatherGlyph('sun') + ' ' + T('Perfect conditions.');
     return {
-      dry: '&#9728;&#65039; ' + T('Dry race expected.'), wet: '&#127783;&#65039; ' + T('WET race! Wet tyres recommended.'),
-      rain: '&#127782;&#65039; ' + T('Dry start, but rain is coming...'), drying: '&#127780;&#65039; ' + T('Wet start, track will dry out.')
+      dry: weatherGlyph('sun') + ' ' + T('Dry race expected.'), wet: weatherGlyph('wet') + ' ' + T('WET race! Wet tyres recommended.'),
+      rain: weatherGlyph('rain') + ' ' + T('Dry start, but rain is coming...'), drying: weatherGlyph('cloud') + ' ' + T('Wet start, track will dry out.')
     }[w.type];
   }
   function driverHead(d, extra, stage) {
@@ -1382,7 +1391,7 @@ RCM.UI = (function () {
         html += `<div class="card prep">${driverHead(d, `<b class="pos">P${gridPos(d.id)}</b>`)}<div class="xs">${msg}</div></div>`;
       });
       html += hasStrategy(c) ? `<button class="btn big" data-act="toStrategy">${T('RACE STRATEGY')} &#9654;</button>`
-        : driveNote() + `<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button>`;
+        : driveNote() + `<button class="btn big go" data-act="startRace">${T('START RACE')} ${icon('flag', 'inline-art')}</button>`;
       return html;
     }
     html += `<div class="muted xs">${T('One flying lap each. A push lap is faster on average, but a mistake costs a lot.')}</div></div>`;
@@ -1434,7 +1443,7 @@ RCM.UI = (function () {
       }
       html += `</div>`;
     });
-    html += `<div class="sticky-go">${driveNote()}<button class="btn big go" data-act="startRace">${T('START RACE')} &#127937;</button></div>`;
+    html += `<div class="sticky-go">${driveNote()}<button class="btn big go" data-act="startRace">${T('START RACE')} ${icon('flag', 'inline-art')}</button></div>`;
     return html;
   };
 
@@ -1511,7 +1520,7 @@ RCM.UI = (function () {
     }).join('')}</div></div>`;
     if (rep.special) {
       const sp = D.SPECIALS.find((x) => x.id === rep.special);
-      html = `<div class="special-banner big">${rep.trophy ? `<span class="trophy t${rep.trophy}">&#127942;</span>` : `<span class="sp-ico">${sp.icon}</span>`}<div><b>${T(sp.name)}</b>
+      html = `<div class="special-banner big">${rep.trophy ? `<span class="trophy t${rep.trophy}">${trophyImg(2, 'inline-art')}</span>` : `<span class="sp-ico">${sp.icon}</span>`}<div><b>${T(sp.name)}</b>
         <div class="xs">${rep.trophy ? T('Trophy won: {0} place!', ord(rep.trophy)) : T('No trophy this time. Prize money x{0} all the same.', sp.prize)}</div></div></div>` + html;
     }
     if (rep.nemesis) {
@@ -1580,7 +1589,7 @@ RCM.UI = (function () {
         <div class="xs center ${met.length ? 'pos' : 'neg'}">${met.length ? T('Board reward: {0}', rewardText(pay) + (pay.rp ? ' · ' + T('+{0} research points', pay.rp) : '')) : T('No objective met: -{0} reputation.', RCM.Goals.MISS_REP)}</div></div>`;
     }
     if (sum.legend) {
-      html += `<div class="legend-box">&#127942; ${T('ULTIMATE CHAMPIONS!')} &#127942;<br>${T('You took a soapbox team all the way to the top of the galaxy.')}</div>
+      html += `<div class="legend-box">${trophyImg(2, 'inline-art')} ${T('ULTIMATE CHAMPIONS!')} ${trophyImg(2, 'inline-art')}<br>${T('You took a soapbox team all the way to the top of the galaxy.')}</div>
         <p class="center">${T('Become a <b>Legend</b> to restart with <b>{0} legacy points</b> for permanent bonuses, or keep defending your crown.', sum.legacyPoints)}</p>
         ${G.diffLowId() !== 'normal' ? `<p class="center xs muted">${T('Difficulty {0}: legacy points {1}.', diffName(G.diffLowId()), pct(G.diffRow(G.diffLowId()).legacy))}</p>` : ''}
         <button class="btn big go" data-act="legend">${T('BECOME A LEGEND')}</button>
@@ -1882,6 +1891,7 @@ RCM.UI = (function () {
     seasonTab: (el) => { A.sfx('click'); setSub('season', el.dataset.t); render(); },
     weekend: () => {
       A.sfx('click');
+      if (S().tutorial === 0) { S().tutorial = 1; G.save(); }
       const ps = G.practiceState();
       weekend = { ps: ps, prep: ps.prep };
       show('prerace');
@@ -2211,5 +2221,5 @@ RCM.UI = (function () {
     }
   }
 
-  return { init: init, show: show, render: render, toast: toast, showEvent: showEvent, faceFor: faceFor, faceTables: { FACES: FACES, SCIFI: SCIFI, genderOf: genderOf, ageBand: ageBand } };
+  return { weatherGlyph: weatherGlyph, init: init, show: show, render: render, toast: toast, showEvent: showEvent, faceFor: faceFor, faceTables: { FACES: FACES, SCIFI: SCIFI, genderOf: genderOf, ageBand: ageBand } };
 })();

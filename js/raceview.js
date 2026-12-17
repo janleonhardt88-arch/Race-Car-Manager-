@@ -1976,7 +1976,7 @@ RCM.RaceView = (function () {
       var lapShown = Math.min(race.laps, Math.max(1, leader.lap + 1));
       lapEl.textContent = race.finished ? t('FINISH') : t('LAP {0}/{1}', lapShown, race.laps);
       var info = '';
-      if (rules.weather) info += race.wetness > 0.5 ? '&#127783;<span class="wtx"> ' + t('WET') + '</span> ' : race.wetness > 0.1 ? '&#127782;<span class="wtx"> ' + t('DAMP') + '</span> ' : '&#9728;<span class="wtx"> ' + t('DRY') + '</span> ';
+      if (rules.weather) info += race.wetness > 0.5 ? RCM.UI.weatherGlyph('wet') + '<span class="wtx"> ' + t('WET') + '</span> ' : race.wetness > 0.1 ? RCM.UI.weatherGlyph('rain') + '<span class="wtx"> ' + t('DAMP') + '</span> ' : RCM.UI.weatherGlyph('sun') + '<span class="wtx"> ' + t('DRY') + '</span> ';
       if (race.sc > 0) info += '<b class="sc">' + (rules.shield ? t('DRONES') : t('SC')) + '</b>';
       if (race.flare > 0) info += '<b class="sc">' + t('FLARE') + '</b>';
       if (infoEl.dataset.h !== info) {
