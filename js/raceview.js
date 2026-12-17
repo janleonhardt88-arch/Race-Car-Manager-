@@ -79,6 +79,7 @@ RCM.RaceView = (function () {
         setTimeout(function () { skipBtn.classList.remove('armed'); skipBtn.innerHTML = '&#9654;&#9654;|'; }, 2500);
         return;
       }
+      skipBtn.classList.remove('armed'); skipBtn.innerHTML = '&#9654;&#9654;|';
       var guard = 0;
       closePrompt();
       while (!race.done && guard++ < 60 * 300) { race.step(1 / 60); if (recR) recR.tick(); autoRadio(true); checkPrompts(true); }

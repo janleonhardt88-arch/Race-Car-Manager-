@@ -1366,7 +1366,7 @@ RCM.UI = (function () {
         <div class="prep-traits">${traitChips(d, hotTraits('prep'))}</div>${traitHint(d, hotTraits('prep').filter((x) => x !== 'quali'))}${dmgWarn(k)}`;
       DIMS.forEach((dim) => {
         const h = hint[dim], v = p.setup[dim];
-        const band = `background:linear-gradient(90deg,#45456a ${h.lo}%,#3fbf6a ${h.lo}%,#3fbf6a ${h.hi}%,#45456a ${h.hi}%)`;
+        const band = `background-image:linear-gradient(90deg,#45456a ${h.lo}%,#3fbf6a ${h.lo}%,#3fbf6a ${h.hi}%,#45456a ${h.hi}%)`;
         html += `<div class="srow"><span class="sl">${T(W[dim][0])}</span><div class="sbox">
           <input type="range" min="0" max="100" step="1" value="${v}" class="slider band" style="${band}" aria-label="${T(W[dim][0])} ${esc(d.name)}" data-act-input="setup" data-k="${k}" data-dim="${dim}">
           <div class="slider-lbl"><span>${T(W[dim][1])}</span><span>${T(W[dim][2])}</span></div></div>
