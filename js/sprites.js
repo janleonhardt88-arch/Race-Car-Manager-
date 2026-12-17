@@ -330,12 +330,21 @@ RCM.Sprites = (function () {
       g.beginPath();
       for (var i = 0; i < points.length; i += 2) g.lineTo(points[i], points[i+1]);
       g.closePath(); g.fillStyle = color; g.fill();
-      g.lineWidth = 2; g.strokeStyle = '#141828'; g.stroke();
+      g.lineJoin = 'round'; g.lineWidth = 1.4; g.strokeStyle = '#141828'; g.stroke();
+      // A light rim and a cropped shadow plane keep the new parts in the
+      // same upper-left light as the atlas, including white and black paint.
+      var ys = points.filter(function (_, i) { return i % 2; });
+      var top = Math.min.apply(null, ys), h = Math.max.apply(null, ys) - top;
+      g.save(); g.clip();
+      g.fillStyle = '#13152d55'; g.fillRect(0, top + h * 0.62, 100, h);
+      g.fillStyle = '#fff6db70'; g.fillRect(0, top + 1, 100, h * 0.14);
+      g.restore();
     }
     if (view === 'side') {
       if (bike) {
-        plate([38,51, 77,39, 93,57, 78,57, 65,86, 45,84, 55,68], c1);
+        plate([38,51, 77,39, 93,57, 78,57, 65,86, 45,84, 55,68], shade(c1, -12));
         plate([49,57, 81,48, 62,62], c2);
+        plate([52,79, 68,72, 64,83, 48,83], '#303340');
       } else {
         plate([1,4, 22,4, 16,37, 2,42], c1);
         plate([1,5, 23,5, 22,15, 1,18], c2);

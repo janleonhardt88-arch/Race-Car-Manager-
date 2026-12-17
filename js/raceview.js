@@ -119,6 +119,7 @@ RCM.RaceView = (function () {
     function camLabel() { camBtn.innerHTML = CAM_ICON + (tiltOn ? t('CAM 2D') : t('CAM 3D')); }
     camBtn.onclick = function () {
       A.sfx('click'); tiltOn = !tiltOn;
+      if (phase === 'done' && finishCard) bannerEl.classList.remove('show');
       try { localStorage.setItem('rcm_cam', tiltOn ? 'tilt' : 'top'); } catch (e) { /* ignore */ }
       if (overview) { overview = false; viewBtn.textContent = t('MAP'); }
       camLabel(); layout();
@@ -137,7 +138,10 @@ RCM.RaceView = (function () {
     var board = el('div', 'race-board');
     var controls = el('div', 'race-controls');
     // Leaderboard view: 0 = short (top 3 + own cars with the car ahead), 1 = all, 2 = hidden (focus view).
-    var boardMode = 0;
+    var boardMode = 0, scrollUntil = 0;
+    function browseBoard() { scrollUntil = performance.now() + 4000; }
+    board.addEventListener('pointerdown', browseBoard);
+    board.addEventListener('wheel', browseBoard, { passive: true });
     try { boardMode = Math.max(0, Math.min(2, +localStorage.getItem('rcm_board') || 0)); } catch (e) { /* ignore */ }
     var boardBtn = el('button', 'race-board-btn', '');
     boardBtn.setAttribute('aria-label', t('Leaderboard'));
@@ -700,10 +704,12 @@ RCM.RaceView = (function () {
       if (skipping) { if (p.def) p.def(); return; }
       A.radioOpen(true);
       prompt = p; p.until = performance.now() + (p.ms || 6000); p.simUntil = race.time + 9;
-      promptEl.innerHTML = '<div class="rp-text">&#128251; ' + p.text + '</div><div class="rp-btns"></div><div class="rp-bar"></div>';
+      promptEl.innerHTML = '<div class="rp-text"><svg class="inline-art" aria-hidden="true" viewBox="0 0 24 24" stroke="#101c33" stroke-width="2">' +
+        '<path d="M6 9L18 2" stroke="#bce4ff"/><rect x="2" y="8" width="20" height="14" rx="3" fill="#6593be"/>' +
+        '<circle cx="8" cy="15" r="4" fill="#bce4ff"/><path d="M14 13h5m-5 4h5"/></svg> ' + escH(p.text) + '</div><div class="rp-btns"></div><div class="rp-bar"></div>';
       var row = promptEl.querySelector('.rp-btns');
       p.btns.forEach(function (b) {
-        var bt = el('button', b.def ? 'def' : '', b.label);
+        var bt = el('button', b.def ? 'def' : '', escH(b.label));
         bt.onclick = function () { A.sfx('click'); closePrompt(); b.fn(); };
         row.appendChild(bt);
       });
@@ -1340,7 +1346,7 @@ RCM.RaceView = (function () {
       var vr = U.clamp(focus.v / race.K, 0, 1.3);
       // A brief lead on release, eased back by the follow spring.
       var look = tiltNow ? 4 : 6 + vr * 12;
-      if (focus.slingT > 0) look += 3 * Math.exp(-3 * (focus.slingMax - focus.slingT));
+      if (focus.slingT > 0 && focus.slingMax) look += 3 * Math.exp(-3 * (focus.slingMax - focus.slingT));
       var side = passWeight() * 5;
       var tx = fp.x + fp.hx * look - fp.hy * side, ty = fp.y + fp.hy * look + fp.hx * side;
       if (!cam.init) { cam.x = tx; cam.y = ty; cam.rot = fp.a; cam.init = true; }
@@ -1827,7 +1833,7 @@ RCM.RaceView = (function () {
       }
       if (photo) return;
       // Mini map.
-      var ms = miniSize, mx = hw2 - ms - 4 * d, my = prompt && prompt.slim ? hh - ms - 6 * d : 4 * d;
+      var ms = miniSize, mx = hw2 - ms - 4 * d, my = prompt && prompt.slim ? (drive ? 128 * d : hh - ms - 6 * d) : 4 * d;
       hg.globalAlpha = 0.9;
       hg.fillStyle = 'rgba(0,0,0,0.45)';
       hg.beginPath();
@@ -1840,7 +1846,7 @@ RCM.RaceView = (function () {
         var p = c._p || carPos(c);
         var x = mx + mini.ox + p.x * mini.scale, y = my + mini.oy + p.y * mini.scale;
         if (c.e.isPlayer) {
-          if (Math.hypot(x - ownX, y - ownY) < 10 * d) x = ownX + (x < ownX ? -10 : 10) * d;
+          if (Math.hypot(x - ownX, y - ownY) < 10 * d) x = ownX + (ownX > mx + ms / 2 ? -10 : 10) * d;
           ownX = x; ownY = y;
           markCar(hg, c, x, y, d);
         } else {
@@ -1919,7 +1925,7 @@ RCM.RaceView = (function () {
       var clsF = 0.3 + 0.7 * Math.min(1, top / 260);          // slow classes (soapbox ...) get hardly any
       var base = U.clamp((vr - 0.72) / 0.35, 0, 1) * clsF * 0.3;
       // HUD dimensions already include devicePixelRatio. Keep the centre clear.
-      if (drive.slingT > 0) {
+      if (drive.slingT > 0 && drive.slingMax) {
         var pulse = U.clamp(1 - (drive.slingMax - drive.slingT) / 0.48, 0, 1);
         if (pulse > 0) {
           var flash = hg.createLinearGradient(0, 0, hw2, 0);
@@ -2014,7 +2020,7 @@ RCM.RaceView = (function () {
         r.el.classList.toggle('dnf', c.status === 'dnf');
       });
       // Keep both own cars visible when the board has to scroll.
-      if (board.scrollHeight > board.clientHeight + 1) {
+      if (performance.now() > scrollUntil && board.scrollHeight > board.clientHeight + 1) {
         var lo = 1e9, hi = 0;
         mine.forEach(function (c) { var e2 = rows[c.id].el; lo = Math.min(lo, e2.offsetTop); hi = Math.max(hi, e2.offsetTop + e2.offsetHeight); });
         var bt = board.scrollTop, bh = board.clientHeight, st2 = bt;

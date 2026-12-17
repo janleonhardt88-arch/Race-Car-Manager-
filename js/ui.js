@@ -186,10 +186,16 @@ RCM.UI = (function () {
   }
 
   // Banner for special events (no points, bigger prizes, trophies).
+  function specialIcon(sp) {
+    if (sp.id === 'rain' || sp.id === 'night') return weatherGlyph(sp.id === 'rain' ? 'wet' : 'night');
+    const art = { reverse: 'car', endurance: 'tyre', elimination: 'warning', allstar: 'star' };
+    return icon(art[sp.id] || 'flag', 'inline-art');
+  }
+
   function specialBanner(ev) {
     const sp = G.specialOf(ev);
     if (!sp) return '';
-    return `<div class="special-banner"><span class="sp-ico">${sp.icon}</span><div><b>${T('SPECIAL EVENT')}: ${T(sp.name)}</b>
+    return `<div class="special-banner"><span class="sp-ico">${specialIcon(sp)}</span><div><b>${T('SPECIAL EVENT')}: ${T(sp.name)}</b>
       <div class="xs">${T(sp.desc)} ${T('No championship points · prize money x{0} · trophy for the podium.', sp.prize)}</div></div></div>`;
   }
 
@@ -223,7 +229,7 @@ RCM.UI = (function () {
     ['space',2,'station','asteroid'], ['space',2,'moon','portal']
   ];
   function chapter(ci, team = LV(), wide = false) {
-    return `<div class="era-banner${wide ? ' wide' : ''}"><canvas aria-hidden="true" width="720" height="240" data-chapter="${ci}|${team.c1}|${team.c2}"></canvas></div>`;
+    return `<div class="era-banner${wide ? ' wide' : ''}"><canvas aria-hidden="true" width="720" height="240" data-chapter="${ci}|${esc(team.c1)}|${esc(team.c2)}"></canvas></div>`;
   }
   function paintChapters(scope) {
     scope.querySelectorAll('canvas[data-chapter]').forEach((cv) => {
@@ -283,7 +289,7 @@ RCM.UI = (function () {
       'Plasma Pop': 'art/ui/sponsor-plasma-pop.jpg', 'Meteor Mints': 'art/ui/sponsor-meteor-mints.jpg'
     }
   };
-  function eraOf(ci) { return ci <= 0 ? 0 : ci <= 2 ? 1 : ci <= 7 ? 2 : ci <= 10 ? 3 : ci <= 12 ? 4 : 5; }
+  function eraOf(ci) { return ci <= 0 ? 0 : ci <= 2 ? 1 : ci <= 7 ? 2 : ci <= 11 ? 3 : ci <= 14 ? 4 : 5; }
   function icon(name, cls) { return UI_ART.icon[name] ? `<img class="ico ${cls || ''}" src="${UI_ART.icon[name]}" alt="" draggable="false">` : ''; }
   // trophy for a season result: 3rd bronze, 2nd silver, title gold (grand in the top tier, cosmic in the Ultimate League)
   function trophyFor(pos, ci) {
@@ -1053,7 +1059,7 @@ RCM.UI = (function () {
         } else if (i === s.raceIdx) res = `<b class="pos">${T('NEXT')}</b>`;
         return `<div class="cal ${i === s.raceIdx ? 'next' : ''} ${ev.done ? 'done' : ''}">
           ${mapTag(s.classIdx, ev.track, 40, ev.done ? '#888' : '#fff')}
-          <div class="cal-info"><b>R${i + 1} ${ev.special ? '<span class="sp-tag">' + G.specialOf(ev).icon + ' ' + T(G.specialOf(ev).name) + '</span> ' : ''}${esc(tr.name)}</b><div class="muted xs">${T(tr.character)}${G.cls().rules.weather ? ' &middot; ' + weatherIcon(ev.weather.chance) + ' ' + ev.weather.chance + '%' : ''}${ev.night ? ' &middot; ' + T('night') : ''}</div></div>
+          <div class="cal-info"><b>R${i + 1} ${ev.special ? '<span class="sp-tag">' + specialIcon(G.specialOf(ev)) + ' ' + T(G.specialOf(ev).name) + '</span> ' : ''}${esc(tr.name)}</b><div class="muted xs">${T(tr.character)}${G.cls().rules.weather ? ' &middot; ' + weatherIcon(ev.weather.chance) + ' ' + ev.weather.chance + '%' : ''}${ev.night ? ' &middot; ' + T('night') : ''}</div></div>
           <div class="cal-res">${res}</div></div>`;
       }).join('') + '</div>';
     } else if (tab === 'standings') {
@@ -1091,7 +1097,6 @@ RCM.UI = (function () {
     }
     return html;
   };
-  // Filled in when the painted art is available (era banner / trophies).
   function classBanner(ci) {
     const c = D.CLASSES[ci];
     return `<div class="card class-banner">${chapter(ci)}<div class="cb-text"><span class="xs">${T('Class {0} of {1}', ci + 1, D.CLASSES.length)}</span><b>${c.name}</b><span class="xs">${T(c.desc)}</span><span class="xs muted">${ruleTags(c)}</span></div></div>`;
@@ -1205,19 +1210,19 @@ RCM.UI = (function () {
           <div>${T(trk.character)} &middot; ${T('{0} laps', sc.laps)}</div>
           <div>${c.rules.weather || sc.special === 'rain' ? wx[0] + ' ' + T(wx[1]) : weatherGlyph('sun') + ' ' + T('Dry')}${sc.night ? ' &middot; ' + weatherGlyph('night') + ' ' + T('Night') : ''}</div>
           <div class="xs">${T('Start: P{0} of {1}', sc.grid, 12)}</div></div></div>
-      ${sp ? `<div class="special-banner"><span class="sp-ico">${sp.icon}</span><div><b>${T(sp.name)}</b><div class="xs">${T(sp.desc)}</div></div></div>` : ''}
+      ${sp ? `<div class="special-banner"><span class="sp-ico">${specialIcon(sp)}</span><div><b>${T(sp.name)}</b><div class="xs">${T(sp.desc)}</div></div></div>` : ''}
     </div>
     <div class="card dc-goal-card"><h3>${icon('flag', 'inline-art')} ${T('YOUR GOAL')}</h3>
       <div class="dc-goal big">${esc(DC.goalText(sc))}</div>
-      ${rv ? `<div class="xs muted">&#9876;&#65039; ${T('Rival: {0} ({1}), starts P{2}.', esc(rv.name), esc(rv.team), rv.slot)}</div>` : ''}
+      ${rv ? `<div class="xs muted">${icon('flag', 'inline-art')} ${T('Rival: {0} ({1}), starts P{2}.', esc(rv.name), esc(rv.team), rv.slot)}</div>` : ''}
       <div class="dc-medals">${[1, 2, 3].map((k) => `<div class="${st.tier >= k ? 'got' : ''}"><span>${trophyImg(k - 1, 'inline-art')}</span><span class="xs">${rules[k - 1]}</span></div>`).join('')}</div>
       <div class="fin"><span>${T('Today')}</span><span>${st.entry ? (st.ok ? `<b class="pos">${medalTag(st.tier)}</b>` : `<span class="neg">${T('Goal missed (best: P{0})', st.entry.pos >= 99 ? '-' : st.entry.pos)}</span>`) : '<b class="dc-open">' + T('OPEN') + '</b>'}</span></div>
       <div class="muted xs">${S() ? T('The first goal reached today pays {0} to {1} into your career (plus research points for silver and gold).', money(DC.rewardPreview(1).money), money(DC.rewardPreview(3).money)) : T('Start a career to earn a small reward as well. The challenge is the same for everybody and never touches your career.')}</div>
     </div>
-    <div class="card"><h3>&#127950;&#65039; ${T('YOUR TEAM')}</h3>
-      <div class="dc-car">${['engine', 'chassis', 'aero', 'reliability'].map((k) => `<span class="dc-part"><span class="xs muted">${T(D.PARTS.find((x) => x.id === k).icon)}</span><b>${tp.car[k]}</b></span>`).join('')}</div>
+    <div class="card"><h3>${icon('team', 'h')}${T('YOUR TEAM')}</h3>
+      <div class="dc-car">${['engine', 'chassis', 'aero', 'reliability'].map((k) => `<span class="dc-part"><span class="xs muted">${icon(PART_ICON[k], 'inline-art')}</span><b>${tp.car[k]}</b></span>`).join('')}</div>
       ${tp.drivers.map((dr, i) => `<div class="prep-head dc-driver"><span class="helmet sm" style="background:${dr.helmet}"></span><b>${esc(dr.name)}</b><span class="grow"></span><span class="muted xs">${i ? T('Teammate') : T('Your car')}</span></div><div class="prep-traits">${traitChips(dr, [])}</div>`).join('')}</div>
-    <div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
+    <div class="card drive-pick"><h3>${icon('car', 'h')}${T('WHO DRIVES?')}</h3>
       <div class="tyre-pick"><button class="tyre-btn ${dailyDrive ? '' : 'on'}" data-act="dailyDrive" data-v="0">${T('WATCH')}</button><button class="tyre-btn ${dailyDrive ? 'on' : ''}" data-act="dailyDrive" data-v="1">${T('YOU in {0}', esc(tp.drivers[0].name))}</button></div>
       <div class="muted xs">${T('Goals count for your first car. Drive yourself: steer with the arrows, brake when the small sign under your speed turns red, and use the slipstream. Or watch and give orders.')}</div></div>
     <button class="btn big go" data-act="dailyStart">${st.tries ? T('TRY AGAIN') : T('START')} ${icon('flag', 'inline-art')}</button>
@@ -1233,7 +1238,7 @@ RCM.UI = (function () {
     const o = dailyRes, sc = o.sc, out = o.out, ev = out.ev, st = DC.status(sc.key), rec = out.rec;
     const DF = RCM.Sim.DISPLAY_FACTOR;
     let html = `<div class="card dc-result ${ev.ok ? 'won' : 'lost'}">
-      <div class="dc-medal-big">${ev.ok ? trophyImg(ev.tier - 1, 'inline-art') : '&#10060;'}</div>
+      <div class="dc-medal-big">${ev.ok ? trophyImg(ev.tier - 1, 'inline-art') : icon('warning', 'inline-art')}</div>
       <h3 class="center">${ev.ok ? T('GOAL REACHED: {0}', DC.medalName(ev.tier)) : T('GOAL MISSED')}</h3>
       <div class="center">${esc(DC.goalText(sc))}</div>
       <div class="center xs muted">${esc(out.text)}</div></div>`;
@@ -1280,8 +1285,8 @@ RCM.UI = (function () {
     const tr = (s.trophies || []).slice().sort((a, b) => a.pos - b.pos || b.year - a.year);
     html += plate(T('Special events'), tr.length) + row(
       tr.map((x) => {
-        const sp = D.SPECIALS.find((y) => y.id === x.id) || { icon: trophyImg(2, 'inline-art'), name: '' };
-        return `<div class="tro" title="${esc(T(sp.name))}"><span class="sp-cup">${sp.icon}<i class="medal m${x.pos}">${x.pos === 1 ? '&#129351;' : x.pos === 2 ? '&#129352;' : '&#129353;'}</i></span><span>${x.year}</span><span class="muted">${D.CLASSES[x.classIdx] ? D.CLASSES[x.classIdx].short : ''}</span></div>`;
+        const sp = D.SPECIALS.find((y) => y.id === x.id) || { name: '' };
+        return `<div class="tro" title="${esc(T(sp.name))}"><span class="sp-cup">${specialIcon(sp)}<i class="medal m${x.pos}">${x.pos === 1 ? '&#129351;' : x.pos === 2 ? '&#129352;' : '&#129353;'}</i></span><span>${x.year}</span><span class="muted">${D.CLASSES[x.classIdx] ? D.CLASSES[x.classIdx].short : ''}</span></div>`;
       }),
       `<div class="muted xs center grow">${T('Finish on the podium of a special event.')}</div>`);
     const N = s.nemesis, won = N ? N.seasonsWon : 0;
@@ -1401,7 +1406,7 @@ RCM.UI = (function () {
     const s = S();
     if (weekend.drive == null) weekend.drive = -1;   // asked once per weekend (qualifying screen), default: watch
     const opt = (k, label) => `<button class="tyre-btn ${weekend.drive === k ? 'on' : ''}" data-act="drivePick" data-k="${k}">${label}</button>`;
-    return `<div class="card drive-pick"><h3>&#127918; ${T('WHO DRIVES?')}</h3>
+    return `<div class="card drive-pick"><h3>${icon('car', 'h')}${T('WHO DRIVES?')}</h3>
       <div class="tyre-pick">${opt(-1, T('WATCH'))}${[0, 1].map((k) => s.drivers[k] ? opt(k, T('YOU in {0}', esc(s.drivers[k].name))) : '').join('')}</div>
       <div class="muted xs">${T('Drive yourself: steer with the arrows. The small sign under your speed turns yellow before a corner and red when you must brake. If the car slides, a short tag above it tells you why. Stay behind a car to charge the slipstream, then pull out for a slingshot. Your car upgrades still count.')}</div></div>`;
   }
@@ -1566,7 +1571,7 @@ RCM.UI = (function () {
     }).join('')}</div></div>`;
     if (rep.special) {
       const sp = D.SPECIALS.find((x) => x.id === rep.special);
-      html = `<div class="special-banner big">${rep.trophy ? `<span class="trophy t${rep.trophy}">${trophyImg(2, 'inline-art')}</span>` : `<span class="sp-ico">${sp.icon}</span>`}<div><b>${T(sp.name)}</b>
+      html = `<div class="special-banner big">${rep.trophy ? trophyImg(3 - rep.trophy, 'inline-art') : `<span class="sp-ico">${specialIcon(sp)}</span>`}<div><b>${T(sp.name)}</b>
         <div class="xs">${rep.trophy ? T('Trophy won: {0} place!', ord(rep.trophy)) : T('No trophy this time. Prize money x{0} all the same.', sp.prize)}</div></div></div>` + html;
     }
     if (rep.nemesis) {
