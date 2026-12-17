@@ -652,7 +652,8 @@ RCM.RaceView = (function () {
         else if (ev.type === 'bad') A.sfx('spin');
         else if (ev.type === 'mistake' && ev.mine) A.sfx('spin');
         else if (ev.type === 'pass' && ev.mine) {
-          var car = race.cars.filter(function (c) { return c.id === ev.car; })[0];
+          var car = race.cars.filter(function (c) { return c.id === ev.by; })[0];
+          A.passBy(ev.side, cls.kmh[1]);
           A.sfx(car && car.e.isPlayer ? 'overtake' : 'lost');
         } else if (ev.type === 'contact' && ev.mine) {
           A.sfx('contact');
@@ -697,6 +698,7 @@ RCM.RaceView = (function () {
     function slickFor(c) { return race.raceLeft(c) < 0.45 ? 'S' : 'M'; }
     function showPrompt(p, skipping) {
       if (skipping) { if (p.def) p.def(); return; }
+      A.radioOpen(true);
       prompt = p; p.until = performance.now() + (p.ms || 6000); p.simUntil = race.time + 9;
       promptEl.innerHTML = '<div class="rp-text">&#128251; ' + p.text + '</div><div class="rp-btns"></div><div class="rp-bar"></div>';
       var row = promptEl.querySelector('.rp-btns');
@@ -708,7 +710,7 @@ RCM.RaceView = (function () {
       promptEl.classList.add('show'); promptEl.classList.toggle('slim', !!p.slim);
       A.sfx('radio');
     }
-    function closePrompt() { prompt = null; promptEl.classList.remove('show'); promptEl.innerHTML = ''; }
+    function closePrompt() { if (prompt) A.radioOpen(false); prompt = null; promptEl.classList.remove('show'); promptEl.innerHTML = ''; }
     function tickPrompt() {
       if (!prompt) return;
       var left = (prompt.until - performance.now()) / (prompt.ms || 6000);
@@ -2360,6 +2362,7 @@ RCM.RaceView = (function () {
 
     function stop() {
       alive = false;
+      closePrompt();
       if (hl) endHighlights();
       if (opts._unkey) opts._unkey();
       window.removeEventListener('resize', onResize);
@@ -2371,7 +2374,7 @@ RCM.RaceView = (function () {
     var kind = cls.vehicle === 'soapbox' ? 'soap' : rules.bike ? 'bike' : rules.energy === 'battery' ? 'electric' : rules.shield ? 'future' : 'combustion';
     A.engineStart(kind);
     var clsIdx = Math.max(0, D.CLASSES.indexOf(cls));
-    A.playMusic(clsIdx >= 12 ? 'race_future' : clsIdx >= 6 ? 'race' : 'race_early');
+    A.playMusic(clsIdx >= 12 ? 'race_future' : clsIdx >= 6 ? 'race' : 'race_early', clsIdx);
     var fpsAcc = 0, fpsN = 0;
     var resizeT = 0;
     function onResize() { clearTimeout(resizeT); resizeT = setTimeout(function () { if (alive) layout(); }, 120); }

@@ -628,6 +628,10 @@ RCM.Sim = (function () {
             if (pb.spinT <= 0 && r.chance(involves ? 0.95 : 0.35)) {
               var nk = pa.e.isPlayer && pb.e.nemesis ? 'nemPass' : pa.e.nemesis && pb.e.isPlayer ? 'nemLost' : null;
               log(nk ? line(rl, nk, pa.e.name, pb.e.name, { t: (pa.e.nemesis ? pa : pb).e.teamName }) : line(r, 'overtake', pa.e.name, pb.e.name), 'pass', involves ? (pa.e.isPlayer ? pa : pb) : null);
+              // Presentation metadata only. The commentary subject can also be the car being passed.
+              var passEvent = state.events[state.events.length - 1];
+              passEvent.by = pa.id;
+              passEvent.side = pa.lat < pb.lat ? -1 : 1;
             }
           }
         }

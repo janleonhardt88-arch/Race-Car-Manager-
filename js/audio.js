@@ -66,7 +66,7 @@ RCM.Audio = (function () {
     } catch (e) { /* ignore */ }
     wake();
 
-    if (currentSong && musicOn && !run) { var s = currentSong; currentSong = null; playMusic(s); }
+    if (currentSong && musicOn && !run) { var s = currentSong; currentSong = null; playMusic(s, currentLevel); }
   }
 
   document.addEventListener('visibilitychange', function () {
@@ -241,11 +241,43 @@ RCM.Audio = (function () {
     }
   };
 
+  var radioActive = false, speaking = false;
+  function duck(seconds) {
+    if (!musicGain) return;
+    var g = musicGain.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t);
+    if (radioActive || speaking || seconds) {
+      g.setTargetAtTime(0.065, t, 0.045);
+      if (radioActive || speaking) return;
+    }
+    g.setTargetAtTime(0.2, t + (seconds || 0), 0.22);
+  }
+  function radioOpen(open) { radioActive = open; duck(); }
+
+  function passBy(side, kmh) {
+    if (!ctx || !enabled) return;
+    var t = ctx.currentTime;
+    if (t - (lastSfx.flyby || -1) < 0.38) return;
+    lastSfx.flyby = t;
+    var pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null, dir = side < 0 ? -1 : 1;
+    if (pan) {
+      pan.pan.setValueAtTime(-0.74 * dir, t);
+      pan.pan.linearRampToValueAtTime(0.74 * dir, t + 0.48);
+      pan.connect(sfxGain);
+      setTimeout(function () { pan.disconnect(); }, 750);
+    }
+    var pitch = 110 + Math.min(kmh, 750) * 0.38;
+    var opt = { att: 0.19, to: pan || sfxGain };
+    nz(0.55, 0.16, 'bandpass', 2050, 430, t, 0.8, opt);
+    if (kmh > 50) tone(pitch * 1.35, 0.54, 'triangle', 0.12, t, pitch * 0.73, opt);
+  }
+
   function sfx(name) {
     if (!ctx || !enabled || !SFX[name]) return;
     var now = ctx.currentTime;
     if (lastSfx[name] && now - lastSfx[name] < 0.035) return;
     lastSfx[name] = now;
+    if (name === 'radio') duck(0.9);
     try { SFX[name](now + 0.005); } catch (e) { /* ignore */ }
   }
 
@@ -547,7 +579,18 @@ RCM.Audio = (function () {
     var s = r.song, sec = s.c[s.order[r.sec]], bar = sec.bars[r.bar], st = r.step, sd = r.sd;
     var t = t0 + ((st & 1) ? s.swing * sd : 0);
     var l = bar.lead[st];
-    if (l > 0) {
+    // One four-note call per section, reharmonised to its opening chord.
+    // The short pulse grows into a sustained octave pair as the team rises.
+    if (r.level != null && r.bar === 0) {
+      var index = [0, 3, 6, 10].indexOf(st);
+      if (index >= 0) {
+        var u = r.level / 16, ch = bar.ch;
+        var f = N(60 + ch.root + [0, ch.iv[2], 12, ch.iv[1]][index]);
+        var dur = sd * (index === 3 ? 4.5 : 1.15 + 1.65 * u);
+        mnote(f, dur, u < 0.35 ? 'pulse12' : u < 0.73 ? 'pulse25' : 'triangle', 0.155, t, r.lead, 0.55 + 0.3 * u);
+        if (u > 0.35) mnote(f * 0.502, dur * 1.3, 'sine', 0.11 * u, t, r.lead, 0.85);
+      }
+    } else if (l > 0) {
       var n = 1; while (st + n < 16 && bar.lead[st + n] === -1) n++;
       mnote(N(l), n * sd * 0.94, s.leadWave, s.leadVol, t, r.lead, 0.55);
     }
@@ -596,18 +639,21 @@ RCM.Audio = (function () {
     }, (sec + 1.3) * 1000);
   }
 
-  function playMusic(name) {
-    if (!ctx) { currentSong = name; return; }
-    if (currentSong === name && run) return;
+  var currentLevel = null;
+  function playMusic(name, level) {
+    if (level == null) level = null;
+    if (!ctx) { currentLevel = level; currentSong = name; return; }
+    if (currentSong === name && currentLevel === level && run) return;
+    currentLevel = level;
     currentSong = name;
     var song = SONGS[name];
     fadeOutRun(run, 0.6); run = null;
     if (!musicOn || !song) { if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } return; }
     compile(song);
-    var t = ctx.currentTime, r = { song: song, sec: 0, bar: 0, step: 0, sd: 60 / song.tempo / 4, next: t + 0.08 };
+    var t = ctx.currentTime, r = { song: song, level: level, sec: 0, bar: 0, step: 0, sd: 60 / song.tempo / 4, next: t + 0.08 };
     r.gain = ctx.createGain(); r.lead = ctx.createGain(); r.send = ctx.createGain();
     r.gain.gain.setValueAtTime(0.0001, t); r.gain.gain.linearRampToValueAtTime(1, t + 0.5);
-    r.send.gain.value = song.echo || 0.2;
+    r.send.gain.value = level == null ? song.echo || 0.2 : 0.08 + 0.024 * level;
     r.lead.connect(r.gain); r.lead.connect(r.send); r.send.connect(mDelay); r.gain.connect(musicGain);
     mDelay.delayTime.setTargetAtTime(60 / song.tempo * 0.75, t, 0.05);
     run = r;
@@ -624,7 +670,7 @@ RCM.Audio = (function () {
   function setMusic(v) {
     musicOn = v;
     if (!v) stopMusic();
-    else if (currentSong && !run) { var s = currentSong; currentSong = null; playMusic(s); }
+    else if (currentSong && !run) { var s = currentSong; currentSong = null; playMusic(s, currentLevel); }
   }
 
   // Spoken radio lines (ElevenLabs clips in art/voice/<name>-<lang>.mp3).
@@ -638,7 +684,12 @@ RCM.Audio = (function () {
     var lang = (RCM.I18N && RCM.I18N.lang === 'de') ? 'de' : 'en';
     try {
       if (voiceEl) voiceEl.pause();
+      speaking = false; duck();
       voiceEl = new Audio('art/voice/' + name + '-' + lang + '.mp3');
+      voiceEl.onplaying = function () { if (this === voiceEl) { speaking = true; duck(); } };
+      voiceEl.onended = voiceEl.onerror = voiceEl.onpause = function () {
+        if (this === voiceEl) { speaking = false; duck(); }
+      };
       voiceEl.volume = 0.9;
       var p = voiceEl.play();
       if (p && p.catch) p.catch(function () { /* autoplay blocked or file missing */ });
@@ -646,7 +697,7 @@ RCM.Audio = (function () {
   }
 
   return {
-    voice: voice,
+    voice: voice, passBy: passBy, radioOpen: radioOpen,
     init: init, sfx: sfx, engineStart: engineStart, engineUpdate: engineUpdate, engineStop: engineStop,
     playMusic: playMusic, stopMusic: stopMusic, setEnabled: setEnabled, setMusic: setMusic,
     get ready() { return !!ctx; }
