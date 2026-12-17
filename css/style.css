@@ -871,3 +871,10 @@ button, .tb-money, .swatch, [role="button"] { min-height: 44px; min-width: 44px;
   .era-banner.wide canvas { animation: chapter-arrival 850ms ease-out both; }
   @keyframes chapter-arrival { from { transform: scale(1.18) translateX(-6%); opacity: .3; } to { transform: none; opacity: 1; } }
 }
+
+.driver-mark { flex: 0 0 16px; width: 16px; height: 16px; }
+.radio-prompt.slim { right: 76px; }
+.race.drive .radio-prompt:not(.slim) { bottom: auto; top: 126px; }
+@media (max-height: 700px) {
+  .radio-prompt:not(.slim) { left: 62px; right: 76px; }
+}

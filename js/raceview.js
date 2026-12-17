@@ -250,7 +250,7 @@ RCM.RaceView = (function () {
         dd.firstChild.textContent = drive.slingT > 0 ? t('SLINGSHOT!') : t('SLIPSTREAM') + (dr > 0.15 ? ' +' + Math.round(dr * 100) + '%' : '');
         dd.lastChild.firstChild.style.width = Math.round((drive.slingT > 0 ? drive.slingT / (drive.slingMax || 1) : (drive.sling || 0)) * 100) + '%';
         if ((drive.slingHit || 0) > slingSeen) {
-          slingSeen = drive.slingHit; A.sfx('boost'); bump(5);
+          slingSeen = drive.slingHit; A.sfx('boost');
           try { navigator.vibrate && navigator.vibrate([20, 30, 40]); } catch (e) { /* ignore */ }
           dSling.classList.remove('show'); void dSling.offsetWidth; dSling.classList.add('show');
         }
@@ -476,12 +476,29 @@ RCM.RaceView = (function () {
       pauseBtn.classList.toggle('on', paused);
     }
 
+    // Seat number is stable across qualifying and grid changes.
+    function second(c) { return c.e.carNo === 1; }
+    function badge(c) {
+      if (!c.e.isPlayer) return '';
+      return '<svg class="driver-mark" viewBox="0 0 16 16" aria-hidden="true"><path stroke="#070815" stroke-width="2" fill="' +
+        (second(c) ? '#71e6ff" d="M8 1L15 8 8 15 1 8Z' : '#fff" d="M8 1L15 14H1Z') + '"/></svg>';
+    }
+    function markCar(ctx, c, x, y, d) {
+      var r = 5 * d;
+      ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.moveTo(0, -r);
+      if (second(c)) { ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); }
+      else { ctx.lineTo(r, r); ctx.lineTo(-r, r); }
+      ctx.closePath(); ctx.lineWidth = d * 1.6; ctx.lineJoin = 'round';
+      ctx.fillStyle = c.status === 'dnf' ? '#999' : second(c) ? '#71e6ff' : '#fff';
+      ctx.strokeStyle = '#070815'; ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+
     // Leaderboard rows.
     var rows = {};
     race.cars.forEach(function (c) {
       var r = el('div', 'row' + (c.e.isPlayer ? ' mine' : ''));
       r.innerHTML = '<span class="pos"></span><span class="stripe" style="background:' + c.e.color + '"></span>' +
-        '<span class="nm">' + c.e.name + '</span><span class="tyre"></span><span class="gap"></span>';
+        badge(c) + '<span class="nm">' + escH(c.e.name) + '</span><span class="tyre"></span><span class="gap"></span>';
       r.onclick = function () { focus = c; A.sfx('click'); };
       board.appendChild(r);
       rows[c.id] = { el: r, pos: r.querySelector('.pos'), gap: r.querySelector('.gap'), tyre: r.querySelector('.tyre') };
@@ -492,7 +509,7 @@ RCM.RaceView = (function () {
       var p = el('div', 'ctrl');
       p.style.borderColor = c.e.color;
       var head = el('div', 'ctrl-head');
-      head.innerHTML = '<span class="ctrl-name">' + c.e.name + '</span><span class="ctrl-pos"></span><span class="ctrl-stat"></span>';
+      head.innerHTML = badge(c) + '<span class="ctrl-name">' + escH(c.e.name) + '</span><span class="ctrl-pos"></span><span class="ctrl-stat"></span>';
       var bars = el('div', 'ctrl-bars');
       head.appendChild(bars);
       head.onclick = function () { focus = c; };
@@ -1154,6 +1171,7 @@ RCM.RaceView = (function () {
     var lightCv = SP.makeCanvas(2, 2), lg = lightCv.getContext('2d');
     var vignette = null;
     var mini = null, miniSize = 0, ovBg = null;
+    var mapOrder = race.cars.filter(function (c) { return !c.e.isPlayer; }).concat(mine);
 
     var lastCssW = 0, lastCssH = 0;
     function layout() {
@@ -1313,7 +1331,9 @@ RCM.RaceView = (function () {
     function camTarget(dtR) {
       var fp = carPos(focus);
       var vr = U.clamp(focus.v / race.K, 0, 1.3);
+      // A brief lead on release, eased back by the follow spring.
       var look = tiltNow ? 4 : 6 + vr * 12;
+      if (focus.slingT > 0) look += 3 * Math.exp(-3 * (focus.slingMax - focus.slingT));
       var tx = fp.x + fp.hx * look, ty = fp.y + fp.hy * look;
       if (!cam.init) { cam.x = tx; cam.y = ty; cam.rot = fp.a; cam.init = true; }
       var k = 1 - Math.exp(-dtR * 5);
@@ -1503,11 +1523,12 @@ RCM.RaceView = (function () {
           var sp0 = sprite(c), da = (c.draft - 0.3) / 0.7 * (c === drive ? 0.75 : 0.4);
           g.save(); g.translate(c._p.x, c._p.y); g.rotate(c._ang);
           g.globalCompositeOperation = 'lighter';
-          g.strokeStyle = 'rgba(190,225,255,' + da.toFixed(2) + ')'; g.lineWidth = 0.28; g.lineCap = 'round';
+          g.strokeStyle = 'rgba(84,185,255,' + da.toFixed(2) + ')'; g.lineWidth = 0.28; g.lineCap = 'round';
           g.beginPath();
           for (var di = 0; di < 6; di++) {
-            var dy0 = (di - 2.5) * sp0.wid * 0.3, d0 = sp0.len * (0.9 + Math.random() * 1.6), d1 = d0 - 4 - Math.random() * 9;
-            g.moveTo(d0, dy0 * 0.6); g.lineTo(d1, dy0);
+            var dy0 = (di % 2 ? -1 : 1) * sp0.wid * (0.45 + Math.floor(di / 2) * 0.23);
+            var d0 = sp0.len * (1.3 + 0.17 * Math.sin(race.time * 4 + di));
+            g.moveTo(d0, dy0 * 0.45); g.quadraticCurveTo(sp0.len * 0.4, dy0, -sp0.len * 0.5, dy0);
           }
           g.stroke(); g.restore();
           return;
@@ -1517,10 +1538,10 @@ RCM.RaceView = (function () {
         g.save(); g.translate(c._p.x, c._p.y); g.rotate(c._ang);
         g.globalCompositeOperation = 'lighter';
         g.strokeStyle = c.boostT > 0 && rules.energy !== 'none' ? 'rgba(120,230,255,0.5)' : 'rgba(255,255,255,0.45)';
-        g.lineWidth = 0.35; g.lineCap = 'round';
+        g.lineWidth = hover ? 0.18 : 0.35; g.lineCap = 'round';
         g.beginPath();
         for (var li = 0; li < 5; li++) {
-          var oyy = (li - 2) * spr.wid * 0.28, l0 = -spr.len * 0.55 - Math.random() * 2, l1 = l0 - 8 - Math.random() * 16;
+          var oyy = (li - 2) * spr.wid * 0.28, l0 = -spr.len * 0.55 - Math.random() * 2, l1 = l0 - (hover ? 27 + 6 * Math.sin(race.time * 11 + li) : 8 + Math.random() * 16);
           g.moveTo(l0, oyy); g.lineTo(l1, oyy);
         }
         g.stroke();
@@ -1776,7 +1797,7 @@ RCM.RaceView = (function () {
       if (drive && !photo) driveFeedback();
       // Drive mode: speed lines at the screen edge. None at low speed, subtle when fast for the class,
       // stronger with a slipstream, strong only for slingshot / turbo / boost.
-      if (drive && drive.status === 'run') drawSpeedLines(hw2, hh, d);
+      if (!photo && drive && drive.status === 'run') drawSpeedLines(hw2, hh, d);
       // Rain.
       var raining = wet > 0.05 || (race.weather && race.weather.type === 'rain' && race.time > race.weather.at * race.seconds);
       if (raining) {
@@ -1798,21 +1819,27 @@ RCM.RaceView = (function () {
       }
       if (photo) return;
       // Mini map.
-      var ms = miniSize, mx = hw2 - ms - 4 * d, my = 4 * d;
+      var ms = miniSize, mx = hw2 - ms - 4 * d, my = prompt && prompt.slim ? hh - ms - 6 * d : 4 * d;
       hg.globalAlpha = 0.9;
       hg.fillStyle = 'rgba(0,0,0,0.45)';
       hg.beginPath();
       if (hg.roundRect) hg.roundRect(mx, my, ms, ms, 6 * d); else hg.rect(mx, my, ms, ms);
       hg.fill();
       hg.drawImage(mini.canvas, mx, my);
-      race.cars.forEach(function (c) {
+      var ownX, ownY;
+      mapOrder.forEach(function (c) {
         if (c.status === 'dnf') return;
         var p = c._p || carPos(c);
-        var s2 = (c.e.isPlayer ? 4 : 3) * d;
         var x = mx + mini.ox + p.x * mini.scale, y = my + mini.oy + p.y * mini.scale;
-        hg.fillStyle = c.e.isPlayer ? '#ffffff' : c.e.color;
-        hg.beginPath(); hg.arc(x, y, s2 / 2, 0, Math.PI * 2); hg.fill();
-        if (c === focus) { hg.strokeStyle = '#ffffff'; hg.lineWidth = d; hg.beginPath(); hg.arc(x, y, s2, 0, Math.PI * 2); hg.stroke(); }
+        if (c.e.isPlayer) {
+          if (Math.hypot(x - ownX, y - ownY) < 10 * d) x = ownX + (x < ownX ? -10 : 10) * d;
+          ownX = x; ownY = y;
+          markCar(hg, c, x, y, d);
+        } else {
+          hg.fillStyle = c.e.color;
+          hg.beginPath(); hg.arc(x, y, 1.8 * d, 0, Math.PI * 2); hg.fill();
+        }
+        if (c === focus) { hg.strokeStyle = '#ffffff'; hg.lineWidth = d; hg.beginPath(); hg.arc(x, y, (c.e.isPlayer ? 8 : 4) * d, 0, Math.PI * 2); hg.stroke(); }
       });
       if (ghostOn && ghostCar && ghostCar._p) {
         hg.fillStyle = 'rgba(190,225,255,0.6)';
@@ -1879,31 +1906,42 @@ RCM.RaceView = (function () {
     }
     function drawSpeedLines(hw2, hh, d) {
       var vr = U.clamp(drive.v / race.K, 0, 1.3);
-      var ki = Math.max(0, D.CLASSES.indexOf(cls));
+
       var top = cls.kmh ? cls.kmh[1] : 100;
       var clsF = 0.3 + 0.7 * Math.min(1, top / 260);          // slow classes (soapbox ...) get hardly any
       var base = U.clamp((vr - 0.72) / 0.35, 0, 1) * clsF * 0.3;
-      var dr = Math.max(0, (drive.draft || 0) - 0.25);
-      var strong = drive.slingT > 0 || drive.turboT > 0 || drive.boostT > 0;
-      var a = strong ? 0.5 : base + dr * 0.35;
+      // HUD dimensions already include devicePixelRatio. Keep the centre clear.
+      if (drive.slingT > 0) {
+        var pulse = U.clamp(1 - (drive.slingMax - drive.slingT) / 0.48, 0, 1);
+        if (pulse > 0) {
+          var flash = hg.createLinearGradient(0, 0, hw2, 0);
+          var gold = 'rgba(255,199,62,' + pulse * 0.65 + ')';
+          flash.addColorStop(0, gold); flash.addColorStop(0.26, 'transparent');
+          flash.addColorStop(0.74, 'transparent'); flash.addColorStop(1, gold);
+          hg.fillStyle = flash; hg.fillRect(0, 0, hw2, hh);
+        }
+        return;
+      }
+      var strong = drive.turboT > 0 || drive.boostT > 0;
+      if (!strong && drive.draft > 0.25) return;
+      var a = strong ? 0.5 : base;
       if (a < 0.04) return;
-      var n = strong ? 22 : Math.round(6 + a * 20), wt = performance.now() / 1000;
+      var n = strong ? 22 : Math.round(6 + a * 20), wt = race.time;
       var cx = hw2 / 2, cy = hh * 0.42, rx = hw2 * 0.62, ry = hh * 0.55;
       hg.save();
-      hg.strokeStyle = drive.slingT > 0 ? 'rgba(255,220,140,' + a + ')' : dr > 0 && !strong ? 'rgba(170,215,255,' + a + ')' : 'rgba(255,255,255,' + a + ')';
-      hg.lineWidth = (strong ? 2 : 1.4) * d; hg.lineCap = 'round';
+      hg.strokeStyle = drive.boostT > 0 ? 'rgba(99,223,255,' + a + ')' : 'rgba(255,255,255,' + a + ')';
+      hg.lineWidth = (hover ? 0.85 : strong ? 2 : 1.4) * d; hg.lineCap = 'round';
       hg.beginPath();
       for (var wi = 0; wi < n; wi++) {
         // Radial streaks around the screen edge (keep the centre and the car clear).
         var side = wi % 2 ? 1 : -1, ang = side > 0 ? -0.9 + ((wi * 0.618) % 1) * 1.8 : Math.PI - 0.9 + ((wi * 0.618) % 1) * 1.8;
         var fr = (wi * 0.37 + wt * (1.1 + (wi % 5) * 0.2)) % 1;
-        var r0 = 0.62 + fr * 0.5, r1 = r0 + 0.05 + a * 0.14;
-        hg.moveTo((cx + Math.cos(ang) * rx * r0) * d, (cy + Math.sin(ang) * ry * r0) * d);
-        hg.lineTo((cx + Math.cos(ang) * rx * r1) * d, (cy + Math.sin(ang) * ry * r1) * d);
+        var r0 = 0.62 + fr * 0.5, r1 = r0 + (hover ? 0.23 : 0.05) + a * 0.14;
+        hg.moveTo(cx + Math.cos(ang) * rx * r0, cy + Math.sin(ang) * ry * r0);
+        hg.lineTo(cx + Math.cos(ang) * rx * r1, cy + Math.sin(ang) * ry * r1);
       }
       hg.stroke();
       hg.restore();
-      void ki;
     }
 
     function renderOverview(W, Hh) {
@@ -1920,11 +1958,12 @@ RCM.RaceView = (function () {
         vg2.fillStyle = og; vg2.fillRect(0, 0, W, Hh);
       }
       g.drawImage(ovBg, 0, 0);
-      var order = race.cars.slice().sort(function (a, b) { return (a.status === 'dnf' ? 0 : 1) - (b.status === 'dnf' ? 0 : 1); });
+      var order = mapOrder.slice().sort(function (a, b) { return (a.status === 'dnf' ? 0 : 1) - (b.status === 'dnf' ? 0 : 1); });
       order.forEach(function (c) {
         var p = carPos(c, c._p || (c._p = {}));
         var x = ox + p.x * sc, y = oy + p.y * sc, rad = (c.e.isPlayer ? 5 : 4) * rdpr;
-        g.fillStyle = c.e.isPlayer ? '#ffffff' : '#000000';
+        if (c.e.isPlayer) { markCar(g, c, x, y, rdpr * 1.35); return; }
+        g.fillStyle = '#000000';
         g.beginPath(); g.arc(x, y, rad + rdpr, 0, Math.PI * 2); g.fill();
         g.fillStyle = c.status === 'dnf' ? '#555' : c.e.color;
         g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
