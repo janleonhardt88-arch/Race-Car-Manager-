@@ -111,7 +111,7 @@ RCM.RaceView = (function () {
     cwrap.appendChild(lightsEl);
     var viewBtn = el('button', 'btn-mini race-view-btn', t('MAP'));
     viewBtn.style.zIndex = '3';
-    viewBtn.onclick = function () { A.sfx('click'); overview = !overview; viewBtn.textContent = overview ? t('CAM') : t('MAP'); layout(); };
+    viewBtn.onclick = function () { A.sfx('click'); overview = !overview; if (phase === 'done') bannerEl.classList.toggle('show', !overview); viewBtn.textContent = overview ? t('CAM') : t('MAP'); layout(); };
     cwrap.appendChild(viewBtn);
     // Camera toggle: top-down <-> tilted chase view (remembered).
     var camBtn = el('button', 'btn-mini race-cam-btn', '');
@@ -1328,20 +1328,26 @@ RCM.RaceView = (function () {
     // ---------- camera ----------
     var shake = 0;
     function bump(a) { shake = Math.min(14, shake + a); }
+    function passWeight() {
+      if (!hl || photo || !hl.clips[hl.i].pass) return 0;
+      var u = Math.max(0, 1 - Math.abs(hl.tm - hl.clips[hl.i].at) / 1.25);
+      return u * u * (3 - 2 * u);
+    }
     function camTarget(dtR) {
       var fp = carPos(focus);
       var vr = U.clamp(focus.v / race.K, 0, 1.3);
       // A brief lead on release, eased back by the follow spring.
       var look = tiltNow ? 4 : 6 + vr * 12;
       if (focus.slingT > 0) look += 3 * Math.exp(-3 * (focus.slingMax - focus.slingT));
-      var tx = fp.x + fp.hx * look, ty = fp.y + fp.hy * look;
+      var side = passWeight() * 5;
+      var tx = fp.x + fp.hx * look - fp.hy * side, ty = fp.y + fp.hy * look + fp.hx * side;
       if (!cam.init) { cam.x = tx; cam.y = ty; cam.rot = fp.a; cam.init = true; }
       var k = 1 - Math.exp(-dtR * 5);
       cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
       var da = fp.a - cam.rot;
       while (da > Math.PI) da -= Math.PI * 2;
       while (da < -Math.PI) da += Math.PI * 2;
-      cam.rot += da * (1 - Math.exp(-dtR * 3.5));
+      cam.rot += (da + passWeight() * 0.58) * (1 - Math.exp(-dtR * 3.5));
     }
 
     var tmpP = {};
@@ -2073,8 +2079,9 @@ RCM.RaceView = (function () {
         }
       }
       if (rec) { updateGhost(); race._ghostOn = ghostOn; }
-      if (phase === 'replay' && hl && !paused) tickHighlights(dt * HL_SPEED);
-      render(paused || (phase !== 'race' && phase !== 'replay') ? 0 : dt * (phase === 'replay' ? HL_SPEED : speed), dt);
+      var replaySpeed = HL_SPEED * (1 - 0.32 * passWeight());
+      if (phase === 'replay' && hl && !paused) tickHighlights(dt * replaySpeed);
+      render(paused || (phase !== 'race' && phase !== 'replay') ? 0 : dt * (phase === 'replay' ? replaySpeed : speed), dt);
       boardT -= dt;
       if (boardT <= 0) { updateBoard(); boardT = 0.2; }
       if (opts._driveHud) opts._driveHud();
@@ -2177,7 +2184,9 @@ RCM.RaceView = (function () {
     var photoRes = el('div', 'photo-result', '');
     wrap.appendChild(photoRes);
     function savePhoto() {
-      var cv = composePhoto();
+      savePicture(composePhoto());
+    }
+    function savePicture(cv) {
       var full = cv.toDataURL('image/jpeg', 0.9);
       var tw = Math.min(480, cv.width), th = Math.round(cv.height * tw / cv.width), tc = SP.makeCanvas(tw, th);
       tc.getContext('2d').drawImage(cv, 0, 0, tw, th);
@@ -2202,6 +2211,45 @@ RCM.RaceView = (function () {
       };
     }
 
+    function snapshot() {
+      var snap = { cars: race.cars.map(function (c) { var o = {}; SNAP_CAR.forEach(function (k) { o[k] = c[k]; }); return o; }), race: {} };
+      SNAP_RACE.forEach(function (k) { snap.race[k] = race[k]; });
+      return snap;
+    }
+    function restore(snap) {
+      race.cars.forEach(function (c, i) { SNAP_CAR.forEach(function (k) { c[k] = snap.cars[i][k]; }); c._rh = null; });
+      SNAP_RACE.forEach(function (k) { race[k] = snap.race[k]; });
+    }
+    // Render the actual crossing from the buffer. Album writes remain opt-in.
+    var finishCard;
+    function finishPhoto(driver, pos, headline) {
+      var snap = snapshot(), oldFocus = focus, cv;
+      try {
+        focus = driver;
+        recR.apply(Math.max(0, Math.min(driver.finishT - 0.04, recR.length() - 0.1)));
+        var p = carPos(driver);
+        cam.rot = p.a;
+        photo = { x: p.x, y: p.y, z: 1.3, filter: 'none' };
+        render(0, 0);
+        cv = composePhoto();
+      } finally {
+        photo = null; restore(snap); focus = oldFocus; cam.init = false;
+      }
+      var o = cv.getContext('2d'), k = cv.width / 390;
+      o.scale(k, k);
+      o.fillStyle = '#090e20e8'; o.fillRect(0, 0, 390, 58);
+      o.fillStyle = driver.e.color; o.fillRect(0, 58, 390, 5);
+      o.fillStyle = driver.e.color2 || '#fff'; o.fillRect(0, 63, 390, 3);
+      for (var y = 0; y < 4; y++) for (var x = 0; x < 6; x++) {
+        o.fillStyle = (x+y)%2 ? '#f5f6ff' : '#11131f'; o.fillRect(66+x*7, 15+y*7, 7, 7);
+      }
+      o.fillStyle = '#ffdb69'; o.font = '900 21px system-ui';
+      o.fillText('P' + pos + '  ' + headline, 119, 26, 255);
+      o.fillStyle = '#fff'; o.font = '700 13px system-ui';
+      o.fillText(driver.e.name + ' · ' + track.name, 119, 46, 253);
+      cv.setAttribute('aria-label', 'P' + pos + ' ' + headline + ' ' + driver.e.name);
+      return cv;
+    }
     function finishUI(again) {
       closePrompt();
       updateBoard();
@@ -2220,7 +2268,8 @@ RCM.RaceView = (function () {
       var res = race.results();
       var best = res.filter(function (r) { return r.isPlayer && !r.dnf; }).map(function (r) { return r.pos; });
       var b = best.length ? Math.min.apply(null, best) : 99;
-      bannerEl.innerHTML = '<div class="flag"></div><div>' + (b === 1 ? t('VICTORY!') : b <= 3 ? t('PODIUM!') : t('FINISHED')) + '</div>';
+      var headline = b === 1 ? t('VICTORY!') : b <= 3 ? t('PODIUM!') : t('FINISHED');
+      bannerEl.innerHTML = '<div class="flag"></div><div>' + headline + '</div>';
       bannerEl.classList.add('show');
       if (!again) {
         if (b <= 3) A.sfx('win');
@@ -2236,8 +2285,19 @@ RCM.RaceView = (function () {
         hb.onclick = function () { A.sfx('click'); startHighlights(); };
         row.appendChild(hb);
       }
+      var result = res.find(function (r) { return r.isPlayer && r.pos === b; });
+      if (result && recR && recR.samples() > 2) {
+        var save = el('button', 'btn alt finish-save', t('SAVE PHOTO'));
+        save.onclick = function () { A.sfx('click'); savePicture(finishCard); };
+        row.appendChild(save);
+      }
       row.appendChild(btn);
       controls.appendChild(row);
+      if (save) {
+        overview = false; viewBtn.textContent = t('MAP'); layout();
+        if (!finishCard) finishCard = finishPhoto(mine.find(function (c) { return c.id === result.id; }), b, headline);
+        bannerEl.innerHTML = ''; bannerEl.appendChild(finishCard);
+      }
     }
 
     // ---------- post-race highlights (played back from the replay buffer) ----------
@@ -2249,11 +2309,11 @@ RCM.RaceView = (function () {
     function startHighlights() {
       var clips = LIFE.highlights(race, recR);
       if (!clips.length) return;
-      var snap = { cars: race.cars.map(function (c) { var o = {}; SNAP_CAR.forEach(function (k) { o[k] = c[k]; }); return o; }), race: {} };
-      SNAP_RACE.forEach(function (k) { snap.race[k] = race[k]; });
+      var snap = snapshot();
       hl = { clips: clips, i: -1, tm: 0, snap: snap, focus0: focus, applied: 0, played: [], done: false };
       race._life.hl = hl;
       if (photo) exitPhoto();
+      if (overview) { overview = false; viewBtn.textContent = t('MAP'); layout(); }
       phase = 'replay'; paused = false; refreshSpeed();
       bannerEl.classList.remove('show');
       wrap.classList.add('replay');
@@ -2290,8 +2350,7 @@ RCM.RaceView = (function () {
     function endHighlights() {
       if (!hl) return;
       var snap = hl.snap;
-      race.cars.forEach(function (c, i) { SNAP_CAR.forEach(function (k) { c[k] = snap.cars[i][k]; }); c._rh = null; });
-      SNAP_RACE.forEach(function (k) { race[k] = snap.race[k]; });
+      restore(snap);
       focus = hl.focus0; hl.done = true; hl = null;
       hlCap.classList.remove('show'); wrap.classList.remove('replay');
       particles.length = 0; cam.init = false;

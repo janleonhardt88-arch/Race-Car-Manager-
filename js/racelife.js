@@ -72,7 +72,7 @@ RCM.RaceLife = (function () {
     cars.forEach(function (c, j) { byId[c.id] = j; });
     var nm = function (j) { return cars[j].e.name; };
     var cand = [];
-    function add(tm, score, focus, head, text) { cand.push({ t: tm, score: score, focus: focus, head: head, text: text }); }
+    function add(tm, score, focus, head, text, pass) { cand.push({ pass: !!pass, t: tm, score: score, focus: focus, head: head, text: text }); }
     // The start: who leads after the first seconds.
     var lead5 = 0;
     for (var j = 0; j < n; j++) if (rec.posAt(5, j) === 1) lead5 = j;
@@ -85,7 +85,7 @@ RCM.RaceLife = (function () {
       for (j = 0; j < n; j++) if (rec.posAt(tm, j) === 1) ld = j;
       if (ld >= 0 && prevLead >= 0 && ld !== prevLead && rec.statusAt(tm, prevLead) === 'run' && rec.statusAt(tm, ld) === 'run') {
         var mineL = cars[ld].e.isPlayer || cars[prevLead].e.isPlayer;
-        add(tm, mineL ? 10 : 8, ld, t('LEAD CHANGE'), t('{0} takes the lead from {1}!', nm(ld), nm(prevLead)));
+        add(tm, mineL ? 10 : 8, ld, t('LEAD CHANGE'), t('{0} takes the lead from {1}!', nm(ld), nm(prevLead)), true);
       }
       if (ld >= 0) prevLead = ld;
     }
@@ -93,7 +93,7 @@ RCM.RaceLife = (function () {
     race.events.forEach(function (ev) {
       var j2 = ev.car != null && byId[ev.car] != null ? byId[ev.car] : -1;
       if (j2 < 0 || ev.t < 4) return;
-      if (ev.type === 'pass' && ev.mine) add(ev.t, 6, j2, t('OVERTAKE'), ev.text);
+      if (ev.type === 'pass' && ev.mine) add(ev.t, 6, j2, t('OVERTAKE'), ev.text, true);
       else if (ev.type === 'bad' && (ev.kind === 'crash' || ev.kind === 'bikeCrash' || ev.kind === 'shieldDown')) add(ev.t, ev.mine ? 8 : 6, j2, t('CRASH'), ev.text);
       else if (ev.type === 'bad') add(ev.t, ev.mine ? 3 : 1, j2, t('DRAMA'), ev.text);
       else if (ev.type === 'mistake') add(ev.t, ev.mine ? 3 : 1.5, j2, t('DRAMA'), ev.text);
@@ -135,7 +135,7 @@ RCM.RaceLife = (function () {
     pick.sort(function (x, y) { return x.t - y.t; });
     return pick.map(function (p) {
       var t0 = U.clamp(p.t - 3, 0, Math.max(0, end - CLIP)), t1 = Math.min(end, t0 + CLIP);
-      return { t0: t0, t1: t1, at: p.t, focus: p.focus, head: p.head, text: p.text, score: p.score };
+      return { pass: p.pass, t0: t0, t1: t1, at: p.t, focus: p.focus, head: p.head, text: p.text, score: p.score };
     });
   }
 
